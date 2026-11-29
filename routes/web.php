@@ -626,8 +626,6 @@ Route::middleware(['admin.guard', 'account.active', 'idp.session', 'audit'])->gr
         Route::post('/admin/inventory/import/clear', [AdminController::class, 'clearInventoryImportPreview'])->name('admin.inventory.import.clear');
     });
     Route::middleware('module.permission:inventory.manage')->group(function () {
-        Route::get('/admin/inventory/reset-preview', [AdminController::class, 'previewInventoryReset'])->name('admin.inventory.reset.preview');
-        Route::post('/admin/inventory/reset', [AdminController::class, 'clearCurrentInventory'])->name('admin.inventory.reset');
         Route::post('/admin/inventory/store', [AdminController::class, 'storeItem'])->name('admin.inventory.store');
         Route::put('/admin/inventory/{id}', [AdminController::class, 'updateItem'])->name('admin.inventory.update');
         Route::delete('/admin/inventory/{id}', [AdminController::class, 'deleteItem'])->name('admin.inventory.delete');

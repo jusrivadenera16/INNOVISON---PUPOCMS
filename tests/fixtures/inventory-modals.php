@@ -19,7 +19,6 @@ $buttonStart = strpos($source, '<button type="button" class="inventory-modern-ca
 $fragment = substr($source, $buttonStart, strpos($source, '</button>', $buttonStart) - $buttonStart + strlen('</button>'))."\n@include('admin.partials.inventory-import-manager')\n@include('admin.partials.inventory-import-drafts')\n".$fragment;
 $dialogStart = strpos($source, '<dialog class="inventory-post-confirm-dialog"');
 $fragment .= substr($source, $dialogStart, strpos($source, '</dialog>', $dialogStart) - $dialogStart + strlen('</dialog>'));
-$fragment .= '<button type="button" class="inventory-btn-cancel inventory-clear-button" data-inventory-action="open-inventory-reset">Clear Current Inventory</button>'."\n@include('admin.partials.inventory-reset-dialog')\n";
 $rows = [];
 for ($i = 0; $i < 31; $i++) {
     $rows[] = ['name' => $i === 0 ? '' : 'Synthetic item '.$i, 'category' => 'Supplies', 'unit' => 'pcs',

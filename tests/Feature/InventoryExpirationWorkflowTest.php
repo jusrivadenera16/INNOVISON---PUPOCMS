@@ -56,6 +56,18 @@ class InventoryExpirationWorkflowTest extends TestCase
         return $request;
     }
 
+    public function test_add_and_edit_item_accept_gallon_as_the_stock_unit(): void
+    {
+        $controller = app(AdminController::class);
+        $controller->storeItem($this->itemRequest(['unit' => 'gallon']));
+        $item = Item::firstOrFail();
+        $this->assertSame('gallon', $item->unit);
+        $this->assertSame(12.0, (float) $item->quantity);
+        $controller->updateItem($item->id, $this->itemRequest(['unit' => 'gallon', 'quantity' => 15]));
+        $this->assertSame('gallon', $item->fresh()->unit);
+        $this->assertSame(15.0, (float) $item->fresh()->quantity);
+    }
+
     public function test_store_and_edit_save_month_exact_date_and_not_indicated_without_changing_stock(): void
     {
         $controller = app(AdminController::class);

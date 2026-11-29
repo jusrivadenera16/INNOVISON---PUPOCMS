@@ -6795,20 +6795,6 @@
     body.admin-inventory-page #inventoryImportReviewModal input[type="date"] { color-scheme: light; }
     html[data-theme="dark"] body.admin-inventory-page #inventoryImportReviewModal :is(input[type="date"], .inventory-import-select) { color-scheme: dark; }
     body.admin-inventory-page #inventoryImportReviewModal [hidden] { display: none !important; }
-    body.admin-inventory-page .inventory-clear-button { display: inline-flex; align-items: center; gap: 8px; white-space: nowrap; background: #70131b; color: #fff !important; border: 1px solid #70131b; }
-    body.admin-inventory-page .inventory-clear-button svg { width: 17px; height: 17px; color: inherit !important; }
-    body.admin-inventory-page .inventory-clear-button:hover:not(:disabled) { background: #facc15; border-color: #facc15; color: #70131b !important; }
-    body.admin-inventory-page .inventory-reset-dialog { width: min(520px, calc(100vw - 32px)); max-height: calc(100dvh - 32px); overflow-y: auto; }
-    body.admin-inventory-page .inventory-reset-preserved { margin: 12px 0; padding: 12px; border-radius: 10px; background: #f0fdf4; color: #166534; font-size: 13px; line-height: 1.5; }
-    body.admin-inventory-page .inventory-reset-status { margin: 14px 0; font-size: 13px; font-weight: 700; color: #70131b; }
-    body.admin-inventory-page .inventory-reset-label { display: block; margin: 16px 0 8px; font-size: 13px; color: #334155; }
-    body.admin-inventory-page .inventory-reset-confirmation { display: block; width: 100%; min-width: 0; padding: 12px; border: 1px solid #b7c2d1; border-radius: 10px; background: #fff; color: #0f172a; font: inherit; }
-    body.admin-inventory-page .inventory-reset-confirmation:focus-visible { outline: 3px solid #facc15; outline-offset: 2px; }
-    body.admin-inventory-page .inventory-reset-dialog .inventory-post-confirm-actions { margin-top: 18px; flex-wrap: wrap; }
-    body.admin-inventory-page .inventory-reset-dialog button:disabled { opacity: .5; cursor: not-allowed; }
-    html[data-theme="dark"] body.admin-inventory-page .inventory-reset-preserved { background: #12372b; color: #bbf7d0; }
-    html[data-theme="dark"] body.admin-inventory-page :is(.inventory-reset-label, .inventory-reset-status) { color: #e2e8f0; }
-    html[data-theme="dark"] body.admin-inventory-page .inventory-reset-confirmation { background: #101827; color: #f8fafc; border-color: #64748b; }
     body.admin-inventory-page #inventoryImportReviewModal .inventory-import-medicine-na { color: #64748b; }
     html[data-theme="dark"] body.admin-inventory-page #inventoryImportReviewModal .inventory-import-medicine-na { color: #cbd5e1; }
     body.admin-inventory-page #inventoryImportReviewModal .inventory-import-status-badge.is-ready { color: #166534 !important; }
@@ -7068,9 +7054,6 @@
         <div class="inventory-summary-head">
             <div class="inventory-summary-title">Inventory Summary</div>
             <div class="inventory-summary-tools">
-                @if($canManageInventoryItems)
-                    <button type="button" class="inventory-btn-cancel inventory-clear-button" data-inventory-action="open-inventory-reset" @disabled($inventoryTotalItems === 0)><x-outline-icon name="trash" />Clear Current Inventory</button>
-                @endif
                 <div class="inventory-search-shell" id="inventorySearchShell">
                     <div class="inventory-search-wrap">
                         <input type="text" id="inventorySearchInput" class="inventory-search-input" placeholder="Search inventory...">
@@ -7720,6 +7703,7 @@
                                             'Liquid Units' => [
                                                 'ml' => 'Milliliter (ml)',
                                                 'liter' => 'Liter',
+                                                'gallon' => 'Gallon',
                                                 'bottle' => 'Bottle',
                                                 'drop' => 'Drop',
                                                 'dose' => 'Dose',
@@ -8190,9 +8174,6 @@
             </div>
         </div>
     @endif
-    @if($canManageInventoryItems)
-        @include('admin.partials.inventory-reset-dialog')
-    @endif
     <dialog class="inventory-post-confirm-dialog" id="inventoryPostConfirmDialog" aria-labelledby="inventoryPostConfirmTitle" aria-describedby="inventoryPostConfirmCopy">
         <div class="inventory-post-confirm-card">
             <span class="inventory-post-confirm-icon" aria-hidden="true"><x-outline-icon name="exclamation-triangle" /></span>
@@ -8216,63 +8197,6 @@
     const inventoryImportReviewModal = document.getElementById('inventoryImportReviewModal');
     const inventoryImportAnalyzeForm = document.getElementById('inventoryImportAnalyzeForm');
     const inventoryImportAnalyzeBtn = document.getElementById('inventoryImportAnalyzeBtn');
-    const inventoryResetDialog = document.getElementById('inventoryResetDialog');
-    const inventoryResetForm = document.getElementById('inventoryResetForm');
-    const inventoryResetStatus = document.getElementById('inventoryResetStatus');
-    const inventoryResetToken = document.getElementById('inventoryResetToken');
-    const inventoryResetConfirmation = document.getElementById('inventoryResetConfirmation');
-    const inventoryResetSubmit = document.getElementById('inventoryResetSubmit');
-    let inventoryResetRequest = null;
-
-    function syncInventoryResetConfirmation() {
-        if (inventoryResetSubmit) inventoryResetSubmit.disabled = !inventoryResetToken?.value || inventoryResetConfirmation?.value !== 'DELETE INVENTORY';
-    }
-
-    function closeInventoryReset() {
-        inventoryResetRequest?.abort();
-        inventoryResetRequest = null;
-        if (inventoryResetDialog?.open) inventoryResetDialog.close();
-        if (inventoryResetToken) inventoryResetToken.value = '';
-        if (inventoryResetConfirmation) { inventoryResetConfirmation.value = ''; inventoryResetConfirmation.disabled = true; }
-        syncInventoryResetConfirmation();
-    }
-
-    async function openInventoryReset() {
-        if (!inventoryResetDialog || !inventoryResetForm || inventoryResetDialog.open) return;
-        closeInventoryReset();
-        inventoryResetDialog.showModal();
-        inventoryResetStatus.textContent = 'Checking issuance protection...';
-        const request = new AbortController();
-        inventoryResetRequest = request;
-        const timeout = window.setTimeout(() => request.abort(), 15000);
-        try {
-            const response = await fetch(inventoryResetForm.dataset.previewUrl, {headers: {'Accept': 'application/json'}, cache: 'no-store', signal: request.signal});
-            if (!response.ok) throw new Error('The safety preview could not be loaded. Close this window and try again.');
-            const preview = await response.json();
-            if (inventoryResetRequest !== request || !inventoryResetDialog.open) return;
-            const previousError = inventoryResetDialog.dataset.resetError;
-            inventoryResetStatus.textContent = (previousError ? previousError + ' ' : '') + (preview.can_clear
-                ? `${preview.item_count} inventory items will be deleted. ${preview.patient_record_count} linked patient consultations will be preserved. ${preview.message}`
-                : preview.message || 'Safety checks failed. Inventory cannot be cleared.');
-            inventoryResetDialog.dataset.resetError = '';
-            if (preview.can_clear && preview.confirmation_token) {
-                inventoryResetToken.value = preview.confirmation_token;
-                inventoryResetConfirmation.disabled = false;
-                inventoryResetConfirmation.focus();
-            }
-        } catch (error) {
-            if (inventoryResetRequest === request && inventoryResetDialog.open) inventoryResetStatus.textContent = error.name === 'AbortError'
-                ? 'The safety check timed out. Close this window and try again. Nothing was deleted.' : error.message;
-        } finally {
-            window.clearTimeout(timeout);
-            syncInventoryResetConfirmation();
-        }
-    }
-    inventoryResetConfirmation?.addEventListener('input', syncInventoryResetConfirmation);
-    inventoryResetDialog?.addEventListener('cancel', closeInventoryReset);
-    inventoryResetForm?.addEventListener('submit', function (event) {
-        if (!inventoryResetToken.value || inventoryResetConfirmation.value !== 'DELETE INVENTORY') event.preventDefault();
-    });
     const restockModal = document.getElementById('restockModal');
     const historyModal = document.getElementById('historyModal');
     const viewItemModal = document.getElementById('viewItemModal');
@@ -9810,8 +9734,6 @@
     }
 
     const inventoryClickActions = new Map([
-        ['open-inventory-reset', openInventoryReset],
-        ['close-inventory-reset', closeInventoryReset],
         ['open-import-manager', openInventoryImportManagerModal],
         ['close-import-manager', closeInventoryImportManagerModal],
         ['open-import', openInventoryImportModal],
@@ -10503,7 +10425,6 @@
     function inventoryPostDetails(form, submitter) {
         const action = submitter?.hasAttribute('formaction') ? submitter.formAction : form.action;
         const path = new URL(action || window.location.href, window.location.href).pathname.replace(/\/$/, '');
-        if (form.id === 'inventoryResetForm') return null; // The typed-confirmation dialog already covers this action.
 
         if (path.endsWith('/inventory/import/analyze')) {
             return {
@@ -10621,7 +10542,6 @@
             }
         }, 0);
     });
-    if (inventoryResetDialog?.dataset.resetError) openInventoryReset();
 </script>
 @endpush
 

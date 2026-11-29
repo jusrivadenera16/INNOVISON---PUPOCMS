@@ -8538,24 +8538,6 @@ public function updateClearance(Request $request, $id)
         return view('admin.inventory', compact('items', 'medicineTypes', 'inventoryImportMedicineTypes', 'reportMonth', 'inventoryImportPreview', 'inventoryImportDrafts'));
     }
 
-    public function previewInventoryReset(\App\Services\InventoryResetService $reset)
-    {
-        return response()->json($reset->preview(auth()->user()))->header('Cache-Control', 'no-store');
-    }
-
-    public function clearCurrentInventory(Request $request, \App\Services\InventoryResetService $reset)
-    {
-        $validated = $request->validate([
-            'confirmation_token' => ['required', 'string', 'max:4096'],
-            'confirmation' => ['required', Rule::in(['DELETE INVENTORY'])],
-        ]);
-        $result = $reset->clear(auth()->user(), $validated['confirmation_token'], $validated['confirmation']);
-
-        return redirect()->route('admin.inventory')->with('success',
-            "Cleared {$result['deleted_items']} inventory items. Existing patient consultations and issued medicine/supply records were retained."
-        );
-    }
-
     public function inventoryItemMovements(Item $item)
     {
         $movements = $item->movements()

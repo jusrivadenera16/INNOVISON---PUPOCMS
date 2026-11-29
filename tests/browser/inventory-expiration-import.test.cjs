@@ -195,6 +195,14 @@ test('Inventory expiry modes, Edit preservation and import help work in both the
             await page.locator('#inventoryPostConfirmCancel').click();
             assert.equal(posts.length, 1, 'cancelled confirmations must not submit');
             await page.evaluate(() => {closeInventoryImportReviewModal(); openModal();});
+            assert.equal(await page.locator('#inventoryResetDialog, [data-inventory-action="open-inventory-reset"]').count(), 0);
+            assert.equal(await page.locator('#iUnit option[value="gallon"]').count(), 1);
+            await page.locator('#inventoryUnitDisplay').click();
+            await page.locator('#inventoryUnitSearch').fill('gallon');
+            await page.locator('.inventory-unit-option[data-unit-value="gallon"]').click();
+            assert.equal(await page.locator('#inventoryUnitDisplay').textContent(), 'Gallon');
+            assert.equal(await page.locator('#iUnit').inputValue(), 'gallon');
+            assert.equal(await page.evaluate(() => new FormData(document.getElementById('itemForm')).get('unit')), 'gallon');
             assert.equal(await page.locator('[data-expiration-mode="month"]').getAttribute('aria-pressed'), 'true');
             await page.locator('#iExpMonth').selectOption('02'); await page.locator('#iExpYear').fill('2028');
             assert.equal(await page.locator('#iExpDate').inputValue(), '2028-02');
