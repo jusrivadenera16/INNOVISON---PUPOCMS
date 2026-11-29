@@ -9,6 +9,9 @@ use App\Models\Faq;
 use App\Models\Appointment;
 use App\Models\ActivityLog;
 use App\Models\Consultation;
+use App\Models\ClinicServiceOption;
+use App\Models\MarClearanceType;
+use App\Models\MarClearanceSubcategory;
 use App\Models\HealthFormSubmission;
 use App\Models\HealthFormCategory;
 use App\Models\HealthProfileCorrectionRequest;
@@ -435,6 +438,7 @@ class AdminController extends Controller
             'Supplier / Source' => $text($item->supplier_source),
             'Date Added' => optional($item->date_added)->format('Y-m-d') ?: '',
             'Expiration Date' => optional($item->expiration_date)->format('Y-m-d') ?: '',
+            'Expiration Precision' => $text($item->expiration_precision),
             'Description' => $text($item->description),
         ];
     }
@@ -8257,6 +8261,7 @@ public function updateClearance(Request $request, $id)
             'user.employeeHealthProfile',
             'user.dependentProfile',
             'consultation.medicalCondition',
+            'consultation.attendingStaff',
             'consultation.medicines.item',
             'consultation.supplies.item',
             'consultation.medicineItem',
@@ -8307,7 +8312,7 @@ public function updateClearance(Request $request, $id)
 
         if ($completedAppointments->isNotEmpty()) {
             $consultationsByMatchKey = Consultation::query()
-                ->with(['medicalCondition', 'medicines.item', 'medicineItem'])
+                ->with(['medicalCondition', 'attendingStaff', 'medicines.item', 'supplies.item', 'medicineItem'])
                 ->whereIn('user_id', $completedAppointments->pluck('user_id')->filter()->unique())
                 ->whereIn('consultation_date', $completedAppointments->pluck('date')->filter()->unique())
                 ->latest('consultation_date')
@@ -8321,7 +8326,24 @@ public function updateClearance(Request $request, $id)
                 });
         }
 
-        $appointments->each(function ($appointment) use ($consultationsByMatchKey, $approvalAuditTimes) {
+        $consultationCandidates = $completedAppointments->map(fn ($appointment) => $appointment->consultation)
+            ->filter()->merge($consultationsByMatchKey->flatten(1));
+        $certificateCodes = $consultationCandidates->pluck('certificate_type')->filter()->unique();
+        $clearanceLabels = collect();
+        if ($certificateCodes->isNotEmpty()) {
+            // Historical selections remain readable after a type is disabled or removed.
+            $clearanceLabels = MarClearanceType::withTrashed()->whereIn('code', $certificateCodes)->pluck('name', 'code');
+            MarClearanceSubcategory::withTrashed()->with('clearanceType')->whereIn('code', $certificateCodes)->get()
+                ->each(function ($subcategory) use ($clearanceLabels) {
+                    $parent = trim((string) $subcategory->clearanceType?->name);
+                    $clearanceLabels->put($subcategory->code, ($parent !== '' ? $parent.' - ' : '').$subcategory->name);
+                });
+        }
+        $referralCodes = $consultationCandidates->pluck('referral_type')->filter()->unique();
+        $referralLabels = $referralCodes->isEmpty() ? collect() : ClinicServiceOption::query()
+            ->forGroup(ClinicServiceOption::GROUP_REFERRAL)->whereIn('code', $referralCodes)->pluck('name', 'code');
+
+        $appointments->each(function ($appointment) use ($consultationsByMatchKey, $approvalAuditTimes, $clearanceLabels, $referralLabels) {
             $appointment->approved_at_display = $appointment->approved_at
                 ?: $approvalAuditTimes->get((int) $appointment->id);
             $isCompleted = strtolower(trim((string) $appointment->status)) === 'completed';
@@ -8358,6 +8380,14 @@ public function updateClearance(Request $request, $id)
                 }
             };
 
+            $addDetail('Consultation date', optional($consultation->consultation_date)->format('M d, Y'));
+            $addDetail('Attending staff', $consultation->attending_staff_name ?: $consultation->attendingStaff?->name);
+            foreach (['Time In' => 'time_in', 'Time Out' => 'time_out'] as $label => $field) {
+                $time = trim((string) $consultation->{$field});
+                if ($time !== '') {
+                    $addDetail($label, Carbon::parse($time)->format('h:i A'));
+                }
+            }
             $addDetail('Medical condition', $consultation->medicalCondition?->name);
 
             if (strtolower(trim((string) $consultation->covid_status)) !== '') {
@@ -8366,39 +8396,41 @@ public function updateClearance(Request $request, $id)
                 $addDetail('COVID-19 status', $covidStatus . ($positiveDate ? ' (' . $positiveDate . ')' : ''));
             }
 
+            $clearances = [];
             $certificateType = trim((string) $consultation->certificate_type);
             if ($certificateType !== '' && strtolower($certificateType) !== 'none') {
-                $addDetail('Certificate type', ucwords(str_replace('_', ' ', $certificateType)));
-                $addDetail('Certificate details', $consultation->certificate_details);
+                $clearances[] = ['label' => 'Type', 'value' => $clearanceLabels->get($certificateType)
+                    ?: ucwords(str_replace('_', ' ', $certificateType))];
+                $certificateDetails = trim((string) $consultation->certificate_details);
+                if ($certificateDetails !== '') {
+                    $clearances[] = ['label' => 'Details', 'value' => $certificateDetails];
+                }
             }
 
+            $referrals = [];
             $referralType = trim((string) $consultation->referral_type);
             if ($referralType !== '' && strtolower($referralType) !== 'none') {
-                $addDetail('Referral', ucwords(str_replace('_', ' ', $referralType)));
-                $addDetail('Referral details', $consultation->referral_details);
+                $referrals[] = ['label' => 'Referral', 'value' => $referralLabels->get($referralType)
+                    ?: ucwords(str_replace('_', ' ', $referralType))];
+                $referralDetails = trim((string) $consultation->referral_details);
+                if ($referralDetails !== '') {
+                    $referrals[] = ['label' => 'Details', 'value' => $referralDetails];
+                }
             }
 
-            $service = strtolower(trim(preg_replace('/\s+/', ' ', (string) $appointment->service)));
-            $showVitals = in_array($service, [
-                'general consultation',
-                'bp monitoring',
-                'blood pressure monitoring',
-            ], true) || str_starts_with($service, 'consultation c/o ');
             $vitals = [];
 
-            if ($showVitals) {
-                foreach ([
-                    ['Height', 'height', 'ft'],
-                    ['Weight', 'weight', 'lbs'],
-                    ['Temperature', 'temperature', '°C'],
-                    ['Blood pressure', 'blood_pressure', 'mmHg'],
-                    ['Pulse rate', 'pulse_rate', 'bpm'],
-                    ['Respiratory rate', 'respiratory_rate', '/min'],
-                ] as [$label, $field, $unit]) {
-                    $value = $consultation->{$field};
-                    if ($value !== null && trim((string) $value) !== '') {
-                        $vitals[] = ['label' => $label, 'value' => trim((string) $value) . ' ' . $unit];
-                    }
+            foreach ([
+                ['Height', 'height', 'ft'],
+                ['Weight', 'weight', 'lbs'],
+                ['Temperature', 'temperature', '°C'],
+                ['Blood pressure', 'blood_pressure', 'mmHg'],
+                ['Pulse rate', 'pulse_rate', 'bpm'],
+                ['Respiratory rate', 'respiratory_rate', '/min'],
+            ] as [$label, $field, $unit]) {
+                $value = $consultation->{$field};
+                if ($value !== null && trim((string) $value) !== '') {
+                    $vitals[] = ['label' => $label, 'value' => trim((string) $value) . ' ' . $unit];
                 }
             }
 
@@ -8409,7 +8441,7 @@ public function updateClearance(Request $request, $id)
                         return '';
                     }
                     $quantity = rtrim(rtrim(number_format((float) $line->quantity, 4, '.', ''), '0'), '.');
-                    $unit = trim((string) ($line->item?->dispensing_unit ?: $line->item?->unit ?: ''));
+                    $unit = trim((string) ($line->unit ?: $line->item?->dispensing_unit ?: $line->item?->unit ?: ''));
                     return $name . ' - ' . $quantity . ($unit !== '' ? ' ' . $unit : '');
                 })
                 ->filter(fn ($line) => trim($line) !== '')
@@ -8418,7 +8450,7 @@ public function updateClearance(Request $request, $id)
             if ($medicines->isEmpty() && trim((string) $consultation->medicine) !== ''
                 && strtolower(trim((string) $consultation->medicine)) !== 'none') {
                 $quantity = rtrim(rtrim(number_format((float) $consultation->medicine_quantity, 4, '.', ''), '0'), '.');
-                $unit = trim((string) ($consultation->medicineItem?->dispensing_unit ?: $consultation->medicineItem?->unit ?: ''));
+                $unit = trim((string) ($consultation->medicine_unit ?: $consultation->medicineItem?->dispensing_unit ?: $consultation->medicineItem?->unit ?: ''));
                 $medicines->push(trim((string) $consultation->medicine) . ' - ' . $quantity . ($unit !== '' ? ' ' . $unit : ''));
             }
 
@@ -8426,14 +8458,18 @@ public function updateClearance(Request $request, $id)
                 ->map(function ($line) {
                     $name = trim((string) ($line->supply ?: $line->item?->name));
                     $quantity = rtrim(rtrim(number_format((float) $line->quantity, 4, '.', ''), '0'), '.');
-                    return $name !== '' ? $name . ' - ' . $quantity . ' ' . $line->unit : '';
+                    $unit = trim((string) $line->unit);
+                    return $name !== '' ? $name . ' - ' . $quantity . ($unit !== '' ? ' ' . $unit : '') : '';
                 })
                 ->filter()
                 ->values();
 
             $appointment->consultation_details_payload = [
+                'reason' => trim((string) $consultation->reason_for_visit),
                 'details' => $details,
-                'showVitals' => $showVitals,
+                'clearances' => $clearances,
+                'referrals' => $referrals,
+                'showVitals' => $vitals !== [],
                 'vitals' => $vitals,
                 'medicines' => $medicines->all(),
                 'supplies' => $supplies->all(),
@@ -8443,7 +8479,7 @@ public function updateClearance(Request $request, $id)
         return view('admin.appointments', compact('appointments'));
     }
 
-    public function inventory()
+    public function inventory(?string $openedDraftId = null)
     {
         $items = Item::query()
             ->with(['medicineType', 'illnessCategory'])
@@ -8452,6 +8488,7 @@ public function updateClearance(Request $request, $id)
         $medicineTypes = MedicineType::query()
             ->orderBy('name')
             ->get();
+        $inventoryImportMedicineTypes = $medicineTypes;
         if ($medicineTypes->isEmpty()) {
             $defaultMedicineTypes = [
                 'ANALGESIC',
@@ -8486,7 +8523,37 @@ public function updateClearance(Request $request, $id)
         }
         $reportMonth = now()->format('Y-m');
 
-        return view('admin.inventory', compact('items', 'medicineTypes', 'reportMonth'));
+        $ownedDrafts = \App\Models\InventoryImportDraft::query()->where('user_id', auth()->id())
+            ->orderByDesc('updated_at')->orderByDesc('id')->get();
+        $inventoryImportDrafts = $ownedDrafts->map(fn ($draft) => [
+            'id' => $draft->id,
+            'source_name' => $draft->payload['source_name'] ?? 'Inventory upload',
+            'row_count' => count($draft->payload['rows'] ?? []),
+            'updated_at' => $draft->updated_at,
+        ]);
+        // Only the explicitly opened file is rendered as an editable review.
+        $draft = $ownedDrafts->firstWhere('id', $openedDraftId);
+        $inventoryImportPreview = $draft?->preview();
+
+        return view('admin.inventory', compact('items', 'medicineTypes', 'inventoryImportMedicineTypes', 'reportMonth', 'inventoryImportPreview', 'inventoryImportDrafts'));
+    }
+
+    public function previewInventoryReset(\App\Services\InventoryResetService $reset)
+    {
+        return response()->json($reset->preview(auth()->user()))->header('Cache-Control', 'no-store');
+    }
+
+    public function clearCurrentInventory(Request $request, \App\Services\InventoryResetService $reset)
+    {
+        $validated = $request->validate([
+            'confirmation_token' => ['required', 'string', 'max:4096'],
+            'confirmation' => ['required', Rule::in(['DELETE INVENTORY'])],
+        ]);
+        $result = $reset->clear(auth()->user(), $validated['confirmation_token'], $validated['confirmation']);
+
+        return redirect()->route('admin.inventory')->with('success',
+            "Cleared {$result['deleted_items']} inventory items. Existing patient consultations and issued medicine/supply records were retained."
+        );
     }
 
     public function inventoryItemMovements(Item $item)
@@ -9330,7 +9397,7 @@ public function storeItem(Request $request)
     // 1. Prepare data and sanitize medicine-specific fields
     $data = $request->all();
     $data['date_added'] = $normalizer->normalizeDate($request->input('date_added')) ?: now()->toDateString();
-    $data['expiration_date'] = $normalizer->normalizeExpirationDate((string) $request->input('expiration_date', ''));
+    $data = array_replace($data, (new \App\Services\InventoryExpirationInput())->resolve($request->all()));
     $data['unit'] = trim((string) $request->input('unit', 'pcs')) ?: 'pcs';
     $data['consultation_issuable'] = $request->category === 'Supplies'
         ? $request->boolean('consultation_issuable')
@@ -9454,7 +9521,7 @@ public function updateItem($id, Request $request)
         // 1. Prepare and sanitize data for update
         $data = $request->all();
         unset($data['starting_stock']);
-        $data['expiration_date'] = $normalizer->normalizeExpirationDate((string) $request->input('expiration_date', ''));
+        $data = array_replace($data, (new \App\Services\InventoryExpirationInput())->resolve($request->all(), $item));
         $data['unit'] = trim((string) $request->input('unit', 'pcs')) ?: 'pcs';
         $data['consultation_issuable'] = $request->category === 'Supplies'
             ? $request->boolean('consultation_issuable')
@@ -9793,7 +9860,7 @@ public function analyzeInventoryImport(Request $request, InventoryImportAnalyzer
             ->with('error', 'No usable inventory rows were found in the uploaded file.');
     }
 
-    $request->session()->put('inventory_import_preview', $preview);
+    $draft = \App\Models\InventoryImportDraft::create(['user_id' => auth()->id(), 'payload' => $preview]);
 
     ActivityLog::create([
         'user_id' => auth()->id(),
@@ -9804,7 +9871,7 @@ public function analyzeInventoryImport(Request $request, InventoryImportAnalyzer
         'user_agent' => $request->userAgent(),
     ]);
 
-    return redirect()->route('admin.inventory')
+    return redirect()->route('admin.inventory.import.drafts.open', ['draft' => $draft->id])
         ->with('inventory_import_feedback', [
             'status' => 'success',
             'title' => 'Inventory scan ready',
@@ -9813,122 +9880,181 @@ public function analyzeInventoryImport(Request $request, InventoryImportAnalyzer
         ->with('success', 'Inventory file analyzed. Review every row before importing.');
 }
 
+public function openInventoryImportDraft(string $draft)
+{
+    $ownedDraft = \App\Models\InventoryImportDraft::where('user_id', auth()->id())->whereKey($draft)->firstOrFail();
+
+    return $this->inventory($ownedDraft->id);
+}
+
 public function commitInventoryImport(Request $request)
 {
-    $rows = (array) $request->input('import_items', []);
-    $selectedRows = collect($rows)
-        ->filter(function ($row) {
-            return is_array($row) && !empty($row['selected']);
-        })
-        ->values();
-
-    if ($selectedRows->isEmpty()) {
-        return redirect()->route('admin.inventory')
-            ->with('error', 'Select at least one analyzed inventory row to import.');
-    }
-
-    $created = 0;
-    $updated = 0;
-    $skipped = 0;
-    $errors = [];
-
-    DB::transaction(function () use ($selectedRows, &$created, &$updated, &$skipped, &$errors) {
-        foreach ($selectedRows as $index => $row) {
-            $action = strtolower(trim((string) ($row['action'] ?? '')));
-            if ($action === 'skip') {
-                $skipped++;
-                continue;
-            }
-
-            $data = $this->sanitizeInventoryImportRow($row);
-            if (($data['name'] ?? '') === '') {
-                $errors[] = 'Row ' . ($index + 1) . ' was skipped because the item name is missing.';
-                continue;
-            }
-
-            $existingItem = null;
-            $matchedItemId = (int) ($row['matched_item_id'] ?? 0);
-            if ($matchedItemId > 0) {
-                $existingItem = Item::find($matchedItemId);
-            }
-            if (!$existingItem) {
-                $existingItem = $this->findInventoryImportMatch($data);
-            }
-
-            $stockNumber = trim((string) ($data['stock_number'] ?? ''));
-            $stockNumberOwner = $stockNumber === ''
-                ? null
-                : Item::query()->where('stock_number', $stockNumber)->first();
-            if ($action === 'create' && $stockNumberOwner) {
-                $errors[] = 'Row ' . ($index + 1) . ' was skipped because stock number ' . $data['stock_number'] . ' already exists.';
-                continue;
-            }
-            if ($stockNumberOwner && $existingItem && (int) $stockNumberOwner->id !== (int) $existingItem->id) {
-                $errors[] = 'Row ' . ($index + 1) . ' was skipped because stock number ' . $data['stock_number'] . ' belongs to another item.';
-                continue;
-            }
-            $existingItem = $existingItem ?: $stockNumberOwner;
-
-            if ($action === 'update' && $existingItem) {
-                $oldQuantity = (float) $existingItem->quantity;
-                $existingItem->fill($data);
-                $existingItem->save();
-                $newQuantity = (float) $existingItem->quantity;
-
-                $this->recordInventoryMovement(
-                    $existingItem,
-                    abs($newQuantity - $oldQuantity) > 0.00001 ? 'adjusted' : 'edited',
-                    $newQuantity - $oldQuantity,
-                    $oldQuantity,
-                    $newQuantity,
-                    'Updated from reviewed inventory import.',
-                    $data['date_added'] ?? null
-                );
-
-                $updated++;
-                continue;
-            }
-
-            $item = Item::create($data);
-            $this->recordInventoryMovement(
-                $item,
-                'created',
-                (float) $item->quantity,
-                0,
-                (float) $item->quantity,
-                'Created from reviewed inventory import.',
-                $data['date_added'] ?? null
-            );
-
-            $created++;
+    $result = DB::transaction(function () use ($request) {
+        $draft = $this->lockedInventoryImportDraft($request);
+        $payload = $draft->payload;
+        $rows = $this->inventoryImportDraftEdits($request, $payload['rows']);
+        if (!collect($rows)->contains(fn ($row) => !empty($row['selected']))) {
+            throw ValidationException::withMessages(['import_items' => 'Select at least one row to import.']);
         }
-    });
+        $created = $updated = $failed = 0;
+        $pending = [];
+        foreach ($rows as $row) {
+            if (empty($row['selected'])) {
+                $pending[] = $row;
+                continue;
+            }
+            try {
+                // A savepoint prevents a failed row from partially changing stock or medicine types.
+                $action = DB::transaction(fn () => $this->importPendingInventoryRow($row));
+                $action === 'updated' ? $updated++ : $created++;
+            } catch (ValidationException $exception) {
+                $row['import_error'] = collect($exception->errors())->flatten()->first();
+                if (isset($exception->errors()['match'])) {
+                    $match = $this->findInventoryImportMatch($this->sanitizeInventoryImportRow($row, false));
+                    $row['matched_item_id'] = $match?->id;
+                    $row['matched_item_name'] = $match?->name;
+                    $row['match_status'] = $match ? 'Existing item' : 'New item';
+                }
+                $pending[] = $row;
+                $failed++;
+            } catch (\Illuminate\Database\UniqueConstraintViolationException $exception) {
+                $row['import_error'] = 'This stock number was assigned while importing. Review the row and try again.';
+                $pending[] = $row;
+                $failed++;
+            }
+        }
+        if ($pending === []) {
+            $draft->delete();
+        } else {
+            $payload['rows'] = array_values($pending);
+            $draft->update(['payload' => $payload, 'version' => $draft->version + 1]);
+        }
+        ActivityLog::create([
+            'user_id' => auth()->id(), 'user_name' => auth()->user()->name,
+            'action' => 'Inventory Import Committed',
+            'description' => "Imported inventory rows. Created: {$created}, Updated: {$updated}, Failed: {$failed}, Pending: ".count($pending).'.',
+            'ip_address' => $request->ip(), 'user_agent' => $request->userAgent(),
+        ]);
+        return compact('created', 'updated', 'failed') + ['pending' => count($pending)];
+    }, 3);
 
-    $request->session()->forget('inventory_import_preview');
-
-    ActivityLog::create([
-        'user_id' => auth()->id(),
-        'user_name' => auth()->user()->name,
-        'action' => 'Inventory Import Committed',
-        'description' => "Imported inventory rows. Created: {$created}, Updated: {$updated}, Skipped: {$skipped}.",
-        'ip_address' => $request->ip(),
-        'user_agent' => $request->userAgent(),
-    ]);
-
-    $message = "Inventory import complete. Created: {$created}. Updated: {$updated}. Skipped: {$skipped}.";
-    if ($errors !== []) {
-        $message .= ' ' . implode(' ', array_slice($errors, 0, 3));
-    }
-
-    return redirect()->route('admin.inventory')->with('success', $message);
+    return redirect()->route('admin.inventory')->with($result['failed'] > 0 ? 'error' : 'success',
+        "Inventory import complete. Created: {$result['created']}. Updated: {$result['updated']}. Failed: {$result['failed']}. Pending: {$result['pending']}."
+    );
 }
 
 public function clearInventoryImportPreview(Request $request)
 {
-    $request->session()->forget('inventory_import_preview');
+    DB::transaction(fn () => $this->lockedInventoryImportDraft($request)->delete());
 
     return redirect()->route('admin.inventory')
-        ->with('success', 'Inventory import preview cleared.');
+        ->with('success', 'Pending import discarded. Existing inventory records were not changed.');
+}
+
+public function savePendingInventoryImport(Request $request)
+{
+    DB::transaction(function () use ($request) {
+        $draft = $this->lockedInventoryImportDraft($request);
+        $payload = $draft->payload;
+        $payload['rows'] = $this->inventoryImportDraftEdits($request, $payload['rows']);
+        $draft->update(['payload' => $payload, 'version' => $draft->version + 1]);
+    });
+    return redirect()->route('admin.inventory')->with('success', 'Import saved as pending. No inventory stock was changed.');
+}
+
+private function lockedInventoryImportDraft(Request $request): \App\Models\InventoryImportDraft
+{
+    $request->validate(['draft_id' => ['required', 'uuid'], 'draft_version' => ['required', 'integer', 'min:1']]);
+    $draft = \App\Models\InventoryImportDraft::query()->where('user_id', auth()->id())
+        ->whereKey($request->input('draft_id'))->lockForUpdate()->firstOrFail();
+    if ($draft->version !== (int) $request->input('draft_version')) {
+        throw ValidationException::withMessages(['import_items' => 'This pending import changed in another tab. Reload and open Pending Imports before continuing.']);
+    }
+    return $draft;
+}
+
+private function inventoryImportDraftEdits(Request $request, array $savedRows): array
+{
+    $editable = ['name', 'category', 'stock_number', 'unit', 'consumed', 'quantity', 'minimum_stock', 'date_added', 'expiration_date', 'medicine_type'];
+    $rules = ['import_items' => ['required', 'array'], 'import_items.*.row_id' => ['required', 'uuid', 'distinct'], 'import_items.*.selected' => ['nullable', 'boolean']];
+    foreach ($editable as $field) {
+        $rules['import_items.*.'.$field] = ['nullable', 'string', 'max:255'];
+    }
+    // HTTP form fields arrive as strings; numeric values from tests/API callers are accepted too.
+    foreach (['consumed', 'quantity', 'minimum_stock'] as $field) {
+        $rules['import_items.*.'.$field] = ['nullable', function ($attribute, $value, $fail) {
+            if (!is_scalar($value) || strlen((string) $value) > 50) $fail('Invalid inventory quantity.');
+        }];
+    }
+    $request->validate($rules);
+    $posted = collect($request->input('import_items'))->keyBy('row_id');
+    if ($posted->count() !== count($savedRows) || $posted->keys()->diff(collect($savedRows)->pluck('row_id'))->isNotEmpty()) {
+        throw ValidationException::withMessages(['import_items' => 'The pending rows are incomplete or changed. Reload Pending Imports before continuing.']);
+    }
+    return array_map(function ($row) use ($posted, $editable) {
+        $input = $posted->get($row['row_id']);
+        $edited = false;
+        foreach ($editable as $field) {
+            $edited = $edited || (string) ($row[$field] ?? '') !== (string) ($input[$field] ?? '');
+            $row[$field] = $input[$field] ?? '';
+        }
+        $row['selected'] = !empty($input['selected']);
+        $row['ready_to_import'] = trim((string) $row['name']) !== '';
+        if ($edited) {
+            $row['issues'] = [];
+            unset($row['import_error']);
+        }
+        return $row;
+    }, $savedRows);
+}
+
+private function importPendingInventoryRow(array $row): string
+{
+    $normalizer = new InventoryDataNormalizer();
+    if (($row['category'] ?? '') === 'Medicine') {
+        \Illuminate\Support\Facades\Validator::make($row, [
+            'medicine_type' => ['nullable', 'string', 'max:255', Rule::exists('medicine_types', 'name')],
+        ], ['medicine_type.exists' => 'Choose an existing medicine type or leave it blank.'])->validate();
+    }
+    \Illuminate\Support\Facades\Validator::make($row, [
+        'name' => ['required', 'string', 'max:255'],
+        'category' => ['required', Rule::in(['Medicine', 'Supplies', 'Equipment'])],
+        'stock_number' => ['nullable', 'string', 'max:50'], 'unit' => ['required', 'string', 'max:50'],
+        'quantity' => ['required', 'numeric', 'min:0', 'max:99999999.999999'],
+        'consumed' => ['required', 'numeric', 'min:0', 'max:99999999.999999'],
+        'minimum_stock' => ['required', 'numeric', 'min:0', 'max:99999999.999999'],
+        'date_added' => ['required', function ($attribute, $value, $fail) use ($normalizer) {
+            if ($normalizer->normalizeDate((string) $value) === null) $fail('Enter a valid date added.');
+        }],
+        'expiration_date' => ['nullable', function ($attribute, $value, $fail) use ($normalizer) {
+            if (filled($value) && $normalizer->normalizeExpirationDate((string) $value) === null) $fail('Enter a valid expiration date or leave it blank.');
+        }],
+    ])->validate();
+    unset($row['starting_stock']);
+    $data = $this->sanitizeInventoryImportRow($row);
+    $expectedMatchId = (int) ($row['matched_item_id'] ?? 0);
+    $existingItem = $expectedMatchId > 0 ? Item::query()->lockForUpdate()->find($expectedMatchId) : $this->findInventoryImportMatch($data);
+    if (($expectedMatchId > 0 && !$existingItem) || ($expectedMatchId === 0 && $existingItem)) {
+        throw ValidationException::withMessages(['match' => 'The matching inventory record changed. Its match has been refreshed. Review the row before importing it again.']);
+    }
+    $stockNumber = trim((string) ($data['stock_number'] ?? ''));
+    $owner = $stockNumber === '' ? null : Item::query()->where('stock_number', $stockNumber)->first();
+    if ($owner && (!$existingItem || (int) $owner->id !== (int) $existingItem->id)) {
+        throw ValidationException::withMessages(['stock_number' => 'This stock number belongs to another item. Correct it before importing.']);
+    }
+    if ($existingItem) {
+        $oldQuantity = (float) $existingItem->quantity;
+        $data = array_replace($data, (new \App\Services\InventoryExpirationInput())->resolve($data, $existingItem));
+        $existingItem->update($data);
+        $newQuantity = (float) $existingItem->quantity;
+        $this->recordInventoryMovement($existingItem, abs($newQuantity - $oldQuantity) > 0.00001 ? 'adjusted' : 'edited',
+            $newQuantity - $oldQuantity, $oldQuantity, $newQuantity, 'Updated from reviewed inventory import.', $data['date_added']);
+        return 'updated';
+    }
+    $item = Item::create($data);
+    $this->recordInventoryMovement($item, 'created', (float) $item->quantity, 0, (float) $item->quantity,
+        'Created from reviewed inventory import.', $data['date_added']);
+    return 'created';
 }
 
 private function buildInventoryImportPreview(array $analysis): array
@@ -9966,7 +10092,8 @@ private function buildInventoryImportPreview(array $analysis): array
 
         $rows[] = array_merge($data, [
             'row_key' => $index,
-            'action' => $data['name'] === '' ? 'skip' : ($match ? 'update' : 'create'),
+            'row_id' => (string) Str::uuid(),
+            'selected' => $data['name'] !== '',
             'matched_item_id' => $match ? $match->id : null,
             'matched_item_name' => $match ? $match->name : null,
             'match_status' => $data['name'] === '' ? 'Needs review' : ($match ? 'Existing item' : 'New item'),
@@ -10014,7 +10141,10 @@ private function sanitizeInventoryImportRow(array $row, bool $persistMedicineTyp
     $medicineTypeName = $text($row['medicine_type'] ?? '', 255);
     $medicineType = null;
     if ($persistMedicineType && $category === 'Medicine' && $medicineTypeName !== '') {
-        $medicineType = MedicineType::firstOrCreate(['name' => $medicineTypeName]);
+        $medicineType = MedicineType::where('name', $medicineTypeName)->first();
+        if (!$medicineType) {
+            throw ValidationException::withMessages(['medicine_type' => 'This medicine type is no longer available. Choose another type or leave it blank.']);
+        }
     }
 
     $normalizedUnit = $normalizer->normalizeUnit($row['unit'] ?? 'pcs');

@@ -16,7 +16,6 @@
             @endforeach
         @endforeach
         <button class="export-filter-submit" type="submit">Save Display Names</button>
-        <a class="export-filter-cancel" href="{{ route('mar-clearance-types.index') }}">Manage Clearance Types / Mapping</a>
     </form>
 </details>
 @push('styles')

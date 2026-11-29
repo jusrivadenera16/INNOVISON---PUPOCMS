@@ -1,6 +1,7 @@
 @extends('layouts.admin')
 
 @section('title', 'Clinical Consultation')
+@section('disable_voice_inputs', 'true')
 
 @push('styles')
 <style nonce="{{ request()->attributes->get('csp_nonce') }}">
@@ -4215,6 +4216,60 @@
         color: #70131B;
     }
 
+    /* Keep vital values aligned with their labels, away from the card edges. */
+    .physical-vitals-grid .physical-vital-heading {
+        grid-column: 1;
+        grid-row: 1;
+        display: flex;
+        align-items: baseline;
+        gap: 8px;
+        min-width: 0;
+        padding: 8px 16px 0 20px;
+    }
+    .physical-vitals-grid .physical-vital-heading > label {
+        min-width: 0;
+        margin: 0;
+        overflow: hidden;
+        color: #667085;
+        font-size: .68rem;
+        font-weight: 800;
+        letter-spacing: .04em;
+        text-transform: uppercase;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+    .physical-vitals-grid .physical-vital-heading > .form-success,
+    .physical-vitals-grid .physical-vital-heading > .form-error {
+        margin: 0;
+        font-size: .68rem;
+        line-height: 1.3;
+    }
+    .physical-vitals-grid .physical-vital-heading > .form-success {
+        flex-shrink: 0;
+        white-space: nowrap;
+    }
+    .physical-vitals-grid .physical-vital-heading > .form-error {
+        min-width: 0;
+        overflow-wrap: anywhere;
+    }
+    html[data-theme="dark"] .physical-vitals-grid .physical-vital-heading > label {
+        color: #cbd5e1;
+    }
+    html[data-theme="dark"] .physical-vitals-grid .physical-vital-heading > .form-success {
+        color: #4ade80;
+    }
+    html[data-theme="dark"] .physical-vitals-grid .physical-vital-heading > .form-error {
+        color: #fca5a5;
+    }
+    .physical-assessment-card > .physical-vitals-grid > .form-group > input.form-control {
+        padding: 4px 16px 10px 20px !important;
+        min-width: 0;
+    }
+    .physical-assessment-card > .physical-vitals-grid > .form-group:has(input:focus-visible) {
+        outline: 2px solid #64748b;
+        outline-offset: 2px;
+    }
+
     /* Personal Information: avoid a second inner line inside each vital field. */
     .physical-assessment-card > .form-grid-2 > .form-group > input.form-control,
     .physical-assessment-card > .form-grid-2 > .form-group > input.form-control:hover,
@@ -5319,60 +5374,72 @@
                 <div class="physical-vitals-heading" data-document-service-hide>
                     <h3>Measurements and Vitals</h3>
                 </div>
-                <div class="form-grid-2" data-document-service-hide>
+                <div class="form-grid-2 physical-vitals-grid" data-document-service-hide>
                     <div class="form-group">
-                        <label for="consultHeight">Height (ft)</label>
+                        <div class="physical-vital-heading">
+                            <label for="consultHeight">Height (ft)</label>
+                            <span class="form-error" id="heightError" aria-live="polite"></span>
+                            <span class="form-success" id="heightSuccess" title="Valid height">✓ Valid</span>
+                            @error('height')
+                                <span class="form-error form-error-server">{{ $message }}</span>
+                            @enderror
+                        </div>
                         <input type="number" id="consultHeight" step="0.01" name="height" class="form-control @error('height') is-invalid @enderror" placeholder="5.6" value="{{ $draftValue('height', $consultationHeight ?? '') }}" data-vital="height" data-vital-min="1" data-vital-max="10" data-vital-name="Height">
-                        <div class="form-error" id="heightError"></div>
-                        <div class="form-success" id="heightSuccess">✓ Valid height</div>
-                        @error('height')
-                            <div class="form-error form-error-server">{{ $message }}</div>
-                        @enderror
                     </div>
                     <div class="form-group">
-                        <label for="consultWeight">Weight (lbs)</label>
+                        <div class="physical-vital-heading">
+                            <label for="consultWeight">Weight (lbs)</label>
+                            <span class="form-error" id="weightError" aria-live="polite"></span>
+                            <span class="form-success" id="weightSuccess" title="Valid weight">✓ Valid</span>
+                            @error('weight')
+                                <span class="form-error form-error-server">{{ $message }}</span>
+                            @enderror
+                        </div>
                         <input type="number" id="consultWeight" step="0.01" name="weight" class="form-control @error('weight') is-invalid @enderror" placeholder="143" value="{{ $draftValue('weight', $consultationWeight ?? '') }}" data-vital="weight" data-vital-min="1" data-vital-max="1100" data-vital-name="Weight">
-                        <div class="form-error" id="weightError"></div>
-                        <div class="form-success" id="weightSuccess">✓ Valid weight</div>
-                        @error('weight')
-                            <div class="form-error form-error-server">{{ $message }}</div>
-                        @enderror
                     </div>
                     <div class="form-group">
-                        <label for="consultTemp">Temperature (C)</label>
+                        <div class="physical-vital-heading">
+                            <label for="consultTemp">Temperature (C)</label>
+                            <span class="form-error" id="tempError" aria-live="polite"></span>
+                            <span class="form-success" id="tempSuccess" title="Valid temperature">✓ Valid</span>
+                            @error('temp')
+                                <span class="form-error form-error-server">{{ $message }}</span>
+                            @enderror
+                        </div>
                         <input type="number" id="consultTemp" step="0.1" name="temp" class="form-control @error('temp') is-invalid @enderror" placeholder="36.5" value="{{ $draftValue('temp') }}" data-vital="temp" data-vital-min="30" data-vital-max="45" data-vital-name="Temperature">
-                        <div class="form-error" id="tempError"></div>
-                        <div class="form-success" id="tempSuccess">✓ Valid temperature</div>
-                        @error('temp')
-                            <div class="form-error form-error-server">{{ $message }}</div>
-                        @enderror
                     </div>
                     <div class="form-group">
-                        <label for="consultBp">Blood Pressure</label>
+                        <div class="physical-vital-heading">
+                            <label for="consultBp">Blood Pressure</label>
+                            <span class="form-error" id="bpError" aria-live="polite"></span>
+                            <span class="form-success" id="bpSuccess" title="Valid blood pressure">✓ Valid</span>
+                            @error('bp')
+                                <span class="form-error form-error-server">{{ $message }}</span>
+                            @enderror
+                        </div>
                         <input type="text" id="consultBp" name="bp" class="form-control @error('bp') is-invalid @enderror" placeholder="120/80" value="{{ $draftValue('bp') }}" data-vital="bp" data-vital-name="Blood Pressure">
-                        <div class="form-error" id="bpError"></div>
-                        <div class="form-success" id="bpSuccess">✓ Valid blood pressure</div>
-                        @error('bp')
-                            <div class="form-error form-error-server">{{ $message }}</div>
-                        @enderror
                     </div>
                     <div class="form-group">
-                        <label for="consultPulse">Pulse Rate (bpm)</label>
+                        <div class="physical-vital-heading">
+                            <label for="consultPulse">Pulse Rate (bpm)</label>
+                            <span class="form-error" id="pulseError" aria-live="polite"></span>
+                            <span class="form-success" id="pulseSuccess" title="Valid pulse rate">✓ Valid</span>
+                            @error('pulse_rate')
+                                <span class="form-error form-error-server">{{ $message }}</span>
+                            @enderror
+                        </div>
                         <input type="number" id="consultPulse" name="pulse_rate" class="form-control @error('pulse_rate') is-invalid @enderror" placeholder="72" value="{{ $draftValue('pulse_rate') }}" data-vital="pulse_rate" data-vital-min="1" data-vital-max="300" data-vital-name="Pulse Rate">
-                        <div class="form-error" id="pulseError"></div>
-                        <div class="form-success" id="pulseSuccess">✓ Valid pulse rate</div>
-                        @error('pulse_rate')
-                            <div class="form-error form-error-server">{{ $message }}</div>
-                        @enderror
                     </div>
                     <div class="form-group">
-                        <label for="consultRespiratory">Respiratory Rate (cpm)</label>
+                        <div class="physical-vital-heading">
+                            <label for="consultRespiratory">Respiratory Rate (cpm)</label>
+                            <span class="form-error" id="respiratoryError" aria-live="polite"></span>
+                            <span class="form-success" id="respiratorySuccess" title="Valid respiratory rate">✓ Valid</span>
+                            @error('respiratory_rate')
+                                <span class="form-error form-error-server">{{ $message }}</span>
+                            @enderror
+                        </div>
                         <input type="number" id="consultRespiratory" name="respiratory_rate" class="form-control @error('respiratory_rate') is-invalid @enderror" placeholder="18" value="{{ $draftValue('respiratory_rate') }}" data-vital="respiratory_rate" data-vital-min="1" data-vital-max="120" data-vital-name="Respiratory Rate">
-                        <div class="form-error" id="respiratoryError"></div>
-                        <div class="form-success" id="respiratorySuccess">✓ Valid respiratory rate</div>
-                        @error('respiratory_rate')
-                            <div class="form-error form-error-server">{{ $message }}</div>
-                        @enderror
                     </div>
                 </div>
                 <div class="form-group physical-covid-group" data-document-service-hide>

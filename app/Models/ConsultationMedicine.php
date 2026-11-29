@@ -12,6 +12,7 @@ class ConsultationMedicine extends Model
         'item_id',
         'medicine',
         'quantity',
+        'unit',
     ];
 
     protected $casts = [

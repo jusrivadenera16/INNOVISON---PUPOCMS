@@ -442,7 +442,7 @@
         border-radius: 999px;
         filter: blur(8px);
         opacity: .6;
-        z-index: -1;
+        z-index: 0;
         background: radial-gradient(circle, rgba(0, 0, 0, 0.44) 0%, rgba(0, 0, 0, 0.22) 48%, transparent 86%);
     }
 
@@ -11883,6 +11883,226 @@
         text-decoration: none;
     }
 
+    /* Match the compact, icon-led fields in Health Form Step 2. */
+    #registerForm {
+        --assisted-field-bg: linear-gradient(180deg, #fbfcfd 0%, #f4f6f8 100%);
+        --assisted-field-border: rgba(148, 163, 184, 0.42);
+        --assisted-field-text: #334155;
+        --assisted-field-muted: #475569;
+        --assisted-field-placeholder: #64748b;
+        --assisted-field-focus: rgba(127, 29, 45, 0.68);
+        --assisted-field-ring: rgba(127, 29, 45, 0.08);
+        color-scheme: light;
+    }
+
+    html[data-theme="dark"] #registerForm {
+        --assisted-field-bg: #1e293b;
+        --assisted-field-border: rgba(148, 163, 184, 0.35);
+        --assisted-field-text: #f8fafc;
+        --assisted-field-muted: #cbd5e1;
+        --assisted-field-placeholder: #94a3b8;
+        --assisted-field-focus: #facc15;
+        --assisted-field-ring: rgba(250, 204, 21, 0.12);
+        color-scheme: dark;
+    }
+
+    #registerForm .assisted-field,
+    #registerForm .assisted-pair-row {
+        min-width: 0;
+        padding: 0 !important;
+        border: 0 !important;
+        border-radius: 0;
+        background: transparent !important;
+        box-shadow: none !important;
+    }
+
+    #registerForm .assisted-pair-row {
+        gap: 12px !important;
+    }
+
+    #registerForm .assisted-field > label {
+        margin: 0 0 10px;
+        color: var(--assisted-field-muted) !important;
+        font-size: 0.72rem !important;
+        font-weight: 700 !important;
+        line-height: 1.4;
+        letter-spacing: 0;
+    }
+
+    #registerForm .assisted-field-control,
+    #registerForm .assisted-field :is(.assisted-role-display, .assisted-gender-display) {
+        display: flex;
+        align-items: stretch;
+        width: 100%;
+        height: 42px;
+        min-height: 42px;
+        border: 1px solid var(--assisted-field-border) !important;
+        border-radius: 6px;
+        background: var(--assisted-field-bg) !important;
+        box-shadow: none;
+        color: var(--assisted-field-text) !important;
+        font-size: 0.84rem;
+        font-weight: 750;
+        transition: border-color .18s ease, box-shadow .18s ease;
+    }
+
+    #registerForm .assisted-field-control {
+        overflow: hidden;
+    }
+
+    #registerForm .assisted-field-icon {
+        display: grid;
+        place-items: center;
+        flex: 0 0 46px;
+        width: 46px;
+        margin-right: 12px;
+        border-right: 1px solid var(--assisted-field-border);
+        color: var(--assisted-field-muted);
+        pointer-events: none;
+    }
+
+    #registerForm .assisted-field-icon svg {
+        width: 18px;
+        height: 18px;
+    }
+
+    #registerForm .assisted-field-control .assisted-field-input {
+        flex: 1;
+        min-width: 0;
+        width: 100%;
+        height: 40px;
+        min-height: 40px;
+        margin: 0;
+        padding: 9px 12px;
+        border: 0 !important;
+        border-radius: 0 !important;
+        outline: none;
+        background: transparent !important;
+        box-shadow: none !important;
+        color: var(--assisted-field-text) !important;
+        font-size: 0.84rem;
+        font-weight: 750;
+        transform: none;
+    }
+
+    #registerForm .assisted-field-input::placeholder {
+        color: var(--assisted-field-placeholder) !important;
+        font-weight: 500;
+        opacity: 1;
+    }
+
+    #registerForm :is(.assisted-role-wrap, .assisted-gender-wrap) > .assisted-field-icon {
+        position: absolute;
+        inset: 1px auto 1px 1px;
+        z-index: 1;
+        margin-right: 0;
+    }
+
+    #registerForm .assisted-field :is(.assisted-role-display, .assisted-gender-display) {
+        display: block;
+        padding: 9px 46px 9px 70px;
+        overflow: hidden;
+        line-height: 22px;
+        white-space: nowrap;
+        text-overflow: ellipsis;
+    }
+
+    #registerForm :is(.assisted-role-wrap, .assisted-gender-wrap)::before {
+        display: none;
+    }
+
+    #registerForm :is(.assisted-role-wrap, .assisted-gender-wrap)::after {
+        width: 8px;
+        height: 8px;
+        border-color: var(--assisted-field-muted);
+    }
+
+    #registerForm .assisted-field-control:focus-within,
+    #registerForm .assisted-field :is(.assisted-role-display, .assisted-gender-display):is(:focus-visible, .is-open) {
+        border-color: var(--assisted-field-focus) !important;
+        outline: none;
+        box-shadow: 0 0 0 3px var(--assisted-field-ring);
+    }
+
+    #registerForm .assisted-intake-shell > .assisted-panel {
+        background: #ffffff;
+    }
+
+    html[data-theme="dark"] #registerForm .assisted-intake-shell > .assisted-panel {
+        background: #121212;
+    }
+
+    #registerForm :is(.assisted-role-menu, .assisted-gender-menu) {
+        gap: 4px;
+        padding: 6px;
+        border-radius: 10px;
+    }
+
+    #registerForm :is(.assisted-role-option, .assisted-gender-option) {
+        position: relative;
+        isolation: isolate;
+        overflow: hidden;
+        min-height: 38px;
+        padding: 9px 12px;
+        border-radius: 8px;
+        box-shadow: none;
+        transform: none;
+        transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    #registerForm :is(.assisted-role-option, .assisted-gender-option)::after {
+        content: "";
+        position: absolute;
+        z-index: -1;
+        top: -40%;
+        bottom: -40%;
+        left: -135%;
+        width: 34%;
+        opacity: 0;
+        background: linear-gradient(105deg, rgba(255, 255, 255, 0) 0%, rgba(255, 248, 196, 0.78) 48%, rgba(255, 255, 255, 0) 100%);
+        transform: translateX(0) skewX(-18deg);
+        pointer-events: none;
+    }
+
+    #registerForm :is(.assisted-role-option, .assisted-gender-option):is(:hover, :focus-visible, .is-selected) {
+        border-color: #facc15 !important;
+        background: #facc15 !important;
+        color: #70131B !important;
+        outline: none;
+        box-shadow: 0 8px 18px rgba(250, 204, 21, 0.18);
+        transform: none;
+    }
+
+    #registerForm :is(.assisted-role-option, .assisted-gender-option):is(:hover, :focus-visible)::after {
+        animation: assistedDropdownSweep 0.85s ease both;
+    }
+
+    @keyframes assistedDropdownSweep {
+        0% {
+            opacity: 0;
+            transform: translateX(0) skewX(-18deg);
+        }
+        18%,
+        72% {
+            opacity: 0.72;
+        }
+        100% {
+            opacity: 0;
+            transform: translateX(820%) skewX(-18deg);
+        }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+        #registerForm :is(.assisted-role-option, .assisted-gender-option)::after {
+            animation: none !important;
+        }
+    }
+
+    #registerForm .assisted-hero-copy p {
+        font-size: 0.8125rem;
+        line-height: 1.5;
+    }
+
     .walkin-lookup-failure {
         color: #991b1b;
         font-size: 12px;
@@ -13515,15 +13735,19 @@
                             </div>
                         </div>
 
-            <div class="mb-3 assisted-highlight-card">
-                <label class="assisted-registration-id-label">Patient ID Number / Reference ID</label>
-                <input type="text" id="reg_student_id" class="form-control mb-0" placeholder="Enter Patient ID Number or reference ID" required>
+            <div class="mb-3 assisted-highlight-card assisted-field">
+                <label class="assisted-registration-id-label" for="reg_student_id">Patient ID Number / Reference ID</label>
+                <div class="assisted-field-control">
+                    <span class="assisted-field-icon" aria-hidden="true"><x-outline-icon name="identification" /></span>
+                    <input type="text" id="reg_student_id" class="form-control mb-0 assisted-field-input" placeholder="Enter Patient ID Number or reference ID" data-voice-skip required>
+                </div>
                 <input type="hidden" id="reg_barcode">
             </div>
             
-            <div class="mb-2">
-                <label class="assisted-registration-role-label">PATIENT ROLE</label>
+            <div class="mb-2 assisted-field">
+                <label class="assisted-registration-role-label" id="assistedRoleLabel" for="assistedRoleDisplay">PATIENT ROLE</label>
                 <div class="assisted-role-wrap" id="assistedRoleWrap">
+                    <span class="assisted-field-icon" aria-hidden="true"><x-outline-icon name="users" /></span>
                     <select id="reg_user_type" class="form-control assisted-role-select" required>
                         <option value="" disabled selected>-- Choose Patient Role --</option>
                         <option value="Guest">Guest</option>
@@ -13532,7 +13756,7 @@
                         <option value="Faculty">Faculty</option>
                         <option value="Admin">Admin</option>
                     </select>
-                    <button type="button" class="assisted-role-display" id="assistedRoleDisplay" aria-haspopup="listbox" aria-expanded="false">
+                    <button type="button" class="assisted-role-display" id="assistedRoleDisplay" aria-labelledby="assistedRoleLabel assistedRoleDisplay" aria-haspopup="listbox" aria-expanded="false">
                         Select patient role
                     </button>
                     <div class="assisted-role-menu" id="assistedRoleMenu" role="listbox" aria-label="Patient Role options">
@@ -13555,31 +13779,58 @@
             </div>
             
             <div class="assisted-pair-row">
-                <div class="assisted-field-card">
+                <div class="assisted-field-card assisted-field">
                     <label class="assisted-field-label" for="reg_first_name">First Name</label>
-                    <input type="text" id="reg_first_name" placeholder="Enter first name" class="form-control" required>
+                    <div class="assisted-field-control">
+                        <span class="assisted-field-icon" aria-hidden="true"><x-outline-icon name="user-circle" /></span>
+                        <input type="text" id="reg_first_name" placeholder="Enter first name" class="form-control assisted-field-input" data-voice-skip required>
+                    </div>
                 </div>
-                <div class="assisted-field-card">
-                    <label class="assisted-field-label" for="reg_last_name">Last Name</label>
-                    <input type="text" id="reg_last_name" placeholder="Enter last name" class="form-control" required>
+                <div class="assisted-field-card assisted-field">
+                    <label class="assisted-field-label" for="reg_middle_name">Middle Name <span class="text-muted">(Optional)</span></label>
+                    <div class="assisted-field-control">
+                        <span class="assisted-field-icon" aria-hidden="true"><x-outline-icon name="user-circle" /></span>
+                        <input type="text" id="reg_middle_name" maxlength="255" placeholder="Enter middle name" class="form-control assisted-field-input" data-voice-skip>
+                    </div>
                 </div>
             </div>
 
             <div class="assisted-pair-row">
-                <div class="assisted-field-card">
-                    <label class="assisted-field-label" for="reg_dob">Birthday</label>
-                    <input type="date" id="reg_dob" class="form-control" aria-label="Birthday">
+                <div class="assisted-field-card assisted-field">
+                    <label class="assisted-field-label" for="reg_last_name">Last Name</label>
+                    <div class="assisted-field-control">
+                        <span class="assisted-field-icon" aria-hidden="true"><x-outline-icon name="user-circle" /></span>
+                        <input type="text" id="reg_last_name" placeholder="Enter last name" class="form-control assisted-field-input" data-voice-skip required>
+                    </div>
                 </div>
-                <div class="assisted-field-card">
-                    <label class="assisted-field-label" for="reg_gender">Sex / Gender</label>
+                <div class="assisted-field-card assisted-field">
+                    <label class="assisted-field-label" for="reg_suffix_name">Suffix <span class="text-muted">(Optional)</span></label>
+                    <div class="assisted-field-control">
+                        <span class="assisted-field-icon" aria-hidden="true"><x-outline-icon name="user-circle" /></span>
+                        <input type="text" id="reg_suffix_name" maxlength="50" placeholder="e.g. Jr., Sr., III" class="form-control assisted-field-input" data-voice-skip>
+                    </div>
+                </div>
+            </div>
+
+            <div class="assisted-pair-row">
+                <div class="assisted-field-card assisted-field">
+                    <label class="assisted-field-label" for="reg_dob">Birthday</label>
+                    <div class="assisted-field-control">
+                        <span class="assisted-field-icon" aria-hidden="true"><x-outline-icon name="calendar-days" /></span>
+                        <input type="date" id="reg_dob" class="form-control assisted-field-input" aria-label="Birthday" data-voice-skip>
+                    </div>
+                </div>
+                <div class="assisted-field-card assisted-field">
+                    <label class="assisted-field-label" id="assistedGenderLabel" for="assistedGenderDisplay">Sex / Gender</label>
                     <div class="assisted-gender-wrap" id="assistedGenderWrap">
+                    <span class="assisted-field-icon" aria-hidden="true"><x-outline-icon name="user-circle" /></span>
                     <select id="reg_gender" class="form-control assisted-gender-select">
                         <option value="">Sex / Gender</option>
                         <option value="Male">Male</option>
                         <option value="Female">Female</option>
                         <option value="Other">Other</option>
                     </select>
-                    <button type="button" class="assisted-gender-display" id="assistedGenderDisplay" aria-haspopup="listbox" aria-expanded="false">
+                    <button type="button" class="assisted-gender-display" id="assistedGenderDisplay" aria-labelledby="assistedGenderLabel assistedGenderDisplay" aria-haspopup="listbox" aria-expanded="false">
                         Select sex / gender
                     </button>
                     <div class="assisted-gender-menu" id="assistedGenderMenu" role="listbox" aria-label="Sex / Gender options">
@@ -13600,14 +13851,20 @@
                 </span>
             </div>
 
-            <div class="assisted-field-card">
+            <div class="assisted-field-card assisted-field">
                 <label class="assisted-field-label" for="reg_contact_no">Contact Number</label>
-                <input type="text" id="reg_contact_no" placeholder="Enter contact number" class="form-control">
+                <div class="assisted-field-control">
+                    <span class="assisted-field-icon" aria-hidden="true"><x-outline-icon name="phone" /></span>
+                    <input type="text" id="reg_contact_no" placeholder="Enter contact number" class="form-control assisted-field-input" data-voice-skip>
+                </div>
             </div>
 
-            <div class="assisted-field-card">
+            <div class="assisted-field-card assisted-field">
                 <label class="assisted-field-label" for="reg_email">Email Address</label>
-                <input type="email" id="reg_email" placeholder="Enter email address" class="form-control" required>
+                <div class="assisted-field-control">
+                    <span class="assisted-field-icon" aria-hidden="true"><x-outline-icon name="envelope" /></span>
+                    <input type="email" id="reg_email" placeholder="Enter email address" class="form-control assisted-field-input" data-voice-skip required>
+                </div>
             </div>
 
             <div class="assisted-registration-note">
@@ -14926,7 +15183,9 @@
                 user_type: role,
                 student_number: $('#reg_student_id').val(),
                 first_name: $('#reg_first_name').val(),
+                middle_name: $('#reg_middle_name').val(),
                 last_name: $('#reg_last_name').val(),
+                suffix_name: $('#reg_suffix_name').val(),
                 email: email,
                 dob: $('#reg_dob').val(),
                 gender: $('#reg_gender').val(),

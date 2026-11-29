@@ -19,7 +19,7 @@ class Consultation extends Model
     'time_in', 'time_out', 'user_type', 'user_role', 'consultation_source', 'service',
     'medical_condition_id', 'height', 'weight', 'temperature', 'blood_pressure', 'pulse_rate',
     'respiratory_rate', 'covid_status', 'covid_positive_date', 'reason_for_visit', 'certificate_type', 'certificate_details', 'referral_type', 'referral_details', 'medicine', 'item_id',
-    'medicine_quantity', 'comments'
+    'medicine_quantity', 'medicine_unit', 'comments'
 ];
 
     protected $casts = [

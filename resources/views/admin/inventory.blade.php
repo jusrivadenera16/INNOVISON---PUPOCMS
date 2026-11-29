@@ -1,6 +1,7 @@
 @extends('layouts.admin')
 
 @section('title', 'Inventory')
+@section('disable_voice_inputs', 'true')
 
 @push('styles')
 <style nonce="{{ request()->attributes->get('csp_nonce') }}">
@@ -3109,8 +3110,8 @@
         display: inline-flex;
         align-items: center;
         justify-content: center;
-        width: 24px;
-        height: 24px;
+        width: 16px;
+        height: 16px;
         accent-color: #70131B;
     }
     .inventory-import-status-badge {
@@ -6782,6 +6783,159 @@
     body.admin-inventory-page #inventoryImportCategoryOptions .inventory-import-category-supplies { background: #e3f2fd; border-color: #2196f3; }
     body.admin-inventory-page #inventoryImportCategoryOptions .inventory-import-category-equipment { background: #fff3e0; border-color: #ff9800; }
     body.admin-inventory-page #inventoryImportReviewModal .inventory-import-action-divider { color: #ccc; margin-left: auto; }
+
+    /* Keep the import table in its own scrolling layer, below its opaque header. */
+    body.admin-inventory-page #inventoryImportReviewModal .inventory-modal-body { display: flex; flex-direction: column; overflow: hidden; }
+    body.admin-inventory-page #inventoryImportReviewModal .inventory-import-table-scroll-top { position: relative; top: auto; flex: 0 0 8px; }
+    body.admin-inventory-page #inventoryImportReviewModal .inventory-import-table-wrap { isolation: isolate; flex: 1 1 auto; min-height: 0; max-height: none; }
+    body.admin-inventory-page #inventoryImportReviewModal .inventory-import-table { display: table; overflow: visible; margin: 0; }
+    body.admin-inventory-page #inventoryImportReviewModal .inventory-import-table thead { position: sticky; top: 0; z-index: 10; }
+    body.admin-inventory-page #inventoryImportReviewModal .inventory-import-table th { position: static; background: #70131b !important; color: #fff !important; }
+    body.admin-inventory-page #inventoryImportReviewModal :is(.inventory-import-input, .inventory-import-select) { z-index: auto; }
+    body.admin-inventory-page #inventoryImportReviewModal input[type="date"] { color-scheme: light; }
+    html[data-theme="dark"] body.admin-inventory-page #inventoryImportReviewModal :is(input[type="date"], .inventory-import-select) { color-scheme: dark; }
+    body.admin-inventory-page #inventoryImportReviewModal [hidden] { display: none !important; }
+    body.admin-inventory-page .inventory-clear-button { display: inline-flex; align-items: center; gap: 8px; white-space: nowrap; background: #70131b; color: #fff !important; border: 1px solid #70131b; }
+    body.admin-inventory-page .inventory-clear-button svg { width: 17px; height: 17px; color: inherit !important; }
+    body.admin-inventory-page .inventory-clear-button:hover:not(:disabled) { background: #facc15; border-color: #facc15; color: #70131b !important; }
+    body.admin-inventory-page .inventory-reset-dialog { width: min(520px, calc(100vw - 32px)); max-height: calc(100dvh - 32px); overflow-y: auto; }
+    body.admin-inventory-page .inventory-reset-preserved { margin: 12px 0; padding: 12px; border-radius: 10px; background: #f0fdf4; color: #166534; font-size: 13px; line-height: 1.5; }
+    body.admin-inventory-page .inventory-reset-status { margin: 14px 0; font-size: 13px; font-weight: 700; color: #70131b; }
+    body.admin-inventory-page .inventory-reset-label { display: block; margin: 16px 0 8px; font-size: 13px; color: #334155; }
+    body.admin-inventory-page .inventory-reset-confirmation { display: block; width: 100%; min-width: 0; padding: 12px; border: 1px solid #b7c2d1; border-radius: 10px; background: #fff; color: #0f172a; font: inherit; }
+    body.admin-inventory-page .inventory-reset-confirmation:focus-visible { outline: 3px solid #facc15; outline-offset: 2px; }
+    body.admin-inventory-page .inventory-reset-dialog .inventory-post-confirm-actions { margin-top: 18px; flex-wrap: wrap; }
+    body.admin-inventory-page .inventory-reset-dialog button:disabled { opacity: .5; cursor: not-allowed; }
+    html[data-theme="dark"] body.admin-inventory-page .inventory-reset-preserved { background: #12372b; color: #bbf7d0; }
+    html[data-theme="dark"] body.admin-inventory-page :is(.inventory-reset-label, .inventory-reset-status) { color: #e2e8f0; }
+    html[data-theme="dark"] body.admin-inventory-page .inventory-reset-confirmation { background: #101827; color: #f8fafc; border-color: #64748b; }
+    body.admin-inventory-page #inventoryImportReviewModal .inventory-import-medicine-na { color: #64748b; }
+    html[data-theme="dark"] body.admin-inventory-page #inventoryImportReviewModal .inventory-import-medicine-na { color: #cbd5e1; }
+    body.admin-inventory-page #inventoryImportReviewModal .inventory-import-status-badge.is-ready { color: #166534 !important; }
+    body.admin-inventory-page #inventoryImportReviewModal .inventory-import-status-badge.is-review { color: #991b1b !important; }
+    body.admin-inventory-page #inventoryImportReviewModal .inventory-import-status-badge.is-match { color: #1e40af !important; }
+    html[data-theme="dark"] body.admin-inventory-page #inventoryImportReviewModal .modal-actions-row {
+        background: #0f172a !important;
+        border-top: 1px solid rgba(250, 204, 21, .18) !important;
+    }
+    html[data-theme="dark"] body.admin-inventory-page #inventoryImportReviewModal :is(.inventory-import-table-scroll-top, .inventory-import-table-wrap) {
+        background: #111827;
+        border-color: rgba(250, 204, 21, .18);
+        scrollbar-color: #9f3243 #1e293b;
+    }
+    html[data-theme="dark"] body.admin-inventory-page #inventoryImportReviewModal .inventory-import-table-wrap::-webkit-scrollbar-track { background: #1e293b; }
+    html[data-theme="dark"] body.admin-inventory-page #inventoryImportReviewModal .inventory-import-table th { background: #431f2b !important; color: #fde2e5 !important; }
+    html[data-theme="dark"] body.admin-inventory-page #inventoryImportReviewModal .inventory-import-status-badge.is-ready { background: #143c2d; color: #a7f3c3 !important; }
+    html[data-theme="dark"] body.admin-inventory-page #inventoryImportReviewModal .inventory-import-status-badge.is-review { background: #582531; color: #fecdd3 !important; }
+    html[data-theme="dark"] body.admin-inventory-page #inventoryImportReviewModal .inventory-import-status-badge.is-match { background: #1e3a5f; color: #bfdbfe !important; }
+    html[data-theme="dark"] body.admin-inventory-page #inventoryImportReviewModal .inventory-import-row-note { color: #cbd5e1 !important; }
+    body.admin-inventory-page #inventoryImportReviewModal .inventory-import-row-error { color: #b91c1c !important; max-width: 240px; white-space: normal; }
+    html[data-theme="dark"] body.admin-inventory-page #inventoryImportReviewModal .inventory-import-row-error { color: #fda4af !important; }
+    html[data-theme="dark"] body.admin-inventory-page #inventoryImportReviewModal .inventory-import-input::placeholder { color: #d6adb5 !important; }
+    html[data-theme="dark"] body.admin-inventory-page #inventoryImportCategoryOptions .inventory-category-option { background: #1e293b; color: #f8fafc !important; }
+    body.admin-inventory-page #inventoryImportReviewModal .inventory-import-info-toggle {
+        flex: 0 0 40px; min-width: 40px; width: 40px; height: 40px; padding: 0;
+        border-radius: 50%; font-size: 20px; font-weight: 900;
+    }
+    body.admin-inventory-page .inventory-import-info {
+        position: fixed; inset: auto max(16px, calc((100vw - 1080px) / 2 + 24px)) 104px auto; margin: 0; width: min(430px, calc(100vw - 32px));
+        max-height: calc(100dvh - 140px); overflow-y: auto; padding: 18px;
+        border: 1px solid #e3c5cb; border-radius: 16px; background: #fff; color: #1e293b;
+        box-shadow: 0 12px 40px rgba(15, 23, 42, .24); font-size: 13px; line-height: 1.5;
+    }
+    body.admin-inventory-page .inventory-import-info-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; color: #70131b; }
+    body.admin-inventory-page .inventory-import-info-heading button { border: 0; border-radius: 50%; width: 30px; height: 30px; background: #fce7eb; color: #70131b; font-size: 22px; cursor: pointer; flex-shrink: 0; }
+    body.admin-inventory-page .inventory-import-info-summary { display: grid; gap: 10px; margin: 14px 0; }
+    body.admin-inventory-page .inventory-import-info-summary div { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr); gap: 10px; }
+    body.admin-inventory-page .inventory-import-info-summary dt { color: #64748b; font-size: 12px; }
+    body.admin-inventory-page .inventory-import-info-summary dd { margin: 0; font-weight: 700; overflow-wrap: anywhere; }
+    body.admin-inventory-page .inventory-import-info p { margin: 0; padding-top: 12px; border-top: 1px solid #e3c5cb; }
+    html[data-theme="dark"] body.admin-inventory-page .inventory-import-info { background: #172033; border-color: #725733; color: #e2e8f0 !important; box-shadow: 0 12px 40px rgba(0, 0, 0, .5); color-scheme: dark; }
+    html[data-theme="dark"] body.admin-inventory-page .inventory-import-info-heading { color: #fef3c7; }
+    html[data-theme="dark"] body.admin-inventory-page .inventory-import-info-heading button { background: #542331; color: #fff; }
+    html[data-theme="dark"] body.admin-inventory-page .inventory-import-info-summary dt { color: #b9c4d3; }
+    html[data-theme="dark"] body.admin-inventory-page .inventory-import-info p { border-color: #475569; }
+    @media (max-width: 600px) {
+        body.admin-inventory-page #inventoryImportReviewModal .inventory-import-actions-inline { flex-wrap: wrap !important; }
+        body.admin-inventory-page #inventoryImportReviewModal .inventory-import-actions-inline > button { flex: 0 1 auto !important; }
+        body.admin-inventory-page #inventoryImportReviewModal :is(#inventoryImportToggleSelectBtn, #inventoryImportCategoryBtn) { flex: 1 1 calc(50% - 8px) !important; }
+        body.admin-inventory-page #inventoryImportReviewModal .inventory-import-action-divider { display: none; }
+        body.admin-inventory-page #inventoryImportCategoryOptions { flex-basis: 100%; }
+        body.admin-inventory-page .inventory-import-info { bottom: 124px; }
+    }
+
+    body.admin-inventory-page #itemModal .inventory-expiration-field { grid-column: 1 / -1; }
+    body.admin-inventory-page #itemModal .inventory-expiration-modes { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0 14px; }
+    body.admin-inventory-page #itemModal .inventory-expiration-modes button {
+        border: 1px solid #e3c5cb; border-radius: 9px; background: #fff; color: #70131b;
+        padding: 8px 10px; font: inherit; font-size: 12px; font-weight: 800; cursor: pointer;
+    }
+    body.admin-inventory-page #itemModal .inventory-expiration-modes button[aria-pressed="true"] { background: #70131b; border-color: #70131b; color: #fff; }
+    body.admin-inventory-page #itemModal .inventory-expiration-modes button:focus-visible { outline: 2px solid #a16207; outline-offset: 2px; }
+    body.admin-inventory-page #itemModal .inventory-expiration-month { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: 12px; }
+    body.admin-inventory-page #itemModal .inventory-expiration-field [hidden] { display: none !important; }
+    body.admin-inventory-page #itemModal .inventory-expiration-field :is(input, select) { width: 100%; min-width: 0; }
+    body.admin-inventory-page #itemModal .inventory-expiration-field select { cursor: pointer; }
+    body.admin-inventory-page #itemModal .inventory-expiration-help { margin: 10px 0 0; color: #64748b; font-size: 12px; line-height: 1.5; }
+    html[data-theme="dark"] body.admin-inventory-page #itemModal .inventory-expiration-modes button { background: #1e293b; border-color: #475569; color: #e2e8f0; }
+    html[data-theme="dark"] body.admin-inventory-page #itemModal .inventory-expiration-modes button[aria-pressed="true"] { background: #70131b; border-color: #e2b043; color: #fff; }
+    html[data-theme="dark"] body.admin-inventory-page #itemModal .inventory-expiration-help { color: #cbd5e1; }
+    html[data-theme="dark"] body.admin-inventory-page #itemModal #iExpExact { color-scheme: dark; }
+    body.admin-inventory-page :is(#inventoryImportManagerModal, #inventoryImportDraftsModal) { align-items: center !important; }
+    body.admin-inventory-page :is(#inventoryImportManagerModal, #inventoryImportDraftsModal) .modal-box { width: min(680px, calc(100vw - 32px)); min-width: 0; height: auto !important; min-height: 0 !important; max-height: calc(100dvh - 32px); padding: 0; border: 1px solid #dfc8cb !important; border-radius: 22px !important; overflow-y: auto; background: #fff; }
+    body.admin-inventory-page :is(#inventoryImportManagerModal, #inventoryImportDraftsModal) .inventory-modal-head { padding: 20px; background: linear-gradient(110deg, #70131b, #8f2230); border-radius: 0; }
+    body.admin-inventory-page :is(#inventoryImportManagerModal, #inventoryImportDraftsModal) .inventory-modal-head-main { display: grid; grid-template-columns: 44px minmax(0, 1fr); column-gap: 12px; align-items: center; }
+    body.admin-inventory-page :is(#inventoryImportManagerModal, #inventoryImportDraftsModal) .inventory-modal-title-row { display: contents; }
+    body.admin-inventory-page :is(#inventoryImportManagerModal, #inventoryImportDraftsModal) .inventory-modal-title-icon { grid-column: 1; grid-row: 1 / 3; }
+    body.admin-inventory-page :is(#inventoryImportManagerModal, #inventoryImportDraftsModal) .inventory-modal-title { grid-column: 2; margin: 0; font-size: 18px; }
+    body.admin-inventory-page :is(#inventoryImportManagerModal, #inventoryImportDraftsModal) .inventory-modal-copy { grid-column: 2; margin: 3px 0 0; color: #fff; font-size: 12px; }
+    body.admin-inventory-page :is(#inventoryImportManagerModal, #inventoryImportDraftsModal) .inventory-modal-body { padding: 22px 18px 18px; }
+    body.admin-inventory-page .inventory-import-manager-copy { text-align: center; margin-bottom: 18px; }
+    body.admin-inventory-page .inventory-import-manager-copy > small { text-transform: uppercase; letter-spacing: .06em; font-weight: 800; color: #64748b; }
+    body.admin-inventory-page .inventory-import-manager-copy h4 { margin: 7px 0 4px; font-size: 20px; color: #0f172a; }
+    body.admin-inventory-page .inventory-import-manager-copy p { margin: 0; color: #64748b; font-size: 14px; }
+    body.admin-inventory-page .inventory-import-choice-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+    body.admin-inventory-page .inventory-import-choice { position: relative; isolation: isolate; overflow: hidden; display: flex; flex-direction: column; align-items: flex-start; gap: 10px; min-height: 176px; padding: 16px; border: 1px solid #e6bf39; border-radius: 16px; background: #fff; color: #0f172a; text-align: left; cursor: pointer; transition: transform 180ms ease-out, box-shadow 180ms ease-out; }
+    body.admin-inventory-page .inventory-import-choice::before { content: ""; position: absolute; inset: 0 auto 0 -70%; width: 55%; background: linear-gradient(90deg, transparent, rgba(255, 249, 196, .85), transparent); transform: skewX(-18deg); opacity: 0; pointer-events: none; z-index: 0; }
+    body.admin-inventory-page .inventory-import-choice > * { position: relative; z-index: 1; }
+    body.admin-inventory-page .inventory-import-choice > strong { font-size: 15px; }
+    body.admin-inventory-page .inventory-import-choice > small { font-size: 12px; line-height: 1.5; }
+    body.admin-inventory-page .inventory-import-choice-icon { display: grid; place-items: center; width: 50px; height: 40px; border-radius: 10px; background: #940b20; color: #fff; }
+    body.admin-inventory-page .inventory-import-choice-icon svg { width: 24px; height: 24px; }
+    body.admin-inventory-page .inventory-import-choice-arrow { display: grid; place-items: center; align-self: flex-end; margin-top: auto; width: 32px; height: 32px; border-radius: 50%; background: #940b20; color: #fff; }
+    body.admin-inventory-page .inventory-import-choice-arrow svg { width: 20px; height: 20px; }
+    body.admin-inventory-page .inventory-import-choice:focus-visible { outline: 3px solid #eab308; outline-offset: 3px; }
+    body.admin-inventory-page .inventory-import-choice:disabled { opacity: .55; cursor: default; }
+    html[data-theme="dark"] body.admin-inventory-page :is(#inventoryImportManagerModal, #inventoryImportDraftsModal) .modal-box { background: #0f172a; border-color: #725733 !important; }
+    html[data-theme="dark"] body.admin-inventory-page .inventory-import-choice { background: #101827; color: #f8fafc; border-color: #c5a615; }
+    body.admin-inventory-page #inventoryImportManagerModal .inventory-import-choice:not(:disabled):is(:hover, :focus-visible) { background: #facc15; border-color: #facc15; color: #70131b; transform: translateY(-4px) scale(1.015); box-shadow: 0 10px 22px rgba(202, 138, 4, .24); }
+    body.admin-inventory-page #inventoryImportManagerModal .inventory-import-choice:not(:disabled):is(:hover, :focus-visible)::before { animation: inventory-import-choice-sweep 650ms ease-out; }
+    body.admin-inventory-page #inventoryImportManagerModal .inventory-import-choice:not(:disabled):is(:hover, :focus-visible) > :is(strong, small) { color: #70131b; }
+    @keyframes inventory-import-choice-sweep { 0% { transform: translateX(0) skewX(-18deg); opacity: 0; } 15%, 80% { opacity: 1; } 100% { transform: translateX(350%) skewX(-18deg); opacity: 0; } }
+    @media (prefers-reduced-motion: reduce) {
+        body.admin-inventory-page #inventoryImportManagerModal .inventory-import-choice { transition: none; }
+        body.admin-inventory-page #inventoryImportManagerModal .inventory-import-choice:not(:disabled):is(:hover, :focus-visible) { transform: none; }
+        body.admin-inventory-page #inventoryImportManagerModal .inventory-import-choice:not(:disabled):is(:hover, :focus-visible)::before { animation: none; }
+    }
+    html[data-theme="dark"] body.admin-inventory-page .inventory-import-manager-copy h4 { color: #f8fafc; }
+    html[data-theme="dark"] body.admin-inventory-page .inventory-import-manager-copy :is(small, p) { color: #cbd5e1; }
+    @media (max-width: 440px) { body.admin-inventory-page .inventory-import-choice-grid { grid-template-columns: 1fr; } }
+    body.admin-inventory-page .inventory-import-draft-list { display: grid; gap: 12px; }
+    body.admin-inventory-page .inventory-import-draft-file { display: flex; align-items: center; gap: 12px; padding: 16px; border: 1px solid #dfc8cb; border-radius: 14px; background: #fff; }
+    body.admin-inventory-page .inventory-import-draft-icon { flex: 0 0 38px; display: grid; place-items: center; height: 38px; border-radius: 10px; background: #f9eaed; color: #70131b; }
+    body.admin-inventory-page .inventory-import-draft-icon svg { width: 22px; height: 22px; }
+    body.admin-inventory-page .inventory-import-draft-info { flex: 1; min-width: 0; display: grid; gap: 6px; }
+    body.admin-inventory-page .inventory-import-draft-info strong { font-size: 14px; color: #0f172a; overflow-wrap: anywhere; }
+    body.admin-inventory-page .inventory-import-draft-info small, body.admin-inventory-page .inventory-import-drafts-empty { font-size: 12px; color: #64748b; }
+    body.admin-inventory-page .inventory-import-draft-open { display: inline-flex; align-items: center; gap: 8px; flex-shrink: 0; padding: 10px 14px; border-radius: 10px; background: #70131b; color: #fff; font-size: 13px; font-weight: 700; text-decoration: none; }
+    body.admin-inventory-page .inventory-import-draft-open:is(:hover, :focus-visible) { background: #facc15; color: #70131b; }
+    body.admin-inventory-page .inventory-import-draft-open:focus-visible { outline: 3px solid #eab308; outline-offset: 3px; }
+    body.admin-inventory-page .inventory-import-source-name { display: block; margin-top: 5px; overflow-wrap: anywhere; }
+    html[data-theme="dark"] body.admin-inventory-page .inventory-import-draft-file { background: #101827; border-color: #725733; }
+    html[data-theme="dark"] body.admin-inventory-page .inventory-import-draft-info strong { color: #f8fafc; }
+    html[data-theme="dark"] body.admin-inventory-page .inventory-import-draft-info small, html[data-theme="dark"] body.admin-inventory-page .inventory-import-drafts-empty { color: #cbd5e1; }
+    html[data-theme="dark"] body.admin-inventory-page .inventory-import-draft-icon { background: #501422; color: #facc15; }
+    @media (max-width: 440px) { body.admin-inventory-page .inventory-import-draft-file { display: grid; grid-template-columns: 38px minmax(0, 1fr); } body.admin-inventory-page .inventory-import-draft-open { grid-column: 2; justify-self: start; } }
     body.admin-inventory-page #itemModal .inventory-initially-hidden { display: none; }
     body.admin-inventory-page :is(#itemModal, #issueModal) .inventory-stock-unit-label { font-weight: 800; color: #70131B; text-transform: none; }
     body.admin-inventory-page #historyModal .inventory-history-movement-count { background: rgba(255,255,255,0.18); border-color: rgba(255,255,255,0.22); color: #ffffff; }
@@ -6801,7 +6955,7 @@
         $canManageInventory = $canImportInventory || $canAddInventoryStock || $canManageInventoryItems;
         $canRenderInventoryActionModals = $canManageInventory || $canIssueInventoryStock;
         $highlightItemId = (string) request()->query('highlight_item', '');
-        $inventoryImportPreview = session('inventory_import_preview');
+        $inventoryImportPreview = $inventoryImportPreview ?? null;
         $inventoryImportFeedback = session('inventory_import_feedback');
         $inventoryImportValidationError = $errors->first('inventory_import_file');
         $inventoryCollection = $items instanceof \Illuminate\Contracts\Pagination\Paginator
@@ -6868,7 +7022,7 @@
                 </span>
             </div>
             @if($canImportInventory)
-                <button type="button" class="inventory-modern-card inventory-action-card is-clickable" data-inventory-action="open-import">
+                <button type="button" class="inventory-modern-card inventory-action-card is-clickable" data-inventory-action="open-import-manager">
                     <span class="inventory-action-icon"><x-outline-icon name="clipboard-document-list" /></span>
                     <span class="inventory-action-copy">
                         <span class="inventory-action-label">Inventory File</span>
@@ -6914,6 +7068,9 @@
         <div class="inventory-summary-head">
             <div class="inventory-summary-title">Inventory Summary</div>
             <div class="inventory-summary-tools">
+                @if($canManageInventoryItems)
+                    <button type="button" class="inventory-btn-cancel inventory-clear-button" data-inventory-action="open-inventory-reset" @disabled($inventoryTotalItems === 0)><x-outline-icon name="trash" />Clear Current Inventory</button>
+                @endif
                 <div class="inventory-search-shell" id="inventorySearchShell">
                     <div class="inventory-search-wrap">
                         <input type="text" id="inventorySearchInput" class="inventory-search-input" placeholder="Search inventory...">
@@ -6935,6 +7092,7 @@
                             <button type="button" class="inventory-filter-pill inventory-filter-option" data-inventory-filter="equipment"><span>Equipment</span></button>
                             <button type="button" class="inventory-filter-pill inventory-filter-option" data-inventory-filter="low"><span>Low Stock</span></button>
                             <button type="button" class="inventory-filter-pill inventory-filter-option" data-inventory-filter="out"><span>Out of Stock</span></button>
+                            <button type="button" class="inventory-filter-pill inventory-filter-option" data-inventory-filter="near-expiry"><span>Near Expiry</span></button>
                         </div>
                     </div>
                 </div>
@@ -6968,10 +7126,18 @@
                 </tr>
             </thead>
             <tbody>
+                @php
+                    $nearExpiryStart = \Carbon\Carbon::today();
+                    $nearExpiryEnd = $nearExpiryStart->copy()->addMonths(3)->endOfDay();
+                @endphp
                 @forelse($items as $item)
                     @php
                         $isHighlightedItem = $highlightItemId !== '' && $highlightItemId === (string) $item->id;
                         $isExpiredTrackedItem = in_array($item->category, ['Medicine', 'Supplies'], true) && $item->expiration_date && \Carbon\Carbon::parse($item->expiration_date)->endOfDay()->isPast();
+                        $isNearExpiryItem = in_array($item->category, ['Medicine', 'Supplies'], true)
+                            && (float) $item->quantity > 0 && $item->expiration_date
+                            && $item->expiration_date->greaterThanOrEqualTo($nearExpiryStart)
+                            && $item->expiration_date->lessThanOrEqualTo($nearExpiryEnd);
                         $highlightClass = $isHighlightedItem
                             ? ($isExpiredTrackedItem ? 'inventory-row-highlight-expired' : 'inventory-row-highlight')
                             : '';
@@ -6986,6 +7152,7 @@
                         data-category="{{ strtolower($item->category) }}"
                         data-medicine-type="{{ strtolower(trim((string) ($item->medicine_type ?: ''))) }}"
                         data-stock="{{ (float) $item->quantity }}"
+                        data-near-expiry="{{ $isNearExpiryItem ? 'true' : 'false' }}"
                         data-effective-qty="{{ $effectiveQty }}"
                         data-minimum-stock="{{ (float) ($item->minimum_stock ?: 10) }}"
                         class="{{ $highlightClass }}"
@@ -7038,7 +7205,7 @@
                                 @php
                                     $expDate = \Carbon\Carbon::parse($item->expiration_date);
                                     $isPast = $expDate->copy()->endOfDay()->isPast();
-                                    $expiryLabel = $expDate->day === $expDate->daysInMonth
+                                    $expiryLabel = $item->expiration_precision === 'month' || (!$item->expiration_precision && $expDate->day === $expDate->daysInMonth)
                                         ? $expDate->format('M Y')
                                         : $expDate->format('M d, Y');
                                 @endphp
@@ -7047,7 +7214,7 @@
                                 </small>
                             @elseif(in_array($item->category, ['Medicine', 'Supplies'], true))
                                 <small class="inventory-expiry-unset inventory-text-italic">
-                                    Not set
+                                    {{ $item->expiration_precision === 'not_indicated' ? 'Not indicated' : 'Not set' }}
                                 </small>
                             @else
                                 <small class="inventory-expiry-unset">
@@ -7087,6 +7254,7 @@
                                     'description' => $item->description,
                                     'date_added' => optional($item->date_added)->format('Y-m-d'),
                                     'expiration_date' => optional($item->expiration_date)->format('Y-m-d'),
+                                    'expiration_precision' => $item->expiration_precision,
                                 ];
                             @endphp
                             <div class="inventory-actions" data-inventory-item="{{ json_encode($editItemPayload) }}">
@@ -7148,6 +7316,10 @@
     </div>
 
     @if($canRenderInventoryActionModals)
+        @if($canImportInventory)
+            @include('admin.partials.inventory-import-manager')
+            @include('admin.partials.inventory-import-drafts')
+        @endif
         <div id="inventoryImportModal" class="modal-overlay" data-open-on-load="{{ ((is_array($inventoryImportFeedback ?? null) || $inventoryImportValidationError) && empty($inventoryImportPreview['rows'] ?? [])) ? 'true' : 'false' }}">
             <div class="modal-box">
                 <div class="inventory-modal-head">
@@ -7169,7 +7341,7 @@
                     </button>
                 </div>
 
-                <form method="POST" action="{{ route('admin.inventory.import.analyze') }}" enctype="multipart/form-data" id="inventoryImportAnalyzeForm">
+                <form method="POST" action="{{ route('admin.inventory.import.analyze') }}" enctype="multipart/form-data" id="inventoryImportAnalyzeForm" data-loader-message="Analyzing file" data-loader-detail="Reading the uploaded file and preparing the rows for review. Inventory stock is not changed yet.">
                     @csrf
                     <div class="inventory-modal-body">
                         @if($inventoryImportValidationError)
@@ -7192,6 +7364,7 @@
                         </div>
                     </div>
                     <div class="modal-actions-row">
+                        <button type="button" class="inventory-btn-cancel" data-inventory-action="open-import-manager">&larr; Back</button>
                         <button type="button" class="inventory-btn-cancel" data-inventory-action="close-import">Cancel</button>
                         <button type="submit" class="btn-add" id="inventoryImportAnalyzeBtn">Analyze Upload</button>
                     </div>
@@ -7221,37 +7394,18 @@
                                 </span>
                                 <h3 class="inventory-modal-title inventory-modal-title-sized">Review Inventory Import</h3>
                             </div>
-                            <p class="inventory-modal-copy">Check each extracted row before committing it to clinic inventory.</p>
+                            <p class="inventory-modal-copy">Check each extracted row before committing it to clinic inventory.<span class="inventory-import-source-name">{{ $inventoryImportPreview['source_name'] ?? 'Inventory upload' }}</span></p>
                         </div>
                         <button type="button" class="inventory-btn-cancel inventory-modal-close" data-inventory-action="close-import-review" aria-label="Close review modal">
                             <x-outline-icon name="x-mark" />
                         </button>
                     </div>
 
-                    <form method="POST" action="{{ route('admin.inventory.import.commit') }}" id="inventoryImportCommitForm">
+                    <form method="POST" action="{{ route('admin.inventory.import.commit') }}" id="inventoryImportCommitForm" data-loader-message="Importing inventory" data-loader-detail="Saving the selected rows and updating inventory stock." novalidate>
                         @csrf
+                        <input type="hidden" name="draft_id" value="{{ $inventoryImportPreview['draft_id'] }}">
+                        <input type="hidden" name="draft_version" value="{{ $inventoryImportPreview['draft_version'] }}">
                         <div class="inventory-modal-body">
-                            <div class="inventory-import-quality">
-                                <span class="inventory-import-chip">
-                                    <span class="inventory-import-chip-label">Source</span>
-                                    <span class="inventory-import-chip-value">{{ $inventoryImportPreview['source_name'] ?? 'Inventory upload' }}</span>
-                                </span>
-                                <span class="inventory-import-chip">
-                                    <span class="inventory-import-chip-label">Type / Confidence</span>
-                                    <span class="inventory-import-chip-value">{{ strtoupper((string) ($inventoryImportPreview['source_type'] ?? 'upload')) }} &bull; {{ (int) ($quality['confidence'] ?? 0) }}%</span>
-                                </span>
-                                <span class="inventory-import-chip is-ready">
-                                    <span class="inventory-import-chip-label">Ready Rows</span>
-                                    <span class="inventory-import-chip-value">{{ $readyPreviewRows }} of {{ count($previewRows) }}</span>
-                                </span>
-                                <span class="inventory-import-chip {{ $missingPreviewRows > 0 ? 'is-warning' : '' }}">
-                                    <span class="inventory-import-chip-label">Needs Review / Matches</span>
-                                    <span class="inventory-import-chip-value">{{ $missingPreviewRows }} review &bull; {{ $matchedPreviewRows }} matched</span>
-                                </span>
-                            </div>
-                            <p class="inventory-import-help">
-                                Only checked rows will be imported. Rows marked <strong>Needs Review</strong> must have an item name before they can be selected. Existing matches will update the current inventory item; new rows will create a new item.
-                            </p>
                             <div class="inventory-import-table-scroll-top" id="inventoryImportTableScrollTop">
                                 <div class="inventory-import-scroll-spacer"></div>
                             </div>
@@ -7260,7 +7414,6 @@
                                     <thead>
                                         <tr>
                                             <th>Use</th>
-                                            <th>Action</th>
                                             <th>Match</th>
                                             <th>Item</th>
                                             <th>Category</th>
@@ -7271,7 +7424,7 @@
                                             <th>Minimum</th>
                                             <th>Date</th>
                                             <th>Expiration</th>
-                                            <th>Medicine Type</th>
+                                            <th data-import-medicine-column>Medicine Type <small>(optional)</small></th>
                                         </tr>
                                     </thead>
                                     <tbody>
@@ -7282,24 +7435,24 @@
                                                 $rowCanSelect = !empty($rowName);
                                                 $rowReady = $rowCanSelect && empty($rowIssues);
                                                 $rowMatched = !empty($row['matched_item_id']);
+                                                $rowIsMedicine = ($row['category'] ?? '') === 'Medicine';
+                                                $rowMedicineType = trim((string) ($row['medicine_type'] ?? ''));
+                                                $rowConfiguredMedicineType = collect($inventoryImportMedicineTypes ?? [])->first(fn ($type) => strcasecmp($type->name, $rowMedicineType) === 0);
                                             @endphp
-                                            <tr class="{{ $rowReady ? '' : 'import-row-needs-review' }}">
+                                            <tr class="inventory-import-row {{ $rowReady ? '' : 'import-row-needs-review' }}">
                                                 <td>
-                                                    <input type="checkbox" class="inventory-import-row-select" name="import_items[{{ $rowIndex }}][selected]" value="1" {{ $rowCanSelect ? 'checked' : 'disabled' }}>
+                                                    <input type="hidden" name="import_items[{{ $rowIndex }}][row_id]" value="{{ $row['row_id'] }}">
+                                                    <input type="checkbox" class="inventory-import-row-select" name="import_items[{{ $rowIndex }}][selected]" value="1" {{ $rowCanSelect ? (!empty($row['selected']) ? 'checked' : '') : 'disabled' }}>
                                                     <input type="hidden" name="import_items[{{ $rowIndex }}][matched_item_id]" value="{{ $row['matched_item_id'] ?? '' }}">
-                                                </td>
-                                                <td>
-                                                    <select name="import_items[{{ $rowIndex }}][action]" class="inventory-import-select">
-                                                        <option value="create" @selected(($row['action'] ?? '') === 'create')>Create</option>
-                                                        <option value="update" @selected(($row['action'] ?? '') === 'update')>Update</option>
-                                                        <option value="skip">Skip</option>
-                                                    </select>
                                                 </td>
                                                 <td>
                                                     <span class="inventory-import-status-badge {{ $rowReady ? ($rowMatched ? 'is-match' : 'is-ready') : 'is-review' }}">
                                                         {{ $rowReady ? ($rowMatched ? 'Matched' : 'Ready') : 'Needs Review' }}
                                                     </span>
                                                     <span class="inventory-import-row-note">{{ $row['match_status'] ?? 'New item' }}</span>
+                                                    @if(!empty($row['import_error']))
+                                                        <span class="inventory-import-row-note inventory-import-row-error">{{ $row['import_error'] }}</span>
+                                                    @endif
                                                     @if(!empty($row['matched_item_name']))
                                                         <span class="inventory-import-row-note">{{ $row['matched_item_name'] }}</span>
                                                     @endif
@@ -7354,7 +7507,20 @@
                                                 <td><input class="inventory-import-input" type="number" step="0.01" min="0" name="import_items[{{ $rowIndex }}][minimum_stock]" value="{{ $row['minimum_stock'] ?? 10 }}"></td>
                                                 <td><input class="inventory-import-input" type="date" name="import_items[{{ $rowIndex }}][date_added]" value="{{ $row['date_added'] ?? now()->toDateString() }}"></td>
                                                 <td><input class="inventory-import-input" type="text" name="import_items[{{ $rowIndex }}][expiration_date]" value="{{ $row['expiration_date'] ?? '' }}" placeholder="YYYY-MM-DD, MM/YYYY, or YYYY"></td>
-                                                <td><input class="inventory-import-input" name="import_items[{{ $rowIndex }}][medicine_type]" value="{{ $row['medicine_type'] ?? '' }}"></td>
+                                                <td data-import-medicine-cell>
+                                                    <div class="inventory-import-medicine-field" @if(!$rowIsMedicine) hidden @endif>
+                                                        <select class="inventory-import-select" name="import_items[{{ $rowIndex }}][medicine_type]" aria-label="Medicine type for row {{ $rowIndex + 1 }} (optional)" @disabled(!$rowIsMedicine)>
+                                                            <option value="">Select medicine type (optional)</option>
+                                                            @foreach(($inventoryImportMedicineTypes ?? []) as $type)
+                                                                <option value="{{ $type->name }}" @selected($rowConfiguredMedicineType && $rowConfiguredMedicineType->id === $type->id)>{{ $type->name }}</option>
+                                                            @endforeach
+                                                        </select>
+                                                        @if($rowMedicineType !== '' && !$rowConfiguredMedicineType)
+                                                            <small class="inventory-import-row-note">Detected: {{ $rowMedicineType }} (not configured). Choose a type or leave blank.</small>
+                                                        @endif
+                                                    </div>
+                                                    <span class="inventory-import-medicine-na" @if($rowIsMedicine) hidden @endif aria-label="Not applicable">&mdash;</span>
+                                                </td>
                                             </tr>
                                         @endforeach
                                     </tbody>
@@ -7366,7 +7532,7 @@
                             <button type="button" class="inventory-btn-cancel inventory-import-action-fit" id="inventoryImportToggleSelectBtn">↑ Select All</button>
 
                             <!-- Category Button -->
-                            <button type="button" class="inventory-btn-cancel inventory-import-action-fit" id="inventoryImportCategoryBtn">Category▼</button>
+                            <button type="button" class="inventory-btn-cancel inventory-import-action-fit" id="inventoryImportCategoryBtn">Change Category ▼</button>
 
                             <!-- Category Options (Hidden by default, slides in) -->
                             <div id="inventoryImportCategoryOptions" class="inventory-import-category-options">
@@ -7379,8 +7545,21 @@
                             <span class="inventory-import-action-divider">|</span>
 
                             <!-- Main Actions (Right side) -->
-                            <button type="submit" class="inventory-btn-cancel inventory-import-action-fit" formaction="{{ route('admin.inventory.import.clear') }}" formnovalidate>Clear</button>
-                            <button type="button" class="inventory-btn-cancel inventory-import-action-fit" data-inventory-action="close-import-review">Review</button>
+                            <button type="button" class="inventory-btn-cancel inventory-import-info-toggle" id="inventoryImportInfoToggle" popovertarget="inventoryImportInfo" aria-label="Import details and instructions" title="Import details and instructions">?</button>
+                            <div id="inventoryImportInfo" class="inventory-import-info" popover="auto" role="dialog" aria-label="Import details and instructions">
+                                <div class="inventory-import-info-heading">
+                                    <strong>Import details &amp; instructions</strong>
+                                    <button type="button" popovertarget="inventoryImportInfo" popovertargetaction="hide" aria-label="Close import details">&times;</button>
+                                </div>
+                                <dl class="inventory-import-info-summary">
+                                    <div><dt>Source</dt><dd>{{ $inventoryImportPreview['source_name'] ?? 'Inventory upload' }}</dd></div>
+                                    <div><dt>Type / Confidence</dt><dd>{{ strtoupper((string) ($inventoryImportPreview['source_type'] ?? 'upload')) }} &bull; {{ (int) ($quality['confidence'] ?? 0) }}%</dd></div>
+                                    <div><dt>Ready Rows</dt><dd>{{ $readyPreviewRows }} of {{ count($previewRows) }}</dd></div>
+                                    <div><dt>Needs Review / Matches</dt><dd>{{ $missingPreviewRows }} review &bull; {{ $matchedPreviewRows }} matched</dd></div>
+                                </dl>
+                                <p>Only checked rows will be imported. Rows marked <strong>Needs Review</strong> must have an item name before they can be selected. Existing matches will update the current inventory item; new rows will create a new item. Unchecked or failed rows stay pending. Use <strong>Save as Pending</strong> to save edits without changing inventory.</p>
+                            </div>
+                            <button type="submit" class="inventory-btn-cancel inventory-import-action-fit" id="inventoryImportSavePendingBtn" formaction="{{ route('admin.inventory.import.pending') }}" data-loader-message="Saving as pending" data-loader-detail="Saving your import draft and edits so you can continue later. Inventory stock will not be changed." formnovalidate>Save as Pending</button>
                             <button type="submit" class="btn-add inventory-import-action-fit" id="inventoryImportCommitBtn">✓ Import</button>
                         </div>
                     </form>
@@ -7674,10 +7853,7 @@
                                         <input type="text" name="date_added" id="iDateAdded" class="form-control" required placeholder="YYYY-MM-DD, MM/YYYY, or YYYY (e.g., 2025-10-22, 10/2025, 2025)">
                                     </div>
 
-                                    <div id="medicineExpiryField" class="form-group">
-                                        <label>Expiration Month &amp; Year <small id="iExpDateHint" hidden></small></label>
-                                        <input type="month" name="expiration_date" id="iExpDate" class="form-control">
-                                    </div>
+                                    @include('admin.partials.inventory-expiration-field')
                                 </div>
                             </div>
                         </div>
@@ -8014,6 +8190,9 @@
             </div>
         </div>
     @endif
+    @if($canManageInventoryItems)
+        @include('admin.partials.inventory-reset-dialog')
+    @endif
     <dialog class="inventory-post-confirm-dialog" id="inventoryPostConfirmDialog" aria-labelledby="inventoryPostConfirmTitle" aria-describedby="inventoryPostConfirmCopy">
         <div class="inventory-post-confirm-card">
             <span class="inventory-post-confirm-icon" aria-hidden="true"><x-outline-icon name="exclamation-triangle" /></span>
@@ -8028,12 +8207,72 @@
 @endsection
 
 @push('scripts')
+<script src="{{ asset('js/inventory-expiration.js') }}?v={{ filemtime(public_path('js/inventory-expiration.js')) }}" nonce="{{ request()->attributes->get('csp_nonce') }}"></script>
 <script nonce="{{ request()->attributes->get('csp_nonce') }}">
     const itemModal = document.getElementById('itemModal');
     const inventoryImportModal = document.getElementById('inventoryImportModal');
+    const inventoryImportManagerModal = document.getElementById('inventoryImportManagerModal');
+    const inventoryImportDraftsModal = document.getElementById('inventoryImportDraftsModal');
     const inventoryImportReviewModal = document.getElementById('inventoryImportReviewModal');
     const inventoryImportAnalyzeForm = document.getElementById('inventoryImportAnalyzeForm');
     const inventoryImportAnalyzeBtn = document.getElementById('inventoryImportAnalyzeBtn');
+    const inventoryResetDialog = document.getElementById('inventoryResetDialog');
+    const inventoryResetForm = document.getElementById('inventoryResetForm');
+    const inventoryResetStatus = document.getElementById('inventoryResetStatus');
+    const inventoryResetToken = document.getElementById('inventoryResetToken');
+    const inventoryResetConfirmation = document.getElementById('inventoryResetConfirmation');
+    const inventoryResetSubmit = document.getElementById('inventoryResetSubmit');
+    let inventoryResetRequest = null;
+
+    function syncInventoryResetConfirmation() {
+        if (inventoryResetSubmit) inventoryResetSubmit.disabled = !inventoryResetToken?.value || inventoryResetConfirmation?.value !== 'DELETE INVENTORY';
+    }
+
+    function closeInventoryReset() {
+        inventoryResetRequest?.abort();
+        inventoryResetRequest = null;
+        if (inventoryResetDialog?.open) inventoryResetDialog.close();
+        if (inventoryResetToken) inventoryResetToken.value = '';
+        if (inventoryResetConfirmation) { inventoryResetConfirmation.value = ''; inventoryResetConfirmation.disabled = true; }
+        syncInventoryResetConfirmation();
+    }
+
+    async function openInventoryReset() {
+        if (!inventoryResetDialog || !inventoryResetForm || inventoryResetDialog.open) return;
+        closeInventoryReset();
+        inventoryResetDialog.showModal();
+        inventoryResetStatus.textContent = 'Checking issuance protection...';
+        const request = new AbortController();
+        inventoryResetRequest = request;
+        const timeout = window.setTimeout(() => request.abort(), 15000);
+        try {
+            const response = await fetch(inventoryResetForm.dataset.previewUrl, {headers: {'Accept': 'application/json'}, cache: 'no-store', signal: request.signal});
+            if (!response.ok) throw new Error('The safety preview could not be loaded. Close this window and try again.');
+            const preview = await response.json();
+            if (inventoryResetRequest !== request || !inventoryResetDialog.open) return;
+            const previousError = inventoryResetDialog.dataset.resetError;
+            inventoryResetStatus.textContent = (previousError ? previousError + ' ' : '') + (preview.can_clear
+                ? `${preview.item_count} inventory items will be deleted. ${preview.patient_record_count} linked patient consultations will be preserved. ${preview.message}`
+                : preview.message || 'Safety checks failed. Inventory cannot be cleared.');
+            inventoryResetDialog.dataset.resetError = '';
+            if (preview.can_clear && preview.confirmation_token) {
+                inventoryResetToken.value = preview.confirmation_token;
+                inventoryResetConfirmation.disabled = false;
+                inventoryResetConfirmation.focus();
+            }
+        } catch (error) {
+            if (inventoryResetRequest === request && inventoryResetDialog.open) inventoryResetStatus.textContent = error.name === 'AbortError'
+                ? 'The safety check timed out. Close this window and try again. Nothing was deleted.' : error.message;
+        } finally {
+            window.clearTimeout(timeout);
+            syncInventoryResetConfirmation();
+        }
+    }
+    inventoryResetConfirmation?.addEventListener('input', syncInventoryResetConfirmation);
+    inventoryResetDialog?.addEventListener('cancel', closeInventoryReset);
+    inventoryResetForm?.addEventListener('submit', function (event) {
+        if (!inventoryResetToken.value || inventoryResetConfirmation.value !== 'DELETE INVENTORY') event.preventDefault();
+    });
     const restockModal = document.getElementById('restockModal');
     const historyModal = document.getElementById('historyModal');
     const viewItemModal = document.getElementById('viewItemModal');
@@ -8065,6 +8304,7 @@
     const unitsPerStockUnitInput = document.getElementById('iUnitsPerStockUnit');
     const expDateInput = document.getElementById('iExpDate');
     const expDateHint = document.getElementById('iExpDateHint');
+    const expirationPicker = window.InventoryExpirationPicker.create(medicineExpiryField);
     const highlightedRow = document.querySelector('.inventory-row-highlight');
     const highlightedExpiredRow = document.querySelector('.inventory-row-highlight-expired');
     const inventorySearchInput = document.getElementById('inventorySearchInput');
@@ -8673,10 +8913,9 @@
         if (category !== 'Supplies') setSupplyUsageOpenState(false);
         syncCategoryDisplay();
         medicineExpiryField.style.display = supportsExpiry ? 'block' : 'none';
-        expDateInput.required = category === 'Medicine';
+        expirationPicker?.setSupported(supportsExpiry);
         if (expDateHint) {
-            expDateHint.textContent = category === 'Supplies' ? '(Optional)' : '';
-            expDateHint.hidden = category !== 'Supplies';
+            expDateHint.hidden = true;
         }
 
         if (category === 'Medicine') {
@@ -8736,7 +8975,7 @@
             unitsPerStockUnitInput.value = '';
         }
         document.getElementById('iDateAdded').value = new Date().toISOString().split('T')[0]; // Set today as default
-        document.getElementById('iExpDate').value = '';
+        expirationPicker?.set('', 'month');
         medicineSelect.value = '';
         if (medicineTypeCustomInput) {
             medicineTypeCustomInput.value = '';
@@ -8785,9 +9024,7 @@
         
         syncCategoryDisplay();
         toggleMedicineFields();
-        document.getElementById('iExpDate').value = ['Medicine', 'Supplies'].includes(item.category)
-            ? String(item.expiration_date || '').slice(0, 7)
-            : '';
+        expirationPicker?.set(String(item.expiration_date || ''), item.expiration_precision || null);
         if((item.category || '') === 'Medicine') {
             const hasKnownType = Array.from(medicineSelect.options).some(function(option) {
                 return String(option.value) === String(item.medicine_type_id || '');
@@ -8821,6 +9058,8 @@
 
     function openInventoryImportModal() {
         if (!inventoryImportModal) return;
+        if (inventoryImportManagerModal) inventoryImportManagerModal.style.display = 'none';
+        closeInventoryImportDraftsModal();
         inventoryImportModal.style.display = 'flex';
         const fileInput = document.getElementById('inventoryImportFile');
         if (fileInput) fileInput.focus();
@@ -8831,8 +9070,34 @@
         inventoryImportModal.style.display = 'none';
     }
 
+    function openInventoryImportManagerModal() {
+        if (!inventoryImportManagerModal) return;
+        closeInventoryImportModal();
+        closeInventoryImportReviewModal();
+        closeInventoryImportDraftsModal();
+        inventoryImportManagerModal.style.display = 'flex';
+    }
+
+    function closeInventoryImportManagerModal() {
+        if (inventoryImportManagerModal) inventoryImportManagerModal.style.display = 'none';
+    }
+
+    function closeInventoryImportDraftsModal() {
+        if (inventoryImportDraftsModal) inventoryImportDraftsModal.style.display = 'none';
+    }
+
+    function openInventoryImportDraftsModal() {
+        if (!inventoryImportDraftsModal) return;
+        closeInventoryImportManagerModal();
+        closeInventoryImportModal();
+        closeInventoryImportReviewModal();
+        inventoryImportDraftsModal.style.display = 'flex';
+    }
+
     function closeInventoryImportReviewModal() {
         if (!inventoryImportReviewModal) return;
+        const info = document.getElementById('inventoryImportInfo');
+        if (info?.matches(':popover-open')) info.hidePopover();
         inventoryImportReviewModal.style.display = 'none';
     }
 
@@ -8844,6 +9109,41 @@
     }
 
     const inventoryImportCommitForm = document.getElementById('inventoryImportCommitForm');
+    function syncImportMedicineTypeFields() {
+        if (!inventoryImportCommitForm) return;
+        const rows = Array.from(inventoryImportCommitForm.querySelectorAll('tbody tr'));
+        const hasMedicine = rows.some(row => row.querySelector('select[name$="[category]"]')?.value === 'Medicine');
+        const header = inventoryImportCommitForm.querySelector('[data-import-medicine-column]');
+        if (header) header.hidden = !hasMedicine;
+        rows.forEach(row => {
+            const isMedicine = row.querySelector('select[name$="[category]"]')?.value === 'Medicine';
+            const cell = row.querySelector('[data-import-medicine-cell]');
+            const field = row.querySelector('.inventory-import-medicine-field');
+            const select = row.querySelector('select[name$="[medicine_type]"]');
+            const notApplicable = row.querySelector('.inventory-import-medicine-na');
+            if (cell) cell.hidden = !hasMedicine;
+            if (field) field.hidden = !isMedicine;
+            if (select) select.disabled = !isMedicine;
+            if (notApplicable) notApplicable.hidden = isMedicine;
+        });
+    }
+    syncImportMedicineTypeFields();
+    inventoryImportCommitForm?.addEventListener('change', function (event) {
+        if (event.target.matches('select[name$="[category]"]')) syncImportMedicineTypeFields();
+    });
+    const importInfo = document.getElementById('inventoryImportInfo');
+    const importInfoToggle = document.getElementById('inventoryImportInfoToggle');
+    const positionImportInfo = function () {
+        if (!importInfo?.matches(':popover-open') || !importInfoToggle) return;
+        const anchor = importInfoToggle.getBoundingClientRect();
+        const width = importInfo.getBoundingClientRect().width;
+        importInfo.style.right = 'auto';
+        importInfo.style.left = `${Math.max(16, Math.min(anchor.right - width, window.innerWidth - width - 16))}px`;
+        importInfo.style.bottom = `${window.innerHeight - anchor.top + 10}px`;
+        importInfo.style.maxHeight = `${Math.max(80, anchor.top - 26)}px`;
+    };
+    importInfo?.addEventListener('toggle', positionImportInfo);
+    window.addEventListener('resize', positionImportInfo);
     const inventoryImportCommitBtn = document.getElementById('inventoryImportCommitBtn');
     const inventoryImportSelectAllBtn = document.getElementById('inventoryImportSelectAllBtn');
     const inventoryImportUnselectAllBtn = document.getElementById('inventoryImportUnselectAllBtn');
@@ -8911,6 +9211,7 @@
                                 }
                             }
                         });
+                        syncImportMedicineTypeFields();
 
                         // Hide category options after selection
                         categoryOptionsVisible = false;
@@ -8930,27 +9231,34 @@
     }
 
     if (inventoryImportCommitForm) {
+        let pendingImportDirty = false;
+        inventoryImportCommitForm.addEventListener('input', function () { pendingImportDirty = true; });
+        inventoryImportCommitForm.addEventListener('change', function () { pendingImportDirty = true; });
+        inventoryImportCommitForm.addEventListener('click', function (event) {
+            if (event.target.closest('#inventoryImportToggleSelectBtn, .inventory-category-option')) pendingImportDirty = true;
+        });
+        window.addEventListener('beforeunload', function (event) {
+            if (!pendingImportDirty) return;
+            event.preventDefault();
+            event.returnValue = '';
+        });
         const refreshImportRowState = function (row) {
             const nameInput = row.querySelector('input[name$="[name]"]');
             const checkbox = row.querySelector('.inventory-import-row-select');
-            const actionSelect = row.querySelector('select[name$="[action]"]');
             const statusBadge = row.querySelector('.inventory-import-status-badge');
             const hasName = nameInput && nameInput.value.trim() !== '';
             const hasMatch = Boolean(row.querySelector('input[name$="[matched_item_id]"]')?.value);
-            if (hasName && actionSelect && actionSelect.value === 'skip') {
-                actionSelect.value = hasMatch ? 'update' : 'create';
-            }
-            const isSkip = actionSelect && actionSelect.value === 'skip';
 
             if (nameInput) {
                 nameInput.classList.toggle('is-missing', !hasName);
             }
 
             if (checkbox) {
-                checkbox.disabled = !hasName || isSkip;
-                if (!hasName || isSkip) {
+                const wasDisabled = checkbox.disabled;
+                checkbox.disabled = !hasName;
+                if (!hasName) {
                     checkbox.checked = false;
-                } else if (!checkbox.checked) {
+                } else if (wasDisabled) {
                     checkbox.checked = true;
                 }
             }
@@ -8967,7 +9275,6 @@
 
         inventoryImportCommitForm.querySelectorAll('tbody tr').forEach(function (row) {
             const nameInput = row.querySelector('input[name$="[name]"]');
-            const actionSelect = row.querySelector('select[name$="[action]"]');
 
             if (nameInput) {
                 nameInput.addEventListener('input', function () {
@@ -8975,11 +9282,6 @@
                 });
             }
 
-            if (actionSelect) {
-                actionSelect.addEventListener('change', function () {
-                    refreshImportRowState(row);
-                });
-            }
         });
 
         if (inventoryImportSelectAllBtn) {
@@ -9006,12 +9308,14 @@
                 inventoryImportCommitForm.querySelectorAll('select[name$="[category]"]').forEach(function (select) {
                     select.value = category;
                 });
+                syncImportMedicineTypeFields();
             });
         }
 
         inventoryImportCommitForm.addEventListener('submit', function (event) {
             const submitter = event.submitter;
             if (submitter && submitter.hasAttribute('formnovalidate')) {
+                pendingImportDirty = false;
                 return;
             }
 
@@ -9023,6 +9327,7 @@
             }
 
             if (inventoryImportCommitBtn) {
+                pendingImportDirty = false;
                 inventoryImportCommitBtn.disabled = true;
                 inventoryImportCommitBtn.textContent = 'Importing...';
             }
@@ -9331,10 +9636,10 @@
                 : new Intl.DateTimeFormat(undefined, { month: 'short', day: 'numeric', year: 'numeric' }).format(date);
         };
         const formatExpirationDate = function(value) {
-            if (!value) return 'Not specified';
+            if (!value) return item.expiration_precision === 'not_indicated' ? 'Not indicated' : 'Not specified';
             const date = new Date(`${value}T00:00:00`);
             if (Number.isNaN(date.getTime())) return displayValue(value);
-            const isMonthEnd = date.getDate() === new Date(date.getFullYear(), date.getMonth() + 1, 0).getDate();
+            const isMonthEnd = item.expiration_precision === 'month' || (!item.expiration_precision && date.getDate() === new Date(date.getFullYear(), date.getMonth() + 1, 0).getDate());
             return new Intl.DateTimeFormat(undefined, isMonthEnd
                 ? { month: 'short', year: 'numeric' }
                 : { month: 'short', day: 'numeric', year: 'numeric' }
@@ -9505,7 +9810,12 @@
     }
 
     const inventoryClickActions = new Map([
+        ['open-inventory-reset', openInventoryReset],
+        ['close-inventory-reset', closeInventoryReset],
+        ['open-import-manager', openInventoryImportManagerModal],
+        ['close-import-manager', closeInventoryImportManagerModal],
         ['open-import', openInventoryImportModal],
+        ['open-pending-import', openInventoryImportDraftsModal],
         ['open-item', openModal],
         ['close-import', closeInventoryImportModal],
         ['close-import-review', closeInventoryImportReviewModal],
@@ -9862,6 +10172,8 @@
     };
 
     window.onclick = function(event) {
+        if (inventoryImportManagerModal && event.target === inventoryImportManagerModal) closeInventoryImportManagerModal();
+        if (inventoryImportDraftsModal && event.target === inventoryImportDraftsModal) closeInventoryImportDraftsModal();
         if (itemModal && event.target == itemModal) {
             closeModal();
         }
@@ -9914,7 +10226,8 @@
             const matchesFilter = activeInventoryFilter === 'all'
                 || activeInventoryFilter === category
                 || (activeInventoryFilter === 'low' && stock > 0 && effectiveQty <= minimumStock)
-                || (activeInventoryFilter === 'out' && stock <= 0);
+                || (activeInventoryFilter === 'out' && stock <= 0)
+                || (activeInventoryFilter === 'near-expiry' && row.dataset.nearExpiry === 'true');
             const matchesMedicineType = activeInventoryFilter !== 'medicine'
                 || activeMedicineTypeFilter === 'all'
                 || medicineType === activeMedicineTypeFilter;
@@ -10190,6 +10503,7 @@
     function inventoryPostDetails(form, submitter) {
         const action = submitter?.hasAttribute('formaction') ? submitter.formAction : form.action;
         const path = new URL(action || window.location.href, window.location.href).pathname.replace(/\/$/, '');
+        if (form.id === 'inventoryResetForm') return null; // The typed-confirmation dialog already covers this action.
 
         if (path.endsWith('/inventory/import/analyze')) {
             return {
@@ -10201,17 +10515,21 @@
         if (path.endsWith('/inventory/import/commit')) {
             const selectedCount = form.querySelectorAll('.inventory-import-row-select:checked').length;
             if (selectedCount === 0) return null;
+            const updateCount = Array.from(form.querySelectorAll('.inventory-import-row-select:checked')).filter(function (checkbox) {
+                return Boolean(checkbox.closest('tr')?.querySelector('input[name$="[matched_item_id]"]')?.value);
+            }).length;
             return {
                 title: 'Import Inventory Items?',
-                message: `Import ${selectedCount} selected row${selectedCount === 1 ? '' : 's'} into inventory? Existing matched items may be updated.`,
+                message: `Import ${selectedCount} selected row${selectedCount === 1 ? '' : 's'}? ${selectedCount - updateCount} new item(s), ${updateCount} existing item(s) to update. Unchecked or failed rows will stay in Pending Imports.`,
                 confirm: 'Import Items',
             };
         }
+        if (path.endsWith('/inventory/import/pending')) return null;
         if (path.endsWith('/inventory/import/clear')) {
             return {
-                title: 'Clear Import Preview?',
-                message: 'Discard this temporary import preview? No inventory stock will be changed.',
-                confirm: 'Clear Preview',
+                title: 'Discard Pending Import?',
+                message: 'Discard the remaining pending rows? Successfully imported items and existing inventory stock will not be deleted or changed.',
+                confirm: 'Discard Pending',
             };
         }
         if (/\/inventory\/\d+\/restock$/.test(path)) {
@@ -10303,6 +10621,7 @@
             }
         }, 0);
     });
+    if (inventoryResetDialog?.dataset.resetError) openInventoryReset();
 </script>
 @endpush
 

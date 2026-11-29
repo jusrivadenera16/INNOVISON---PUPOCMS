@@ -247,6 +247,27 @@
         padding: 24px;
     }
 
+    .announcement-composer {
+        position: sticky;
+        top: 10px;
+        display: flex;
+        flex-direction: column;
+        max-height: var(--announcement-composer-height, calc(100dvh - 220px));
+    }
+
+    .announcement-composer > .announcement-card-head {
+        flex-shrink: 0;
+    }
+
+    .announcement-composer > .announcement-form {
+        min-height: 0;
+        overflow-y: auto;
+        overscroll-behavior-y: contain;
+        scrollbar-width: thin;
+        scrollbar-gutter: stable;
+        padding-right: 6px;
+    }
+
     .announcement-card::before {
         content: "";
         position: absolute;
@@ -1360,6 +1381,18 @@
         .announcement-grid {
             grid-template-columns: 1fr;
         }
+
+        .announcement-composer {
+            position: relative;
+            top: auto;
+            max-height: none;
+        }
+
+        .announcement-composer > .announcement-form {
+            overflow-y: visible;
+            scrollbar-gutter: auto;
+            padding-right: 0;
+        }
     }
 
     @media (max-width: 640px) {
@@ -1772,6 +1805,17 @@
         outline: none;
     }
 
+    #closeArchivedAnnouncements:hover,
+    #closeArchivedAnnouncements:focus-visible {
+        background: #facc15;
+        color: #70131B;
+    }
+
+    #archivedAnnouncementsModal .announcement-archive-title > div {
+        min-width: 0;
+        overflow-wrap: anywhere;
+    }
+
     .announcement-archive-close svg {
         width: 18px;
         height: 18px;
@@ -1907,6 +1951,7 @@
         box-shadow: 0 12px 24px rgba(112, 19, 27, 0.10), 0 3px 10px rgba(15, 23, 42, 0.05) !important;
     }
 </style>
+<style nonce="{{ request()->attributes->get('csp_nonce') }}" id="announcementComposerSizing"></style>
 @endpush
 
 @section('content')
@@ -2049,7 +2094,7 @@
 
     <div class="announcement-grid">
         @if($canPublishAnnouncements)
-        <section class="announcement-card">
+        <section class="announcement-card announcement-composer">
             <div class="announcement-card-head">
                 <h3 class="announcement-card-title">
                     <span class="announcement-form-icon" aria-hidden="true">
@@ -2526,6 +2571,20 @@
 @push('scripts')
 <script nonce="{{ request()->attributes->get('csp_nonce') }}">
     document.addEventListener('DOMContentLoaded', function () {
+        const composer = document.querySelector('.announcement-composer');
+        const composerScrollArea = composer?.closest('.main');
+        const composerSizing = document.getElementById('announcementComposerSizing');
+        if (composerScrollArea && composerSizing) {
+            // Use the actual scrollport so header/footer changes cannot hide form actions.
+            const syncComposerHeight = () => {
+                const height = Math.max(0, composerScrollArea.clientHeight - 24);
+                composerSizing.textContent = `.announcement-composer { --announcement-composer-height: ${height}px; }`;
+            };
+            syncComposerHeight();
+            const composerResizeObserver = new ResizeObserver(syncComposerHeight);
+            composerResizeObserver.observe(composerScrollArea);
+        }
+
         const message = document.querySelector('[data-announcement-message]');
         const messageInput = document.querySelector('[data-announcement-message-input]');
         const counter = document.querySelector('[data-announcement-counter]');

@@ -31,7 +31,7 @@
         max-width: 720px;
     }
     .health-forms-action {
-        min-width: 154px;
+        min-width: 112px;
         min-height: 50px;
         width: auto !important;
         flex: 0 0 auto;
@@ -155,18 +155,59 @@
     }
     .health-forms-filter-close {
         position: absolute;
+        isolation: isolate;
+        overflow: hidden;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
         top: 22px;
         right: 22px;
         width: 40px;
+        min-width: 40px;
         height: 40px;
+        min-height: 40px;
         border-radius: 999px;
-        border: 1px solid rgba(127, 29, 45, .16);
-        background: #fff;
-        color: #70131B;
-        font-size: 22px;
-        line-height: 1;
+        border: 1px solid #8f2230;
+        background: linear-gradient(135deg, #70131B, #8f2230);
+        color: #ffffff;
         cursor: pointer;
-        box-shadow: 0 8px 18px rgba(15, 23, 42, .08);
+        box-shadow: 0 8px 18px rgba(77, 13, 23, .24);
+        transition: transform .18s ease, background .18s ease, color .18s ease, border-color .18s ease, box-shadow .18s ease;
+    }
+    .health-forms-filter-close::after {
+        content: "";
+        position: absolute;
+        z-index: 0;
+        top: -35%;
+        left: -72%;
+        width: 48%;
+        height: 170%;
+        border-radius: 999px;
+        background: linear-gradient(120deg, transparent 0%, rgba(255, 244, 180, .18) 34%, rgba(255, 244, 180, .58) 50%, rgba(255, 244, 180, .18) 66%, transparent 100%);
+        transform: skewX(-18deg);
+        transition: left .48s ease;
+        pointer-events: none;
+    }
+    .health-forms-filter-close svg {
+        position: relative;
+        z-index: 1;
+        width: 18px;
+        height: 18px;
+        color: currentColor;
+        stroke: currentColor;
+    }
+    .health-forms-filter-close:hover,
+    .health-forms-filter-close:focus-visible {
+        border-color: #facc15;
+        background: #facc15;
+        color: #70131B;
+        transform: translateY(-1px);
+        box-shadow: 0 10px 22px rgba(250, 204, 21, .22);
+        outline: none;
+    }
+    .health-forms-filter-close:hover::after,
+    .health-forms-filter-close:focus-visible::after {
+        left: 128%;
     }
     .health-forms-filter-form {
         display: grid;
@@ -211,7 +252,7 @@
         width: 100%;
         min-height: 46px;
         border: 1px solid rgba(112, 19, 27, .22);
-        border-radius: 14px;
+        border-radius: 8px;
         background: #ffffff;
         color: #111827;
         padding: 0 44px 0 14px;
@@ -254,7 +295,7 @@
         overflow-y: auto;
         padding: 8px;
         border: 1px solid rgba(112, 19, 27, .16);
-        border-radius: 18px;
+        border-radius: 10px;
         background: #ffffff;
         box-shadow: 0 22px 46px rgba(15, 23, 42, .18);
         display: none;
@@ -264,8 +305,11 @@
         gap: 7px;
     }
     .premium-select-option {
+        position: relative;
+        isolation: isolate;
+        overflow: hidden;
         border: 1px solid rgba(148, 163, 184, .20);
-        border-radius: 999px;
+        border-radius: 6px;
         background: #f8fafc;
         color: #111827;
         padding: 11px 14px;
@@ -273,14 +317,44 @@
         font-weight: 800;
         text-align: left;
         cursor: pointer;
-        transition: background .18s ease, color .18s ease, transform .18s ease, border-color .18s ease;
+        transition: background .18s ease, color .18s ease, border-color .18s ease, box-shadow .18s ease;
     }
-    .premium-select-option:hover,
+    .premium-select-option::after {
+        content: "";
+        position: absolute;
+        z-index: 0;
+        top: -40%;
+        bottom: -40%;
+        left: -135%;
+        width: 34%;
+        opacity: 0;
+        background: linear-gradient(105deg, rgba(255,255,255,0) 0%, rgba(255,248,196,.78) 48%, rgba(255,255,255,0) 100%);
+        transform: translateX(0) skewX(-18deg);
+        pointer-events: none;
+    }
     .premium-select-option.is-selected {
         background: #8B0000;
-        color: #ffd700;
+        color: #ffffff;
         border-color: #8B0000;
-        transform: translateY(-1px);
+    }
+    .premium-select-option:hover,
+    .premium-select-option:focus-visible,
+    .premium-select-option.is-selected:hover,
+    .premium-select-option.is-selected:focus-visible {
+        background: #facc15;
+        color: #70131B;
+        border-color: #facc15;
+        box-shadow: 0 8px 18px rgba(250, 204, 21, .18);
+        outline: none;
+    }
+    .premium-select-option:hover::after,
+    .premium-select-option:focus-visible::after {
+        animation: healthFormsOptionSweep .85s ease both;
+    }
+    @keyframes healthFormsOptionSweep {
+        0% { opacity: 0; transform: translateX(0) skewX(-18deg); }
+        18%, 72% { opacity: .72; }
+        100% { opacity: 0; transform: translateX(820%) skewX(-18deg); }
     }
     .health-forms-filter-actions {
         display: flex;
@@ -338,7 +412,8 @@
         color: #ffffff;
         border: 1px solid #7f1d2d;
         border-radius: 8px;
-        min-height: 46px;
+        min-width: 112px;
+        min-height: 50px;
         padding: 0 24px;
         font-size: 13px;
         font-weight: 900;
@@ -354,14 +429,19 @@
         color: #70131B;
         outline: none;
     }
-    .health-forms-filter-icon {
-        width: 16px;
-        height: 16px;
-        flex: 0 0 16px;
-        display: inline-block;
-        background: currentColor;
-        -webkit-mask: url("data:image/svg+xml,%3Csvg viewBox='0 0 24 24' fill='none' xmlns='http://www.w3.org/2000/svg'%3E%3Crect x='4' y='5' width='16' height='15' rx='2' stroke='black' stroke-width='2'/%3E%3Cpath d='M8 3v4M16 3v4M4 10h16' stroke='black' stroke-width='2' stroke-linecap='round'/%3E%3C/svg%3E") center / contain no-repeat;
-        mask: url("data:image/svg+xml,%3Csvg viewBox='0 0 24 24' fill='none' xmlns='http://www.w3.org/2000/svg'%3E%3Crect x='4' y='5' width='16' height='15' rx='2' stroke='black' stroke-width='2'/%3E%3Cpath d='M8 3v4M16 3v4M4 10h16' stroke='black' stroke-width='2' stroke-linecap='round'/%3E%3C/svg%3E") center / contain no-repeat;
+    .health-forms-toolbar-icon {
+        position: relative;
+        z-index: 1;
+        width: 18px;
+        height: 18px;
+        flex: 0 0 18px;
+        color: currentColor;
+        stroke: currentColor;
+    }
+    .health-forms-filter-trigger > span,
+    .health-forms-action > span {
+        position: relative;
+        z-index: 1;
     }
     .health-forms-table-wrap {
         background: #ffffff;
@@ -551,9 +631,6 @@
         background: rgba(250, 204, 21, .12);
         color: #fde68a;
     }
-    html[data-theme="dark"] .health-forms-filter-icon {
-        background: #facc15;
-    }
     html[data-theme="dark"] .health-status-badge,
     html[data-theme="dark"] .health-condition-badge,
     html[data-theme="dark"] .health-condition-badge.none,
@@ -592,10 +669,21 @@
         color: #ffffff !important;
     }
     html[data-theme="dark"] .premium-select-option:hover,
-    html[data-theme="dark"] .premium-select-option.is-selected,
+    html[data-theme="dark"] .premium-select-option:focus-visible,
+    html[data-theme="dark"] .premium-select-option.is-selected:hover,
+    html[data-theme="dark"] .premium-select-option.is-selected:focus-visible {
+        background: #facc15 !important;
+        border-color: #facc15 !important;
+        color: #70131B !important;
+    }
     html[data-theme="dark"] .health-forms-pagination .pagination .active span {
         background: #7f0010 !important;
         border-color: #facc15 !important;
+        color: #ffffff !important;
+    }
+    html[data-theme="dark"] .premium-select-option.is-selected {
+        background: #8B0000 !important;
+        border-color: #8B0000 !important;
         color: #ffffff !important;
     }
     @media (max-width: 760px) {
@@ -612,11 +700,10 @@
 
     .health-forms-head .health-forms-action,
     .health-forms-head .health-forms-action:visited,
-    .health-forms-head .health-forms-action span,
     html[data-theme="dark"] .health-forms-head .health-forms-action,
     html[data-theme="dark"] .health-forms-head .health-forms-action:visited {
         color: #ffffff !important;
-        min-width: 154px !important;
+        min-width: 112px !important;
         min-height: 50px !important;
         padding: 0 22px !important;
         border-radius: 10px !important;
@@ -624,16 +711,42 @@
         font-weight: 900 !important;
     }
 
+    .health-forms-head .health-forms-action span {
+        min-width: 0 !important;
+        min-height: 0 !important;
+        padding: 0 !important;
+        border-radius: 0 !important;
+        color: inherit !important;
+        font-size: inherit !important;
+        font-weight: inherit !important;
+    }
+
     .health-forms-head .health-forms-action:hover,
+    .health-forms-head .health-forms-action:visited:hover,
     .health-forms-head .health-forms-action:focus-visible,
     html[data-theme="dark"] .health-forms-head .health-forms-action:hover,
+    html[data-theme="dark"] .health-forms-head .health-forms-action:visited:hover,
     html[data-theme="dark"] .health-forms-head .health-forms-action:focus-visible {
         color: #70131B !important;
+    }
+
+    .health-forms-head .health-forms-action:is(:hover, :focus-visible) > *,
+    html[data-theme="dark"] .health-forms-head .health-forms-action:is(:hover, :focus-visible) > * {
+        color: #70131B !important;
+        stroke: currentColor !important;
     }
 
     .health-forms-head .health-forms-action > * {
         position: relative;
         z-index: 1;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+        .premium-select-option::after,
+        .health-forms-filter-close::after {
+            animation: none !important;
+            transition: none !important;
+        }
     }
 
     .health-forms-stat-grid {
@@ -666,9 +779,9 @@
         border-radius: 999px;
         grid-column: 1;
         grid-row: 1 / span 2;
-        background: #111827;
-        border: 1px solid rgba(250, 204, 21, .48);
-        box-shadow: inset 0 0 0 8px rgba(250, 204, 21, .04);
+        background: #f1f5f9;
+        border: 1px solid transparent;
+        box-shadow: none;
     }
 
     .health-forms-stat-card::after {
@@ -679,7 +792,7 @@
         width: 18px;
         height: 18px;
         transform: translateY(-50%);
-        background: #facc15;
+        background: #64748b;
         -webkit-mask: var(--health-forms-stat-icon) center / contain no-repeat;
         mask: var(--health-forms-stat-icon) center / contain no-repeat;
     }
@@ -689,11 +802,11 @@
     }
 
     .health-forms-stat-card:nth-child(1)::before {
-        background: #111827;
+        background: #f1f5f9;
     }
 
     .health-forms-stat-card:nth-child(1)::after {
-        background: #facc15;
+        background: #64748b;
         --health-forms-stat-icon: url("data:image/svg+xml,%3Csvg viewBox='0 0 24 24' fill='none' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M4 5h16v14H4zM8 9h8M8 13h5' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
     }
 
@@ -702,11 +815,11 @@
     }
 
     .health-forms-stat-card:nth-child(2)::before {
-        background: #111827;
+        background: #dcfce7;
     }
 
     .health-forms-stat-card:nth-child(2)::after {
-        background: #facc15;
+        background: #16a34a;
         --health-forms-stat-icon: url("data:image/svg+xml,%3Csvg viewBox='0 0 24 24' fill='none' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='m5 13 4 4L19 7' stroke='black' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
     }
 
@@ -715,11 +828,11 @@
     }
 
     .health-forms-stat-card:nth-child(3)::before {
-        background: #111827;
+        background: #fef3c7;
     }
 
     .health-forms-stat-card:nth-child(3)::after {
-        background: #facc15;
+        background: #d97706;
         --health-forms-stat-icon: url("data:image/svg+xml,%3Csvg viewBox='0 0 24 24' fill='none' xmlns='http://www.w3.org/2000/svg'%3E%3Ccircle cx='12' cy='12' r='8' stroke='black' stroke-width='2'/%3E%3Cpath d='M12 7v5l3 2' stroke='black' stroke-width='2' stroke-linecap='round'/%3E%3C/svg%3E");
     }
 
@@ -728,11 +841,11 @@
     }
 
     .health-forms-stat-card:nth-child(4)::before {
-        background: #111827;
+        background: #fee2e2;
     }
 
     .health-forms-stat-card:nth-child(4)::after {
-        background: #facc15;
+        background: #e11d48;
         --health-forms-stat-icon: url("data:image/svg+xml,%3Csvg viewBox='0 0 24 24' fill='none' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M12 21s-7-4.4-7-11a4 4 0 0 1 7-2.65A4 4 0 0 1 19 10c0 6.6-7 11-7 11Z' stroke='black' stroke-width='2.1' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
     }
 
@@ -767,6 +880,15 @@
     html[data-theme="dark"] .health-forms-stat-card {
         background: rgba(15, 23, 42, .98) !important;
         border-color: rgba(250, 204, 21, .18) !important;
+    }
+
+    html[data-theme="dark"] .health-forms-stat-card::before {
+        background: #1e293b;
+        border-color: rgba(250, 204, 21, .36);
+    }
+
+    html[data-theme="dark"] .health-forms-stat-card::after {
+        background: #facc15;
     }
 
     html[data-theme="dark"] .health-forms-stat-card span,
@@ -815,10 +937,15 @@
         </div>
         <div class="health-forms-toolbar-actions">
             <button type="button" class="health-forms-filter-trigger" data-open-health-forms-filter>
-                <span class="health-forms-filter-icon" aria-hidden="true"></span>
+                <svg class="health-forms-toolbar-icon" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" aria-hidden="true">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M12 3c2.755 0 5.455.232 8.083.678.533.09.917.556.917 1.096v1.044a2.25 2.25 0 0 1-.659 1.591l-5.432 5.432a2.25 2.25 0 0 0-.659 1.591v2.927a2.25 2.25 0 0 1-1.244 2.013L9.75 21v-6.568a2.25 2.25 0 0 0-.659-1.591L3.659 7.409A2.25 2.25 0 0 1 3 5.818V4.774c0-.54.384-1.006.917-1.096A48.32 48.32 0 0 1 12 3Z" />
+                </svg>
                 <span>Filter</span>
             </button>
-            <a href="{{ $applicantsListUrl }}" class="health-forms-action">List</a>
+            <a href="{{ $applicantsListUrl }}" class="health-forms-action">
+                <x-outline-icon name="clipboard-document-list" class="health-forms-toolbar-icon" />
+                <span>List</span>
+            </a>
         </div>
     </div>
 
@@ -844,7 +971,9 @@
     <div class="health-forms-layout">
         <div class="health-forms-filter-backdrop" id="healthFormsFilterModal" data-health-forms-filter-backdrop>
         <aside class="health-forms-panel">
-            <button type="button" class="health-forms-filter-close" data-close-health-forms-filter aria-label="Close filter">&times;</button>
+            <button type="button" class="health-forms-filter-close" data-close-health-forms-filter aria-label="Close filter">
+                <x-outline-icon name="x-mark" />
+            </button>
             <h3>Filter Health Forms</h3>
             <p class="health-forms-panel-copy">Narrow the health form list by user type and date range.</p>
             <form class="health-forms-filter-form" method="GET">
@@ -869,7 +998,6 @@
                 </div>
                 <div class="health-forms-filter-actions">
                     <button type="submit" class="health-forms-btn primary">Apply</button>
-                    <a href="{{ request()->url() }}" class="health-forms-btn secondary">Reset</a>
                 </div>
             </form>
         </aside>

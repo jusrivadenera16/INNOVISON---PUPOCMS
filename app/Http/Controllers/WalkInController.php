@@ -3684,6 +3684,7 @@ PROMPT;
             'first_name' => 'required',
             'middle_name' => 'nullable|string|max:255',
             'last_name'  => 'required',
+            'suffix_name' => 'nullable|string|max:50',
             'email'      => 'required|email',
             'password'   => 'nullable|min:6',
             'user_role'  => 'required',
@@ -3722,7 +3723,7 @@ PROMPT;
             $password = Str::random(12);
         }
 
-        $user = User::create([
+        $userData = [
             'student_id' => $this->resolveUniqueStudentId('assisted-' . Str::slug($studentNumber, '-')),
             'student_number' => $studentNumber,
             'first_name' => $request->first_name,
@@ -3732,6 +3733,7 @@ PROMPT;
                 $request->first_name,
                 $request->input('middle_name'),
                 $request->last_name,
+                $request->input('suffix_name'),
             ]))),
             'email'      => $email,
             'password'   => Hash::make($password),
@@ -3740,7 +3742,13 @@ PROMPT;
             'DOB'        => $request->input('dob'),
             'gender'     => $request->input('gender'),
             'contact_no' => $request->input('contact_no'),
-        ]);
+        ];
+
+        if (\Schema::hasColumn('users', 'suffix_name')) {
+            $userData['suffix_name'] = $request->input('suffix_name');
+        }
+
+        $user = User::create($userData);
 
         return response()->json([
             'success' => true,

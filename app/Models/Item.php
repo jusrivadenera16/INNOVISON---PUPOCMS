@@ -32,6 +32,7 @@ class Item extends Model
         'supplier_source',
         'date_added',      
         'expiration_date',
+        'expiration_precision',
         'description'
     ];
 

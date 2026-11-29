@@ -1593,6 +1593,17 @@
         font-size: .82rem;
         line-height: 1.45;
     }
+    #infoModal .appointment-reason-value {
+        display: flex;
+        align-items: flex-start;
+        gap: 8px;
+        min-width: 0;
+    }
+    #infoModal .appointment-reason-value strong {
+        flex: 1;
+        min-width: 0;
+        white-space: pre-wrap;
+    }
     .appointment-timeline-panel {
         padding: 15px 18px 18px;
     }
@@ -6457,16 +6468,17 @@
 
                 <section class="appointment-detail-card appointment-consultation-panel" id="appointmentConsultationPanel">
                     <h4><x-outline-icon name="clipboard-document-list" /> Consultation Details</h4>
-                    <div class="appointment-notes-title">
-                        <span><x-outline-icon name="document-text" /> Reason</span>
-                        <button type="button" class="appointment-detail-copy" data-copy-target="mReason" aria-label="Copy reason">
-                            <x-outline-icon name="clipboard-document-list" />
-                        </button>
+                    <div class="appointment-consultation-rows">
+                        <div class="appointment-consultation-row">
+                            <span>Reason</span>
+                            <div class="appointment-reason-value">
+                                <strong id="mReason">N/A</strong>
+                            </div>
+                        </div>
                     </div>
-                    <p class="appointment-note-value" id="mReason">N/A</p>
                     <div id="appointmentRemarksBlock" hidden>
                         <div class="appointment-notes-title">
-                            <span><x-outline-icon name="document-text" /> <span id="mRemarksLabel">Remarks</span></span>
+                            <span><x-outline-icon name="document-text" /> <span id="mRemarksLabel">Appointment Remarks</span></span>
                             <button type="button" class="appointment-detail-copy" data-copy-target="mRemarks" aria-label="Copy remarks">
                                 <x-outline-icon name="clipboard-document-list" />
                             </button>
@@ -6485,12 +6497,20 @@
                         <div class="appointment-consultation-rows" id="mConsultationMedicines"></div>
                     </div>
                     <div class="appointment-consultation-group" id="consultationSuppliesGroup" hidden>
-                        <h5>Issued Supplies</h5>
+                        <h5>Dispensed Supplies</h5>
                         <div class="appointment-consultation-rows" id="mConsultationSupplies"></div>
+                    </div>
+                    <div class="appointment-consultation-group" id="consultationClearancesGroup" hidden>
+                        <h5>Medical Certificate / Clearance</h5>
+                        <div class="appointment-consultation-rows" id="mConsultationClearances"></div>
+                    </div>
+                    <div class="appointment-consultation-group" id="consultationReferralsGroup" hidden>
+                        <h5>Referral</h5>
+                        <div class="appointment-consultation-rows" id="mConsultationReferrals"></div>
                     </div>
                 </section>
                 <section class="appointment-notes-panel appointment-clinical-findings appointment-clinical-panel" id="appointmentClinicalFindings" hidden>
-                    <span><x-outline-icon name="clipboard-document-list" /> Medical Assessment Notes</span>
+                    <span><x-outline-icon name="clipboard-document-list" /> Remarks / Assessment</span>
                     <p id="mClinicalFindings">N/A</p>
                 </section>
             </div>
@@ -6917,7 +6937,9 @@
         document.getElementById('mService').innerText = safeOrNA(payload.service);
         document.getElementById('mDate').innerText = dateText;
         document.getElementById('mTime').innerText = timeText;
-        document.getElementById('mReason').innerText = safeOrNA(payload.reason);
+        document.getElementById('mReason').innerText = safeOrNA(
+            (String(payload.status).toLowerCase() === 'completed' ? payload.consultation?.reason : '') || payload.reason
+        );
         document.getElementById('mRemarks').innerText = safeOrNA(payload.remarks);
         document.getElementById('mClinicalFindings').innerText = safeOrNA(payload.clinicalFindings);
         document.getElementById('mEmail').innerText = safeOrNA(payload.email);
@@ -6940,7 +6962,7 @@
         const outcomeRemarksLabel = outcomeRemarksLabels[statusKey];
         remarksBlock.hidden = (statusKey !== 'completed' && !outcomeRemarksLabel)
             || safeText(payload.remarks) === '-';
-        document.getElementById('mRemarksLabel').innerText = outcomeRemarksLabel || 'Remarks';
+        document.getElementById('mRemarksLabel').innerText = outcomeRemarksLabel || 'Appointment Remarks';
 
         const statusAtLabels = {
             approved: 'Approved At',
@@ -6987,6 +7009,7 @@
                 row.append(label, value);
                 container.appendChild(row);
             });
+            return container.childElementCount;
         };
 
         const details = consultation?.details || [];
@@ -6997,18 +7020,12 @@
         const supplies = Array.isArray(consultation?.supplies)
             ? consultation.supplies.map((supply) => ({ label: 'Supply', value: supply }))
             : [];
-        renderRows('mConsultationDetails', details);
-        renderRows('mConsultationVitals', vitals);
-        renderRows('mConsultationMedicines', medicines);
-        renderRows('mConsultationSupplies', supplies);
-
-        const hasDetails = Array.isArray(details) && details.length > 0;
-        const hasVitals = Array.isArray(vitals) && vitals.length > 0;
-        const hasMedicines = medicines.length > 0;
-        document.getElementById('consultationDetailsGroup').hidden = !hasDetails;
-        document.getElementById('consultationVitalsGroup').hidden = !hasVitals;
-        document.getElementById('consultationMedicinesGroup').hidden = !hasMedicines;
-        document.getElementById('consultationSuppliesGroup').hidden = supplies.length === 0;
+        document.getElementById('consultationDetailsGroup').hidden = renderRows('mConsultationDetails', details) === 0;
+        document.getElementById('consultationVitalsGroup').hidden = renderRows('mConsultationVitals', vitals) === 0;
+        document.getElementById('consultationMedicinesGroup').hidden = renderRows('mConsultationMedicines', medicines) === 0;
+        document.getElementById('consultationSuppliesGroup').hidden = renderRows('mConsultationSupplies', supplies) === 0;
+        document.getElementById('consultationClearancesGroup').hidden = renderRows('mConsultationClearances', consultation?.clearances) === 0;
+        document.getElementById('consultationReferralsGroup').hidden = renderRows('mConsultationReferrals', consultation?.referrals) === 0;
 
         const detailActions = document.getElementById('appointmentDetailActions');
         const approveAction = document.getElementById('mApproveAction');
@@ -8025,29 +8042,7 @@
                     return;
                 }
 
-                openInfoModal({
-                    dataset: {
-                        appointmentId: row.dataset.appointmentId || '',
-                        aptId: row.dataset.viewAptId || '',
-                        name: row.dataset.viewName || '',
-                        service: row.dataset.viewService || '',
-                        date: row.dataset.viewDate || '',
-                        time: row.dataset.viewTime || '',
-                        reason: row.dataset.viewReason || '',
-                        remarks: row.dataset.viewRemarks || '',
-                        clinicalFindings: row.dataset.viewClinicalFindings || '',
-                        email: row.dataset.viewEmail || '',
-                        status: row.dataset.viewStatus || '',
-                        studentNumber: row.dataset.viewStudentNumber || '',
-                        idNumberLabel: row.dataset.viewIdNumberLabel || 'ID Number',
-                        contact: row.dataset.viewContact || '',
-                        program: row.dataset.viewProgram || '',
-                        photoUrl: row.dataset.viewPhotoUrl || '',
-                        created: row.dataset.viewCreated || '',
-                        updated: row.dataset.viewUpdated || '',
-                        approvedAt: row.dataset.viewApprovedAt || '',
-                    }
-                });
+                openInfoModal(row);
             });
         });
 

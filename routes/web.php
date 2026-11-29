@@ -619,11 +619,15 @@ Route::middleware(['admin.guard', 'account.active', 'idp.session', 'audit'])->gr
         Route::post('/admin/inventory/{id}/restock', [AdminController::class, 'restockItem'])->name('admin.inventory.restock');
     });
     Route::middleware('module.permission:inventory.import')->group(function () {
+        Route::get('/admin/inventory/import/drafts/{draft}', [AdminController::class, 'openInventoryImportDraft'])->whereUuid('draft')->name('admin.inventory.import.drafts.open');
         Route::post('/admin/inventory/import/analyze', [AdminController::class, 'analyzeInventoryImport'])->name('admin.inventory.import.analyze');
         Route::post('/admin/inventory/import/commit', [AdminController::class, 'commitInventoryImport'])->name('admin.inventory.import.commit');
+        Route::post('/admin/inventory/import/pending', [AdminController::class, 'savePendingInventoryImport'])->name('admin.inventory.import.pending');
         Route::post('/admin/inventory/import/clear', [AdminController::class, 'clearInventoryImportPreview'])->name('admin.inventory.import.clear');
     });
     Route::middleware('module.permission:inventory.manage')->group(function () {
+        Route::get('/admin/inventory/reset-preview', [AdminController::class, 'previewInventoryReset'])->name('admin.inventory.reset.preview');
+        Route::post('/admin/inventory/reset', [AdminController::class, 'clearCurrentInventory'])->name('admin.inventory.reset');
         Route::post('/admin/inventory/store', [AdminController::class, 'storeItem'])->name('admin.inventory.store');
         Route::put('/admin/inventory/{id}', [AdminController::class, 'updateItem'])->name('admin.inventory.update');
         Route::delete('/admin/inventory/{id}', [AdminController::class, 'deleteItem'])->name('admin.inventory.delete');

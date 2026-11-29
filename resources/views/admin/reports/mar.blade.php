@@ -93,6 +93,7 @@
         transform: translateY(-1px);
         box-shadow: 0 14px 24px rgba(112, 19, 27, 0.18);
     }
+    .mar-header-bar a.mar-generate-btn { color: #fff !important; }
 
     .mar-top-actions {
         display: flex;

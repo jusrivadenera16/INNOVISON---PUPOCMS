@@ -1159,9 +1159,6 @@
                 <h1 class="export-page-title">{{ $title }}</h1>
                 <p class="export-page-copy">{{ $subtitle }}</p>
             </div>
-            @if(($reportType ?? '') === 'mar' && optional(auth()->user())->canAccessPermission('settings.medical'))
-                <a class="export-page-back" href="{{ route('mar-clearance-types.index') }}">Manage Clearance Types</a>
-            @endif
         </header>
 
         <div class="export-action-grid export-action-grid-{{ $reportType }}">
