@@ -9351,7 +9351,7 @@ public function storeItem(Request $request)
         'name' => ['required', 'string', 'max:255'],
         'category' => ['required', 'string', 'max:255'],
         'consultation_issuable' => ['nullable', 'boolean'],
-        'stock_number' => ['nullable', 'string', 'max:50', Rule::unique('items', 'stock_number')],
+        'stock_number' => ['nullable', 'string', 'max:50'],
         'consumed' => ['nullable', 'integer', 'min:0'],
         'quantity' => ['required', 'integer', 'min:0'],
         'unit' => ['required', 'string', 'max:50'],
@@ -9471,7 +9471,7 @@ public function updateItem($id, Request $request)
             'name' => ['required', 'string', 'max:255'],
             'category' => ['required', 'string', 'max:255'],
             'consultation_issuable' => ['nullable', 'boolean'],
-            'stock_number' => ['nullable', 'string', 'max:50', Rule::unique('items', 'stock_number')->ignore($item->id)],
+            'stock_number' => ['nullable', 'string', 'max:50'],
             'consumed' => ['nullable', 'integer', 'min:0'],
             'quantity' => ['required', 'integer', 'min:0'],
             'unit' => ['required', 'string', 'max:50'],
@@ -10015,14 +10015,13 @@ private function importPendingInventoryRow(array $row): string
     unset($row['starting_stock']);
     $data = $this->sanitizeInventoryImportRow($row);
     $expectedMatchId = (int) ($row['matched_item_id'] ?? 0);
-    $existingItem = $expectedMatchId > 0 ? Item::query()->lockForUpdate()->find($expectedMatchId) : $this->findInventoryImportMatch($data);
-    if (($expectedMatchId > 0 && !$existingItem) || ($expectedMatchId === 0 && $existingItem)) {
+    $currentMatch = $this->findInventoryImportMatch($data);
+    if ($expectedMatchId !== (int) ($currentMatch?->id ?? 0)) {
         throw ValidationException::withMessages(['match' => 'The matching inventory record changed. Its match has been refreshed. Review the row before importing it again.']);
     }
-    $stockNumber = trim((string) ($data['stock_number'] ?? ''));
-    $owner = $stockNumber === '' ? null : Item::query()->where('stock_number', $stockNumber)->first();
-    if ($owner && (!$existingItem || (int) $owner->id !== (int) $existingItem->id)) {
-        throw ValidationException::withMessages(['stock_number' => 'This stock number belongs to another item. Correct it before importing.']);
+    $existingItem = $expectedMatchId > 0 ? Item::query()->lockForUpdate()->find($expectedMatchId) : null;
+    if ($expectedMatchId > 0 && !$existingItem) {
+        throw ValidationException::withMessages(['match' => 'The matching inventory record changed. Its match has been refreshed. Review the row before importing it again.']);
     }
     if ($existingItem) {
         $oldQuantity = (float) $existingItem->quantity;
@@ -10154,26 +10153,21 @@ private function sanitizeInventoryImportRow(array $row, bool $persistMedicineTyp
 
 private function findInventoryImportMatch(array $row): ?Item
 {
-    $stockNumber = trim((string) ($row['stock_number'] ?? ''));
-    if ($stockNumber !== '') {
-        $match = Item::query()
-            ->where('stock_number', $stockNumber)
-            ->first();
-
-        if ($match) {
-            return $match;
-        }
-    }
-
     $name = trim((string) ($row['name'] ?? ''));
     if ($name === '') {
         return null;
     }
 
-    return Item::query()
+    $query = Item::query()
         ->whereRaw('LOWER(name) = ?', [strtolower($name)])
-        ->where('category', $row['category'] ?? 'Medicine')
-        ->first();
+        ->where('category', $row['category'] ?? 'Medicine');
+
+    $stockNumber = trim((string) ($row['stock_number'] ?? ''));
+    if ($stockNumber !== '') {
+        $query->where('stock_number', $stockNumber);
+    }
+
+    return $query->first();
 }
 
 public function deleteItem($id)

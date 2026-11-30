@@ -68,6 +68,37 @@ class InventoryExpirationWorkflowTest extends TestCase
         $this->assertSame(15.0, (float) $item->fresh()->quantity);
     }
 
+    public function test_distinct_items_can_share_a_stock_number_when_added_and_edited(): void
+    {
+        $controller = app(AdminController::class);
+        $controller->storeItem($this->itemRequest(['name' => 'Gauze', 'stock_number' => '03-005']));
+        $controller->storeItem($this->itemRequest(['name' => 'Bandage', 'stock_number' => '03-005']));
+        $items = Item::orderBy('id')->get();
+
+        $controller->updateItem($items[1]->id, $this->itemRequest([
+            'name' => 'Bandage', 'stock_number' => '03-005', 'quantity' => 15,
+        ]));
+
+        $this->assertSame(['03-005', '03-005'], Item::orderBy('id')->pluck('stock_number')->all());
+        $this->assertSame(12.0, (float) $items[0]->fresh()->quantity);
+        $this->assertSame(15.0, (float) $items[1]->fresh()->quantity);
+    }
+
+    public function test_shared_stock_number_migration_preserves_item_records(): void
+    {
+        Schema::table('items', function (Blueprint $table): void {
+            $table->unique('stock_number', 'items_stock_number_unique');
+        });
+        $migration = require database_path('migrations/2026_11_30_000001_allow_shared_inventory_stock_numbers.php');
+        $migration->up();
+
+        Item::create(['name' => 'Gauze', 'category' => 'Supplies', 'stock_number' => '03-005']);
+        Item::create(['name' => 'Bandage', 'category' => 'Supplies', 'stock_number' => '03-005']);
+
+        $this->assertFalse(Schema::hasIndex('items', 'items_stock_number_unique'));
+        $this->assertSame(2, Item::where('stock_number', '03-005')->count());
+    }
+
     public function test_store_and_edit_save_month_exact_date_and_not_indicated_without_changing_stock(): void
     {
         $controller = app(AdminController::class);
@@ -246,6 +277,48 @@ class InventoryExpirationWorkflowTest extends TestCase
         $this->assertSame(25.0, (float) $item->fresh()->quantity);
         $this->assertSame(1, Item::count());
         $this->assertSame(0, InventoryImportDraft::count());
+    }
+
+    public function test_import_with_shared_stock_number_updates_only_the_matching_item(): void
+    {
+        $existing = Item::create([
+            'name' => 'Gauze', 'category' => 'Supplies', 'stock_number' => '03-005',
+            'quantity' => 9, 'unit' => 'pcs',
+        ]);
+        $draft = $this->draft([
+            ['name' => 'Bandage', 'stock_number' => '03-005', 'quantity' => '15'],
+            ['name' => 'Gauze', 'stock_number' => '03-005', 'quantity' => '20', 'matched_item_id' => $existing->id],
+        ]);
+
+        app(AdminController::class)->commitInventoryImport($this->draftRequest($draft));
+
+        $this->assertSame(2, Item::count());
+        $this->assertSame(20.0, (float) $existing->fresh()->quantity);
+        $this->assertSame(15.0, (float) Item::where('name', 'Bandage')->firstOrFail()->quantity);
+        $this->assertSame(['03-005', '03-005'], Item::orderBy('id')->pluck('stock_number')->all());
+    }
+
+    public function test_edited_import_row_refreshes_its_target_before_updating_shared_stock(): void
+    {
+        $gauze = Item::create(['name' => 'Gauze', 'category' => 'Supplies', 'stock_number' => '03-005', 'quantity' => 9]);
+        $bandage = Item::create(['name' => 'Bandage', 'category' => 'Supplies', 'stock_number' => '03-005', 'quantity' => 7]);
+        $draft = $this->draft([[
+            'name' => 'Gauze', 'stock_number' => '03-005', 'quantity' => '20', 'matched_item_id' => $gauze->id,
+        ]]);
+        $editedRows = $draft->payload['rows'];
+        $editedRows[0]['name'] = 'Bandage';
+
+        app(AdminController::class)->commitInventoryImport($this->draftRequest($draft, $editedRows));
+
+        $this->assertSame(9.0, (float) $gauze->fresh()->quantity);
+        $this->assertSame(7.0, (float) $bandage->fresh()->quantity);
+        $pending = $draft->fresh();
+        $this->assertSame($bandage->id, $pending->payload['rows'][0]['matched_item_id']);
+        $this->assertNotEmpty($pending->payload['rows'][0]['import_error']);
+
+        app(AdminController::class)->commitInventoryImport($this->draftRequest($pending));
+        $this->assertSame(20.0, (float) $bandage->fresh()->quantity);
+        $this->assertSame(9.0, (float) $gauze->fresh()->quantity);
     }
 
     public function test_incomplete_or_forged_rows_cannot_drop_pending_work_or_target_other_items(): void
