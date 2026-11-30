@@ -60,7 +60,7 @@ class SecurityHeadersTest extends TestCase
         preg_match('/(?:^|; )style-src-attr ([^;]+)/', $policy, $attributes);
 
         foreach ([
-            'vNVqbO2I6xQA1MkNuBtHYeaq2yK2RBaK+PaWflH6DiY=',
+            'Uf6oOlE8JEmljH72b8cWyyLraQTD7eiII+tO+ABhnqs=',
             'fekiPGlxr3o+AqFuyPctA0ie/UXl/bBRD0nv9gu1AYI=',
             'vTnrYvOn4J5yXGO8qSjlIpmdMlOS+gZpPgQ9MWgZT28=',
         ] as $hash) {

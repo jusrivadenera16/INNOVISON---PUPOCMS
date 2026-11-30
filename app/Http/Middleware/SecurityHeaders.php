@@ -26,7 +26,7 @@ class SecurityHeaders
             "script-src 'self' 'nonce-{$nonce}' 'wasm-unsafe-eval' https://cdnjs.cloudflare.com https://cdn.botpress.cloud https://cdn.jsdelivr.net https://code.jquery.com https://files.bpcontent.cloud https://unpkg.com",
             "script-src-attr 'none'",
             // Botpress v3.7 inserts these three reviewed styles into its shadow roots without nonces.
-            "style-src 'self' 'nonce-{$nonce}' 'sha256-vNVqbO2I6xQA1MkNuBtHYeaq2yK2RBaK+PaWflH6DiY=' 'sha256-fekiPGlxr3o+AqFuyPctA0ie/UXl/bBRD0nv9gu1AYI=' 'sha256-vTnrYvOn4J5yXGO8qSjlIpmdMlOS+gZpPgQ9MWgZT28=' https://cdnjs.cloudflare.com https://cdn.jsdelivr.net https://fonts.googleapis.com",
+            "style-src 'self' 'nonce-{$nonce}' 'sha256-Uf6oOlE8JEmljH72b8cWyyLraQTD7eiII+tO+ABhnqs=' 'sha256-fekiPGlxr3o+AqFuyPctA0ie/UXl/bBRD0nv9gu1AYI=' 'sha256-vTnrYvOn4J5yXGO8qSjlIpmdMlOS+gZpPgQ9MWgZT28=' https://cdnjs.cloudflare.com https://cdn.jsdelivr.net https://fonts.googleapis.com",
             "style-src-attr 'none'",
             "font-src 'self' data: https://cdnjs.cloudflare.com https://cdn.jsdelivr.net https://fonts.gstatic.com https://website-widgets.pages.dev",
             "img-src 'self' data: blob: https://img.icons8.com https://*.botpress.cloud https://*.bpcontent.cloud",
