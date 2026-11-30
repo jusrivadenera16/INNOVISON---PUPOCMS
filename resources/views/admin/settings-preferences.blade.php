@@ -911,8 +911,8 @@
         height: 48px;
         flex: 0 0 48px;
         border-radius: 12px;
-        background: #7f0010;
-        color: #facc15;
+        background: #e0f2fe;
+        color: #0369a1;
     }
     .preferences-settings-page .school-year-config-icon svg { width: 25px; height: 25px; }
     .preferences-settings-page .school-year-config-title { min-width: 0; }
@@ -1253,10 +1253,22 @@
         height: 48px;
         flex: 0 0 48px;
         border-radius: 12px;
-        background: #7f0010;
-        color: #facc15;
+        background: #fef3c7;
+        color: #b45309;
     }
     .preferences-settings-page .preferences-settings-shell-icon svg { width: 25px; height: 25px; }
+    .preferences-settings-page .preferences-category--school-year .preferences-settings-shell-icon {
+        background: #e0f2fe;
+        color: #0369a1;
+    }
+    .preferences-settings-page .preferences-category--student-reminders .preferences-settings-shell-icon {
+        background: #dcfce7;
+        color: #15803d;
+    }
+    .preferences-settings-page .preferences-closure-card .preferences-settings-shell-icon {
+        background: #ffe4e6;
+        color: #be123c;
+    }
     .preferences-settings-page .preferences-settings-shell-title {
         min-width: 0;
         padding-left: 12px;
@@ -1342,6 +1354,14 @@
     html[data-theme="dark"] .preferences-settings-page .preferences-settings-shell-title h3,
     html[data-theme="dark"] .preferences-settings-page .preferences-action-grid .preferences-settings-shell-title h3 {
         color: #f8fafc;
+    }
+    html[data-theme="dark"] .preferences-settings-page .preferences-settings-shell-icon,
+    html[data-theme="dark"] .preferences-settings-page .preferences-category--school-year .preferences-settings-shell-icon,
+    html[data-theme="dark"] .preferences-settings-page .preferences-category--student-reminders .preferences-settings-shell-icon,
+    html[data-theme="dark"] .preferences-settings-page .preferences-closure-card .preferences-settings-shell-icon {
+        border: 1px solid rgba(250, 204, 21, .36);
+        background: #1e293b;
+        color: #facc15;
     }
     html[data-theme="dark"] .preferences-settings-page .preferences-settings-shell-badge:not(.school-year-config-status):not(.preferences-closure-status):not(.preferences-card-status) {
         border-color: rgba(148, 163, 184, .25);

@@ -1,6 +1,7 @@
 @extends('layouts.admin')
 
 @section('title', 'Personal Information')
+@section('disable_voice_inputs', 'true')
 
 @push('styles')
 @include('admin.partials.settings-section-style')
@@ -187,6 +188,8 @@
     }
 
     .personal-info-section { overflow: hidden; }
+    .personal-settings-form.is-editing .personal-info-section { position: relative; overflow: visible; }
+    .personal-settings-form.is-editing .personal-info-section.is-dropdown-open { z-index: 5; }
     .personal-section-heading {
         display: flex;
         align-items: center;
@@ -240,6 +243,28 @@
         border: 0;
     }
     .personal-field.full { grid-column: 1 / -1; }
+    .personal-address-heading {
+        grid-column: 1 / -1;
+        padding: 12px 12px 0;
+        border-top: 1px solid var(--personal-line);
+        color: var(--personal-maroon);
+        font-size: 12px;
+        font-weight: 900;
+    }
+    .personal-fields-grid.contact::before { display: none; }
+    .personal-select-search {
+        width: 100%;
+        min-height: 34px;
+        padding: 6px 9px;
+        border: 1px solid var(--personal-line);
+        border-radius: 5px;
+        background: #fff;
+        color: var(--personal-text);
+        font: inherit;
+        font-size: 13px;
+    }
+    .personal-address-status { grid-column: 1 / -1; min-height: 18px; padding: 0 12px 8px; color: var(--personal-muted); font-size: 11px; }
+    .personal-address-status:empty { display: none; }
 
     .personal-fields-grid.basic .personal-field:not(:nth-child(4n))::after,
     .personal-fields-grid.contact .personal-field:not(:nth-child(2n))::after,
@@ -252,6 +277,10 @@
         width: 1px;
         background: var(--personal-line);
     }
+    .personal-fields-grid.contact .personal-field::after { display: none; }
+    .personal-fields-grid.contact .personal-field:nth-child(1)::after,
+    .personal-fields-grid.contact .personal-field:nth-child(4)::after,
+    .personal-fields-grid.contact .personal-field:nth-child(6)::after { display: block; }
 
     .personal-field label {
         color: var(--personal-text);
@@ -359,6 +388,90 @@
         background: transparent;
         padding: 0;
     }
+    .personal-select { position: relative; min-width: 0; }
+    .personal-select-trigger,
+    .personal-select-menu { display: none; }
+    .personal-settings-form.is-editing .personal-select.is-enhanced select { display: none; }
+    .personal-settings-form.is-editing .personal-select.is-enhanced .personal-select-trigger {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        width: 100%;
+        min-height: 36px;
+        padding: 6px 10px;
+        border: 1px solid rgba(127, 0, 16, .36);
+        border-radius: 7px;
+        background: #fff;
+        color: var(--personal-text);
+        font: inherit;
+        font-size: 13px;
+        font-weight: 700;
+        text-align: left;
+        cursor: pointer;
+    }
+    .personal-select-trigger svg { width: 15px; height: 15px; flex: 0 0 auto; transition: transform .18s ease; }
+    .personal-select.is-open .personal-select-trigger svg { transform: rotate(180deg); }
+    .personal-select-trigger:hover,
+    .personal-select-trigger:focus-visible,
+    .personal-select.is-open .personal-select-trigger {
+        border-color: #facc15 !important;
+        box-shadow: 0 0 0 3px rgba(250, 204, 21, .16);
+        outline: none;
+    }
+    .personal-settings-form.is-editing .personal-select.is-enhanced.is-open .personal-select-menu {
+        display: grid;
+        gap: 4px;
+        position: absolute;
+        z-index: 20;
+        top: calc(100% + 5px);
+        left: 0;
+        right: 0;
+        max-height: 220px;
+        overflow-y: auto;
+        padding: 6px;
+        border: 1px solid var(--personal-line);
+        border-radius: 7px;
+        background: #fff;
+        box-shadow: 0 12px 24px rgba(15, 23, 42, .16);
+    }
+    .personal-select-option {
+        position: relative;
+        overflow: hidden;
+        width: 100%;
+        min-height: 34px;
+        padding: 7px 10px;
+        border: 1px solid transparent;
+        border-radius: 5px;
+        background: transparent;
+        color: var(--personal-text);
+        font: inherit;
+        font-size: 13px;
+        font-weight: 700;
+        text-align: left;
+        cursor: pointer;
+    }
+    .personal-select-option[hidden] { display: none; }
+    .personal-select-option::before {
+        content: "";
+        position: absolute;
+        inset: 0;
+        background: rgba(255, 255, 255, .45);
+        transform: translateX(-110%);
+        pointer-events: none;
+    }
+    .personal-select-option:hover,
+    .personal-select-option:focus-visible,
+    .personal-select-option[aria-selected="true"]:hover,
+    .personal-select-option[aria-selected="true"]:focus-visible {
+        border-color: #eab308;
+        background: #facc15;
+        color: #70131b;
+        outline: none;
+    }
+    .personal-select-option:hover::before,
+    .personal-select-option:focus-visible::before { animation: personalSaveSweep .62s ease both; }
+    .personal-select-option[aria-selected="true"] { background: #7f0010; color: #fff; }
     .personal-settings-page .settings-save-btn {
         background-color: #7f0010 !important;
         color: #ffffff !important;
@@ -427,6 +540,16 @@
         background-color: #facc15;
         color: #70131b;
     }
+    html[data-theme="dark"] .personal-settings-form.is-editing .personal-select.is-enhanced .personal-select-trigger,
+    html[data-theme="dark"] .personal-select-menu { background: #1e293b; border-color: #475569; color: #f8fafc; }
+    html[data-theme="dark"] .personal-select-option { color: #f8fafc; }
+    html[data-theme="dark"] .personal-select-option:hover,
+    html[data-theme="dark"] .personal-select-option:focus-visible,
+    html[data-theme="dark"] .personal-select-option[aria-selected="true"]:hover,
+    html[data-theme="dark"] .personal-select-option[aria-selected="true"]:focus-visible { background: #facc15; border-color: #facc15; color: #70131b; }
+    html[data-theme="dark"] .personal-select-option[aria-selected="true"] { background: #7f0010; color: #fff; }
+    html[data-theme="dark"] .personal-select-search { background: #111827; border-color: #475569; color: #f8fafc; }
+    html[data-theme="dark"] .personal-settings-page .personal-address-heading { color: #facc15; }
     html[data-theme="dark"] .personal-settings-page .settings-section-hero p,
     html[data-theme="dark"] .personal-settings-page .personal-profile-meta,
     html[data-theme="dark"] .personal-settings-page .personal-profile-email,
@@ -484,6 +607,9 @@
         .personal-fields-grid.basic .personal-field::after,
         .personal-fields-grid.contact .personal-field::after,
         .personal-fields-grid.emergency .personal-field::after { display: none; }
+        .personal-fields-grid.contact .personal-field:nth-child(1)::after,
+        .personal-fields-grid.contact .personal-field:nth-child(4)::after,
+        .personal-fields-grid.contact .personal-field:nth-child(6)::after { display: none; }
         .personal-fields-grid.basic .personal-field:nth-child(2n + 3)::before { display: none; }
         .personal-fields-grid.basic .personal-field:nth-child(n + 2)::before {
             content: "";
@@ -520,6 +646,7 @@
         default => $reportPositionValue !== '' ? 'Other' : '',
     };
     $reportPositionOther = $reportPositionChoice === 'Other' ? $reportPositionValue : '';
+    $civilStatusValue = trim((string) old('civil_status', $cmsProfile['civil_status'] ?? ''));
 @endphp
 
 <div class="settings-section-page personal-settings-page">
@@ -600,7 +727,19 @@
                 </div>
                 <div class="personal-field">
                     <label for="civil_status">Civil Status</label>
-                    <input id="civil_status" name="civil_status" value="{{ old('civil_status', $cmsProfile['civil_status'] ?? '') }}" placeholder="—" disabled data-edit-field>
+                    <div class="personal-select" data-personal-select>
+                        <select id="civil_status" name="civil_status" disabled data-edit-field>
+                            <option value="" @selected($civilStatusValue === '')>Not specified</option>
+                            @if($civilStatusValue !== '' && !in_array($civilStatusValue, ['Single', 'Married', 'Widowed', 'Separated'], true))
+                                <option value="{{ $civilStatusValue }}" selected>{{ $civilStatusValue }}</option>
+                            @endif
+                            @foreach(['Single', 'Married', 'Widowed', 'Separated'] as $status)
+                                <option value="{{ $status }}" @selected($civilStatusValue === $status)>{{ $status }}</option>
+                            @endforeach
+                        </select>
+                        <button type="button" class="personal-select-trigger" aria-label="Choose civil status" aria-expanded="false"><span></span><x-outline-icon name="chevron-down" /></button>
+                        <div class="personal-select-menu" role="listbox" aria-label="Civil status options"></div>
+                    </div>
                 </div>
                 <div class="personal-field">
                     <label for="office">Office</label>
@@ -620,10 +759,30 @@
                     <label for="contact_number">Contact Number</label>
                     <input id="contact_number" name="contact_number" value="{{ old('contact_number', $cmsProfile['contact_number'] ?? '') }}" placeholder="—" disabled data-edit-field>
                 </div>
-                <div class="personal-field full">
-                    <label for="address">Address</label>
-                    <input id="address" name="address" value="{{ old('address', $cmsProfile['address'] ?? '') }}" placeholder="—" disabled data-edit-field>
+                <div class="personal-address-heading">Address Information</div>
+                @foreach([
+                    ['province', 'Province', 'Select province'],
+                    ['municipality', 'City / Municipality', 'Select city or municipality'],
+                    ['barangay', 'Barangay', 'Select barangay'],
+                ] as [$addressField, $addressLabel, $addressPlaceholder])
+                    @php($addressValue = old('address_'.$addressField, $cmsProfile['address_'.$addressField] ?? ''))
+                    <div class="personal-field">
+                        <label for="address_{{ $addressField }}">{{ $addressLabel }}</label>
+                        <div class="personal-select" data-personal-select data-address-level="{{ $addressField }}">
+                            <select id="address_{{ $addressField }}" name="address_{{ $addressField }}" disabled data-edit-field>
+                                <option value="">{{ $addressPlaceholder }}</option>
+                                @if($addressValue !== '')<option value="{{ $addressValue }}" selected>{{ $addressValue }}</option>@endif
+                            </select>
+                            <button type="button" class="personal-select-trigger" aria-label="Choose {{ strtolower($addressLabel) }}" aria-expanded="false"><span></span><x-outline-icon name="chevron-down" /></button>
+                            <div class="personal-select-menu" role="listbox" aria-label="{{ $addressLabel }} options"></div>
+                        </div>
+                    </div>
+                @endforeach
+                <div class="personal-field">
+                    <label for="address_street">House No. / Street</label>
+                    <input id="address_street" name="address_street" value="{{ old('address_street', $cmsProfile['address_street'] ?? '') }}" placeholder="House no. and street" maxlength="255" disabled data-edit-field>
                 </div>
+                <div class="personal-address-status" id="personalAddressStatus" role="status" aria-live="polite"></div>
             </div>
         </section>
 
@@ -651,12 +810,16 @@
                 <div class="personal-field">
                     <label for="report_position">Position</label>
                     @if($canEditReportPosition)
-                        <select id="report_position" name="clinic_position" data-edit-field>
-                            <option value="" @selected(old('clinic_position', $reportPositionChoice) === '')>Not specified</option>
-                            <option value="Doctor" @selected(old('clinic_position', $reportPositionChoice) === 'Doctor')>Doctor</option>
-                            <option value="Nurse" @selected(old('clinic_position', $reportPositionChoice) === 'Nurse')>Nurse</option>
-                            <option value="Other" @selected(old('clinic_position', $reportPositionChoice) === 'Other')>Other</option>
-                        </select>
+                        <div class="personal-select" data-personal-select>
+                            <select id="report_position" name="clinic_position" data-edit-field>
+                                <option value="" @selected(old('clinic_position', $reportPositionChoice) === '')>Not specified</option>
+                                <option value="Doctor" @selected(old('clinic_position', $reportPositionChoice) === 'Doctor')>Doctor</option>
+                                <option value="Nurse" @selected(old('clinic_position', $reportPositionChoice) === 'Nurse')>Nurse</option>
+                                <option value="Other" @selected(old('clinic_position', $reportPositionChoice) === 'Other')>Other</option>
+                            </select>
+                            <button type="button" class="personal-select-trigger" aria-label="Choose position" aria-expanded="false"><span></span><x-outline-icon name="chevron-down" /></button>
+                            <div class="personal-select-menu" role="listbox" aria-label="Position options"></div>
+                        </div>
                         <div id="personalPositionOtherWrap" @if(old('clinic_position', $reportPositionChoice) !== 'Other') hidden @endif>
                             <label for="report_position_other">Other Position</label>
                             <input id="report_position_other" name="clinic_position_other" value="{{ old('clinic_position_other', $reportPositionOther) }}" placeholder="e.g., Nurse II" maxlength="255" disabled data-edit-field>
@@ -689,6 +852,222 @@
     <div class="personal-note"><x-outline-icon name="information-circle" /> <span>Keep your personal information up to date to ensure accurate and secure communication within the clinic management system.</span></div>
 </div>
 
+<script nonce="{{ request()->attributes->get('csp_nonce') }}">
+document.addEventListener('DOMContentLoaded', function () {
+    const form = document.getElementById('personalSettingsForm');
+    if (!form) return;
+    const dropdowns = Array.from(form.querySelectorAll('[data-personal-select]'));
+
+    function closeAll() {
+        dropdowns.forEach(function (wrap) {
+            wrap.classList.remove('is-open');
+            wrap.closest('.personal-info-section')?.classList.remove('is-dropdown-open');
+            wrap.querySelector('.personal-select-trigger').setAttribute('aria-expanded', 'false');
+        });
+    }
+
+    dropdowns.forEach(function (wrap) {
+        const select = wrap.querySelector('select');
+        const trigger = wrap.querySelector('.personal-select-trigger');
+        const label = trigger.querySelector('span');
+        const menu = wrap.querySelector('.personal-select-menu');
+        if (!select || !trigger || !menu) return;
+
+        function rebuild() {
+            menu.replaceChildren();
+            if (wrap.dataset.addressLevel) {
+                const search = document.createElement('input');
+                search.type = 'search';
+                search.className = 'personal-select-search';
+                search.placeholder = 'Search locations...';
+                search.setAttribute('aria-label', 'Search '+wrap.dataset.addressLevel+' options');
+                search.addEventListener('input', function () {
+                    const term = search.value.trim().toLowerCase();
+                    menu.querySelectorAll('.personal-select-option').forEach(function (button) {
+                        button.hidden = !button.textContent.toLowerCase().includes(term);
+                    });
+                });
+                menu.appendChild(search);
+            }
+            Array.from(select.options).forEach(function (option) {
+                const button = document.createElement('button');
+                button.type = 'button';
+                button.className = 'personal-select-option';
+                button.setAttribute('role', 'option');
+                button.dataset.value = option.value;
+                button.textContent = option.textContent;
+                button.addEventListener('click', function () {
+                    select.value = option.value;
+                    select.dispatchEvent(new Event('change', { bubbles: true }));
+                    closeAll();
+                    trigger.focus();
+                });
+                menu.appendChild(button);
+            });
+            sync();
+        }
+
+        function sync() {
+            label.textContent = select.selectedOptions[0]?.textContent || 'Not specified';
+            menu.querySelectorAll('.personal-select-option').forEach(function (button) {
+                button.setAttribute('aria-selected', String(button.dataset.value === select.value));
+            });
+        }
+        select.addEventListener('change', sync);
+        select.addEventListener('personal-options-updated', rebuild);
+        form.addEventListener('reset', function () { window.setTimeout(sync, 0); closeAll(); });
+        trigger.addEventListener('click', function () {
+            if (select.disabled || !form.classList.contains('is-editing')) return;
+            const wasOpen = wrap.classList.contains('is-open');
+            closeAll();
+            if (!wasOpen) {
+                wrap.classList.add('is-open');
+                wrap.closest('.personal-info-section')?.classList.add('is-dropdown-open');
+                trigger.setAttribute('aria-expanded', 'true');
+            }
+        });
+        trigger.addEventListener('keydown', function (event) {
+            if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+                event.preventDefault();
+                wrap.classList.add('is-open');
+                wrap.closest('.personal-info-section')?.classList.add('is-dropdown-open');
+                trigger.setAttribute('aria-expanded', 'true');
+                const options = Array.from(menu.querySelectorAll('.personal-select-option'));
+                (options.find(function (button) { return button.dataset.value === select.value; }) || options[0])?.focus();
+            }
+        });
+        menu.addEventListener('keydown', function (event) {
+            const options = Array.from(menu.querySelectorAll('.personal-select-option'));
+            const index = options.indexOf(document.activeElement);
+            if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+                event.preventDefault();
+                options[(index + (event.key === 'ArrowDown' ? 1 : -1) + options.length) % options.length]?.focus();
+            } else if (event.key === 'Escape') {
+                closeAll();
+                trigger.focus();
+            }
+        });
+        rebuild();
+        wrap.classList.add('is-enhanced');
+    });
+
+    document.addEventListener('click', function (event) {
+        if (!event.target.closest('[data-personal-select]')) closeAll();
+    });
+    document.addEventListener('keydown', function (event) {
+        if (event.key === 'Escape') closeAll();
+    });
+    form.querySelector('[data-edit-cancel]')?.addEventListener('click', closeAll);
+});
+</script>
+
+<script src="{{ asset('js/clinic-address-lookup.js') }}"></script>
+<script nonce="{{ request()->attributes->get('csp_nonce') }}">
+document.addEventListener('DOMContentLoaded', function () {
+    const form = document.getElementById('personalSettingsForm');
+    const status = document.getElementById('personalAddressStatus');
+    const dataUrl = @json(asset('data/philippines-addresses-psgc-2026-10-12-flat.json'));
+    const selects = Object.fromEntries(['province', 'municipality', 'barangay'].map(function (level) {
+        return [level, document.getElementById('address_'+level)];
+    }));
+    if (!form || !selects.province || !window.ClinicAddressLookup) return;
+    const initial = Object.fromEntries(Object.entries(selects).map(function ([level, select]) {
+        return [level, select.value];
+    }));
+    let sequence = 0;
+
+    function normalize(value) {
+        return String(value || '').toLowerCase().replace(/^(city|municipality) of\s+/, '').replace(/\s+(city|municipality)$/, '').replace(/[^a-z0-9]+/g, ' ').trim();
+    }
+
+    function displayName(name, level) {
+        if (level !== 'municipality') return name;
+        if (/^City of\s+/i.test(name)) return name.replace(/^City of\s+/i, '') + ' City';
+        if (/^Municipality of\s+/i.test(name)) return name.replace(/^Municipality of\s+/i, '') + ' Municipality';
+        return name;
+    }
+
+    function populate(level, records, selectedValue) {
+        const select = selects[level];
+        const placeholder = select.options[0]?.textContent || 'Select location';
+        select.replaceChildren(new Option(placeholder, ''));
+        const sorted = [...records].sort(function (a, b) {
+            return displayName(a.name, level).localeCompare(displayName(b.name, level), undefined, { sensitivity: 'base' });
+        });
+        const match = sorted.find(function (item) { return normalize(item.name) === normalize(selectedValue); });
+        sorted.forEach(function (item) {
+            const option = new Option(displayName(item.name, level), displayName(item.name, level));
+            option.dataset.locationCode = item.code;
+            select.add(option);
+        });
+        const value = match ? displayName(match.name, level) : String(selectedValue || '').trim();
+        if (value && !Array.from(select.options).some(function (option) { return option.value === value; })) {
+            select.add(new Option(value, value));
+        }
+        select.value = value;
+        select.dispatchEvent(new Event('personal-options-updated'));
+        return match?.code || '';
+    }
+
+    function selectedCode(level) {
+        return selects[level].selectedOptions[0]?.dataset.locationCode || '';
+    }
+
+    async function fetchLocations(path) {
+        return window.ClinicAddressLookup.fetchCollection(path, dataUrl);
+    }
+
+    async function loadBarangays(cityCode, value, current) {
+        populate('barangay', [], value);
+        if (!cityCode) return;
+        const records = await fetchLocations('/cities-municipalities/'+encodeURIComponent(cityCode)+'/barangays/');
+        if (current === sequence) populate('barangay', records, value);
+    }
+
+    async function loadCities(provinceCode, cityValue, barangayValue, current) {
+        populate('municipality', [], cityValue);
+        populate('barangay', [], barangayValue);
+        if (!provinceCode) return;
+        const path = provinceCode === '130000000'
+            ? '/regions/130000000/cities-municipalities/'
+            : '/provinces/'+encodeURIComponent(provinceCode)+'/cities-municipalities/';
+        const records = await fetchLocations(path);
+        if (current !== sequence) return;
+        const cityCode = populate('municipality', records, cityValue);
+        await loadBarangays(cityCode, barangayValue, current);
+    }
+
+    async function loadAll(values) {
+        const current = ++sequence;
+        status.textContent = 'Loading address options...';
+        try {
+            const provinces = [{ code: '130000000', name: 'Metro Manila' }, ...(await fetchLocations('/provinces/'))];
+            if (current !== sequence) return;
+            const provinceCode = populate('province', provinces, values.province);
+            await loadCities(provinceCode, values.municipality, values.barangay, current);
+            if (current === sequence) status.textContent = '';
+        } catch (error) {
+            if (current === sequence) status.textContent = 'Address options are unavailable. Existing values were kept; refresh to try again.';
+        }
+    }
+
+    selects.province.addEventListener('change', function () {
+        loadAll({ province: selects.province.value, municipality: '', barangay: '' });
+    });
+    selects.municipality.addEventListener('change', function () {
+        const current = ++sequence;
+        status.textContent = 'Loading barangays...';
+        loadBarangays(selectedCode('municipality'), '', current)
+            .then(function () { if (current === sequence) status.textContent = ''; })
+            .catch(function () { if (current === sequence) status.textContent = 'Barangay options are unavailable. Refresh to try again.'; });
+    });
+    form.querySelector('[data-edit-cancel]')?.addEventListener('click', function () {
+        window.setTimeout(function () { loadAll(initial); }, 0);
+    });
+    loadAll(initial);
+});
+</script>
+
 @if($canEditReportPosition)
     <script nonce="{{ request()->attributes->get('csp_nonce') }}">
         document.addEventListener('DOMContentLoaded', function () {
@@ -704,6 +1083,9 @@
             };
 
             position.addEventListener('change', syncOtherPosition);
+            position.form?.addEventListener('reset', function () {
+                window.setTimeout(syncOtherPosition, 0);
+            });
             syncOtherPosition();
         });
     </script>

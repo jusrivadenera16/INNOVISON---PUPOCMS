@@ -1505,6 +1505,67 @@
         transform: translateY(-20%) rotate(225deg);
     }
 
+    .inventory-unit-search-row { display: flex; align-items: center; gap: 8px; min-width: 0; }
+    .inventory-unit-search-row input { flex: 1; min-width: 0; }
+    .inventory-add-unit-btn {
+        flex: 0 0 auto; min-height: 40px; padding: 0 10px; border: 1px solid #8b1022;
+        border-radius: 8px; background: #801725; color: #fff; font: inherit;
+        font-size: 12px; font-weight: 700; cursor: pointer; white-space: nowrap;
+    }
+    .inventory-add-unit-btn, .inventory-unit-sweep-btn {
+        position: relative; isolation: isolate; overflow: hidden;
+        transition: background-color .18s ease, border-color .18s ease, color .18s ease;
+    }
+    .inventory-add-unit-btn::before, .inventory-unit-sweep-btn::before {
+        content: ''; position: absolute; inset: -35% auto -35% -90%; width: 65%;
+        background: linear-gradient(105deg, transparent, rgba(255, 251, 196, .85), transparent);
+        transform: skewX(-18deg); pointer-events: none; z-index: -1;
+    }
+    .inventory-add-unit-btn:hover, .inventory-add-unit-btn:focus-visible {
+        background: #facc15; border-color: #facc15; color: #70131b;
+    }
+    .inventory-add-unit-btn:is(:hover, :focus-visible)::before,
+    .inventory-unit-sweep-btn:not(:disabled):is(:hover, :focus-visible)::before {
+        animation: inventory-add-unit-sweep 650ms ease-out;
+    }
+    @keyframes inventory-add-unit-sweep { from { left: -90%; } to { left: 150%; } }
+    @media (prefers-reduced-motion: reduce) {
+        .inventory-add-unit-btn, .inventory-unit-sweep-btn { transition: none; }
+        .inventory-add-unit-btn:is(:hover, :focus-visible)::before,
+        .inventory-unit-sweep-btn:is(:hover, :focus-visible)::before { animation: none; }
+    }
+    .inventory-unit-dialog {
+        width: min(400px, calc(100vw - 24px)); max-height: calc(100dvh - 32px);
+        padding: 0; margin: auto; overflow: auto; border: 1px solid #e4c8ce;
+        border-radius: 18px; background: #fff; color: #0f172a;
+        box-shadow: 0 24px 70px rgba(0,0,0,.3);
+    }
+    .inventory-unit-dialog[open] { animation: inventory-unit-popup .18s ease-out; }
+    .inventory-unit-dialog::backdrop { background: rgba(15,23,42,.6); backdrop-filter: blur(3px); }
+    .inventory-unit-dialog-body { display: grid; gap: 9px; padding: 22px 20px; }
+    .inventory-unit-dialog-title { margin: 0 0 9px; font-size: 18px; font-weight: 700; color: #0f172a; }
+    .inventory-unit-dialog-body label { font-size: 12px; font-weight: 800; }
+    .inventory-unit-dialog-body input { width: 100%; box-sizing: border-box; min-height: 44px; padding: 10px 12px; border: 1px solid #d9bdc4; border-radius: 9px; background: #fff; color: #0f172a; font: inherit; }
+    #inventoryUnitDialog #inventoryUnitName, #inventoryMedicineTypeDialog #inventoryMedicineTypeName { font-size: 13px; }
+    #inventoryUnitDialog #inventoryUnitName::placeholder, #inventoryMedicineTypeDialog #inventoryMedicineTypeName::placeholder { font-size: 12px; color: #94a3b8; }
+    .inventory-unit-dialog-body input:focus-visible { outline: 2px solid #facc15; outline-offset: 2px; }
+    .inventory-unit-error { margin: 0; color: #b91c1c; font-size: 12px; line-height: 1.5; }
+    .inventory-unit-error[hidden] { display: none; }
+    .inventory-unit-dialog-actions { display: flex; justify-content: flex-end; gap: 10px; padding: 14px 20px; border-top: 1px solid #ead3d7; }
+    .inventory-unit-dialog-actions button { min-height: 40px; padding: 0 20px; border: 1px solid #d9bdc4; border-radius: 9px; background: #fff; color: #70131b; font: inherit; font-size: 13px; font-weight: 700; cursor: pointer; }
+    .inventory-unit-dialog-actions button[type="submit"] { background: #801725; border-color: #801725; color: #fff; }
+    .inventory-unit-dialog-actions button:hover:not(:disabled), .inventory-unit-dialog-actions button:focus-visible { background: #facc15; border-color: #facc15; color: #70131b; }
+    .inventory-unit-dialog button:disabled { opacity: .65; cursor: wait; }
+    html[data-theme="dark"] .inventory-unit-dialog { background: #111827; border-color: #594930; color: #f8fafc; color-scheme: dark; }
+    html[data-theme="dark"] .inventory-unit-dialog-title { color: #f8fafc; }
+    html[data-theme="dark"] .inventory-unit-dialog-body input { background: #1e293b; border-color: #475569; color: #f8fafc; }
+    html[data-theme="dark"] .inventory-unit-dialog-actions { border-color: #475569; }
+    html[data-theme="dark"] .inventory-unit-dialog-actions button[type="button"] { background: #1e293b; border-color: #475569; color: #e2e8f0; }
+    html[data-theme="dark"] .inventory-unit-dialog-actions button:hover:not(:disabled), html[data-theme="dark"] .inventory-unit-dialog-actions button:focus-visible { background: #facc15; color: #70131b; }
+    html[data-theme="dark"] .inventory-unit-error { color: #fda4af; }
+    @keyframes inventory-unit-popup { from { opacity: 0; transform: translateY(10px) scale(.97); } to { opacity: 1; transform: none; } }
+    @media (prefers-reduced-motion: reduce) { .inventory-unit-dialog[open] { animation: none; } }
+
     .inventory-category-menu,
     .inventory-medicine-type-menu,
     .inventory-unit-menu,
@@ -6926,6 +6987,94 @@
     body.admin-inventory-page :is(#itemModal, #issueModal) .inventory-stock-unit-label { font-weight: 800; color: #70131B; text-transform: none; }
     body.admin-inventory-page #historyModal .inventory-history-movement-count { background: rgba(255,255,255,0.18); border-color: rgba(255,255,255,0.22); color: #ffffff; }
     body.admin-inventory-page #historyModal .inventory-history-empty { border-left-color: #cbd5e1 !important; }
+
+    /* Match the health form's personal-information controls; inventory modals only. */
+    body.admin-inventory-page :is(#itemModal, #restockModal, #issueModal) {
+        --inventory-field-bg: linear-gradient(180deg, #fbfcfd 0%, #f4f6f8 100%);
+        --inventory-field-border: rgba(148, 163, 184, .42);
+        --inventory-field-divider: rgba(148, 163, 184, .32);
+        --inventory-field-text: #111827;
+        --inventory-field-label: #475569;
+        --inventory-field-placeholder: #a8b0bd;
+    }
+    body.admin-inventory-page :is(#itemModal, #restockModal, #issueModal) .modal-box { background: #fff !important; }
+    html[data-theme="dark"] body.admin-inventory-page :is(#itemModal, #restockModal, #issueModal) .modal-box { background: #111827 !important; }
+    body.admin-inventory-page :is(#itemModal, #restockModal, #issueModal) .form-group {
+        padding: 0; border: 0 !important; border-radius: 0; background: transparent !important;
+        box-shadow: none !important; transform: none !important; margin-bottom: 16px;
+    }
+    body.admin-inventory-page :is(#itemModal, #restockModal, #issueModal) .form-group label {
+        margin-bottom: 7px; color: var(--inventory-field-label); font-size: 11.5px;
+        line-height: 1.4; font-weight: 700; letter-spacing: .05em;
+    }
+    body.admin-inventory-page :is(#itemModal, #restockModal, #issueModal) .inventory-field-control {
+        position: relative; display: flex; align-items: stretch; min-width: 0; min-height: 42px;
+        overflow: hidden; border: 1px solid var(--inventory-field-border); border-radius: 9px;
+        background: var(--inventory-field-bg); box-shadow: none;
+    }
+    body.admin-inventory-page :is(#itemModal, #restockModal, #issueModal) .inventory-field-control:focus-within {
+        border-color: rgba(127, 29, 45, .68); box-shadow: 0 0 0 3px rgba(127, 29, 45, .08);
+    }
+    body.admin-inventory-page :is(#itemModal, #restockModal, #issueModal) .inventory-field-icon {
+        flex: 0 0 46px; display: inline-grid; place-items: center; width: 46px;
+        min-height: 40px; border-right: 1px solid var(--inventory-field-divider);
+        color: var(--inventory-field-label); pointer-events: none;
+    }
+    body.admin-inventory-page :is(#itemModal, #restockModal, #issueModal) .inventory-field-icon svg {
+        width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.8;
+    }
+    body.admin-inventory-page #itemModal .inventory-field-icon svg[hidden] { display: none !important; }
+    body.admin-inventory-page #itemModal #medicineFields,
+    body.admin-inventory-page #itemModal #medicineFields .form-group {
+        border: 0 !important; background: transparent !important; box-shadow: none !important;
+    }
+    body.admin-inventory-page #itemModal #medicineFields { padding: 0; margin: 0; }
+    body.admin-inventory-page :is(#itemModal, #restockModal, #issueModal) .inventory-field-control > .form-control {
+        flex: 1; min-width: 0; min-height: 40px; width: 100%; margin: 0; padding: 9px 12px !important;
+        border: 0 !important; border-radius: 0 !important; outline: none; background: transparent !important;
+        box-shadow: none !important; color: var(--inventory-field-text) !important; font-size: 13px;
+        font-weight: 600; line-height: 20px;
+    }
+    body.admin-inventory-page :is(#itemModal, #restockModal, #issueModal) .inventory-field-control > textarea.form-control {
+        min-height: 84px; resize: vertical;
+    }
+    body.admin-inventory-page :is(#itemModal, #restockModal, #issueModal) .inventory-field-control > .form-control:focus {
+        border: 0 !important; box-shadow: none !important; outline: none !important;
+    }
+    body.admin-inventory-page :is(#itemModal, #restockModal, #issueModal) .inventory-field-control > .form-control::placeholder {
+        color: var(--inventory-field-placeholder) !important; font-size: 12px; font-weight: 500; opacity: 1;
+    }
+    body.admin-inventory-page :is(#itemModal, #restockModal, #issueModal) .form-note {
+        margin-top: 5px; color: #8291a8; font-size: 11px; line-height: 1.35; font-weight: 600;
+    }
+    body.admin-inventory-page :is(#itemModal, #restockModal, #issueModal) .inventory-field-dropdown {
+        display: block; overflow: visible;
+    }
+    body.admin-inventory-page :is(#itemModal, #restockModal, #issueModal) .inventory-field-dropdown > .inventory-field-icon {
+        position: absolute; inset: 0 auto 0 0; z-index: 1;
+    }
+    body.admin-inventory-page :is(#itemModal, #restockModal, #issueModal) .inventory-field-dropdown > :is(.inventory-category-display, .inventory-medicine-type-display, .inventory-unit-display, .inventory-dispensing-unit-display, .issue-reason-display) {
+        width: 100%; min-width: 0; min-height: 40px; height: 40px; padding: 9px 36px 9px 58px !important;
+        border: 0 !important; border-radius: 9px; background: transparent !important;
+        box-shadow: none !important; outline: none; color: var(--inventory-field-text) !important;
+        font-size: 13px; line-height: 20px; font-weight: 600; text-align: left;
+        white-space: nowrap; text-overflow: ellipsis; overflow: hidden; transform: none;
+    }
+    body.admin-inventory-page :is(#itemModal, #restockModal, #issueModal) .inventory-field-dropdown > button::before { display: none; }
+    html[data-theme="dark"] body.admin-inventory-page :is(#itemModal, #restockModal, #issueModal) {
+        --inventory-field-bg: #172033; --inventory-field-border: #475569;
+        --inventory-field-divider: #475569; --inventory-field-text: #f1f5f9;
+        --inventory-field-label: #cbd5e1; --inventory-field-placeholder: #94a3b8;
+    }
+    html[data-theme="dark"] body.admin-inventory-page :is(#itemModal, #restockModal, #issueModal) .inventory-field-control { color-scheme: dark; }
+    html[data-theme="dark"] body.admin-inventory-page :is(#itemModal, #restockModal, #issueModal) .inventory-stock-unit-label { color: #facc15; }
+    html[data-theme="dark"] body.admin-inventory-page :is(#itemModal, #restockModal, #issueModal) .inventory-field-control:focus-within {
+        border-color: #facc15; box-shadow: 0 0 0 3px rgba(250,204,21,.1);
+    }
+    @media (max-width: 440px) {
+        body.admin-inventory-page :is(#itemModal, #restockModal, #issueModal) .inventory-field-icon { width: 38px; flex-basis: 38px; }
+        body.admin-inventory-page :is(#itemModal, #restockModal, #issueModal) .inventory-field-dropdown > :is(.inventory-category-display, .inventory-medicine-type-display, .inventory-unit-display, .inventory-dispensing-unit-display, .issue-reason-display) { padding-left: 50px !important; }
+    }
     body.admin-inventory-page #historyModal .inventory-history-empty-copy { color: #64748b; font-weight: 700; }
     body.admin-inventory-page #historyModal .inventory-history-timestamp { font-size: 12px; font-weight: 700; color: #64748b; }
 </style>
@@ -7457,32 +7606,14 @@
                                                 </td>
                                                 <td><input class="inventory-import-input" type="text" name="import_items[{{ $rowIndex }}][stock_number]" value="{{ $row['stock_number'] ?? '' }}" placeholder="e.g. 01-001"></td>
                                                 <td>
-                                                    <select name="import_items[{{ $rowIndex }}][unit]" class="inventory-import-select">
-                                                        <option value="pcs" @selected(($row['unit'] ?? 'pcs') === 'pcs')>pcs</option>
-                                                        <option value="box" @selected(($row['unit'] ?? '') === 'box')>box</option>
-                                                        <option value="bottle" @selected(($row['unit'] ?? '') === 'bottle')>bottle</option>
-                                                        <option value="gallon" @selected(($row['unit'] ?? '') === 'gallon')>gallon</option>
-                                                        <option value="liter" @selected(($row['unit'] ?? '') === 'liter')>liter</option>
-                                                        <option value="roll" @selected(($row['unit'] ?? '') === 'roll')>roll</option>
-                                                        <option value="pack" @selected(($row['unit'] ?? '') === 'pack')>pack</option>
-                                                        <option value="tube" @selected(($row['unit'] ?? '') === 'tube')>tube</option>
-                                                        <option value="vial" @selected(($row['unit'] ?? '') === 'vial')>vial</option>
-                                                        <option value="strip" @selected(($row['unit'] ?? '') === 'strip')>strip</option>
-                                                        <option value="tablet" @selected(($row['unit'] ?? '') === 'tablet')>tablet</option>
-                                                        <option value="capsule" @selected(($row['unit'] ?? '') === 'capsule')>capsule</option>
-                                                        <option value="ml" @selected(($row['unit'] ?? '') === 'ml')>ml</option>
-                                                        <option value="mg" @selected(($row['unit'] ?? '') === 'mg')>mg</option>
-                                                        <option value="g" @selected(($row['unit'] ?? '') === 'g')>g</option>
-                                                        <option value="kg" @selected(($row['unit'] ?? '') === 'kg')>kg</option>
-                                                        <option value="meter" @selected(($row['unit'] ?? '') === 'meter')>meter</option>
-                                                        <option value="cm" @selected(($row['unit'] ?? '') === 'cm')>cm</option>
-                                                        <option value="inch" @selected(($row['unit'] ?? '') === 'inch')>inch</option>
-                                                        <option value="yard" @selected(($row['unit'] ?? '') === 'yard')>yard</option>
-                                                        <option value="dozen" @selected(($row['unit'] ?? '') === 'dozen')>dozen</option>
-                                                        <option value="pair" @selected(($row['unit'] ?? '') === 'pair')>pair</option>
-                                                        <option value="set" @selected(($row['unit'] ?? '') === 'set')>set</option>
-                                                        <option value="unit" @selected(($row['unit'] ?? '') === 'unit')>unit</option>
-                                                        <option value="piece" @selected(($row['unit'] ?? '') === 'piece')>piece</option>
+                                                    <select id="inventoryImportUnit{{ $rowIndex }}" name="import_items[{{ $rowIndex }}][unit]" class="inventory-import-select" data-inventory-unit-select>
+                                                        @foreach($inventoryUnitGroups as $groupLabel => $unitChoices)
+                                                            <optgroup label="{{ $groupLabel }}">
+                                                                @foreach($unitChoices as $unitValue => $unitLabel)
+                                                                    <option value="{{ $unitValue }}" @selected(($row['unit'] ?? 'pcs') === $unitValue)>{{ $unitLabel }}</option>
+                                                                @endforeach
+                                                            </optgroup>
+                                                        @endforeach
                                                     </select>
                                                 </td>
                                                 <td><input class="inventory-import-input" type="number" step="0.01" min="0" name="import_items[{{ $rowIndex }}][consumed]" value="{{ $row['consumed'] ?? 0 }}"></td>
@@ -7581,18 +7712,23 @@
                                 <h4 class="modal-panel-title">Item Information</h4>
 
                                 <div class="form-group">
-                                    <label>Item Name</label>
-                                    <input name="name" id="iName" class="form-control" required placeholder="e.g. Paracetamol">
+                                    <label for="iName">Item Name</label>
+                                    <x-inventory-field :category-icon="true">
+                                        <input name="name" id="iName" class="form-control" required placeholder="e.g. Paracetamol">
+                                    </x-inventory-field>
                                 </div>
 
                                 <div class="form-group">
-                                    <label>Stock Number (Optional)</label>
-                                    <input name="stock_number" id="iStockNumber" class="form-control" placeholder="e.g. 03-005" maxlength="50">
+                                    <label for="iStockNumber">Stock Number (Optional)</label>
+                                    <x-inventory-field icon="identification">
+                                        <input name="stock_number" id="iStockNumber" class="form-control" placeholder="e.g. 03-005" maxlength="50">
+                                    </x-inventory-field>
                                 </div>
 
                                 <div class="form-group">
                                     <label>Category</label>
-                                    <div class="inventory-category-wrap" id="inventoryCategoryWrap">
+                                    <div class="inventory-category-wrap inventory-field-control inventory-field-dropdown" id="inventoryCategoryWrap">
+                                        <x-inventory-category-icon />
                                         <select name="category" id="iCategory" class="form-control inventory-category-select" data-inventory-change="medicine-fields">
                                             <option value="Medicine">Medicine</option>
                                             <option value="Equipment">Equipment</option>
@@ -7611,7 +7747,8 @@
 
                                 <div class="form-group inventory-initially-hidden" id="supplyUsageField">
                                     <label for="iConsultationIssuable">Supply Usage</label>
-                                    <div class="inventory-category-wrap" id="inventorySupplyUsageWrap">
+                                    <div class="inventory-category-wrap inventory-field-control inventory-field-dropdown" id="inventorySupplyUsageWrap">
+                                        <span class="inventory-field-icon" aria-hidden="true"><x-outline-icon name="clipboard-document-list" /></span>
                                         <select name="consultation_issuable" id="iConsultationIssuable" class="form-control inventory-category-select">
                                             <option value="1">Consultation and clinic usage</option>
                                             <option value="0">Clinic usage only</option>
@@ -7629,32 +7766,34 @@
                                 <div id="medicineFields" class="inventory-subgroup">
                                     <div class="form-group">
                                         <label>Medicine Type</label>
-                                        <div class="inventory-medicine-type-wrap" id="inventoryMedicineTypeWrap">
+                                        <div class="inventory-medicine-type-wrap inventory-field-control inventory-field-dropdown" id="inventoryMedicineTypeWrap">
+                                        <span class="inventory-field-icon" aria-hidden="true"><x-outline-icon name="pill" /></span>
                                         <select name="medicine_type_id" id="iMedicineType" class="form-control inventory-medicine-type-select">
                                             <option value="">-- Select Type --</option>
                                             @foreach($medicineTypes as $medicineType)
                                                 <option value="{{ $medicineType->id }}">{{ $medicineType->name }}</option>
                                             @endforeach
-                                            <option value="__custom__">Add new medicine type...</option>
+                                            <option value="__custom__" hidden>Existing medicine type</option>
                                         </select>
                                         <button type="button" class="inventory-medicine-type-display" id="inventoryMedicineTypeDisplay" aria-haspopup="listbox" aria-expanded="false">
                                             Select medicine type
                                         </button>
                                         <div class="inventory-medicine-type-menu" id="inventoryMedicineTypeMenu" role="listbox" aria-label="Medicine Type options">
-                                                <input type="search" class="inventory-medicine-type-search" id="inventoryMedicineTypeSearch" placeholder="Search medicine type..." autocomplete="off">
+                                                <div class="inventory-unit-search-row">
+                                                    <input type="search" class="inventory-medicine-type-search" id="inventoryMedicineTypeSearch" aria-label="Search medicine type" placeholder="Search medicine type..." autocomplete="off">
+                                                    @if($canAddInventoryUnit ?? false)
+                                                        <button type="button" class="inventory-add-unit-btn" id="inventoryAddMedicineTypeBtn">+ Add Medicine Type</button>
+                                                    @endif
+                                                </div>
                                                 <div class="inventory-medicine-type-options">
                                                     @foreach($medicineTypes as $medicineType)
                                                         <button type="button" class="inventory-medicine-type-option" data-medicine-type-value="{{ $medicineType->id }}" data-medicine-type-name="{{ strtolower($medicineType->name) }}">{{ $medicineType->name }}</button>
                                                 @endforeach
-                                                <button type="button" class="inventory-medicine-type-option" data-medicine-type-value="__custom__" data-medicine-type-name="__custom__">Add new medicine type...</button>
                                             </div>
                                             <div class="inventory-medicine-type-empty" id="inventoryMedicineTypeEmpty">No medicine type found.</div>
                                         </div>
                                     </div>
-                                    <div class="form-group inventory-initially-hidden" id="medicineTypeCustomWrap">
-                                        <label>New Medicine Type</label>
-                                        <input type="text" name="medicine_type_custom" id="iMedicineTypeCustom" class="form-control" placeholder="Type a new medicine type">
-                                    </div>
+                                    <input type="hidden" name="medicine_type_custom" id="iMedicineTypeCustom">
                                 </div>
                                 </div>
 
@@ -7666,11 +7805,15 @@
                                 <div class="inventory-inline-grid">
                                     <div class="form-group">
                                         <label>Total Stock</label>
-                                        <input type="number" name="quantity" id="iQty" class="form-control" required min="0" step="1" placeholder="e.g. 120">
+                                        <x-inventory-field icon="cube">
+                                            <input type="number" name="quantity" id="iQty" class="form-control" required min="0" step="1" placeholder="e.g. 120">
+                                        </x-inventory-field>
                                     </div>
                                     <div class="form-group">
                                         <label>Consumed</label>
-                                        <input type="number" name="consumed" id="iConsumedQuantity" class="form-control" min="0" step="1" placeholder="e.g. 14">
+                                        <x-inventory-field :category-icon="true">
+                                            <input type="number" name="consumed" id="iConsumedQuantity" class="form-control" min="0" step="1" placeholder="e.g. 14">
+                                        </x-inventory-field>
                                     </div>
                                 </div>
                                 <span class="form-note" id="iAvailablePreview">Available after consumption: 0</span>
@@ -7678,68 +7821,18 @@
                                 <div class="inventory-inline-grid">
                                     <div class="form-group">
                                         <label>Minimum Stock &mdash; <span id="iMinStockUnitLabel" class="inventory-stock-unit-label">pcs</span></label>
-                                        <input type="number" name="minimum_stock" id="iMinimumStock" class="form-control" min="0" step="1" placeholder="e.g. 10">
+                                        <x-inventory-field icon="chart-bar">
+                                            <input type="number" name="minimum_stock" id="iMinimumStock" class="form-control" min="0" step="1" placeholder="e.g. 10">
+                                        </x-inventory-field>
                                         <span class="form-note" id="iMinStockNote">Value is in the stock unit shown above.</span>
                                     </div>
                                 </div>
 
                                 <div class="form-group">
                                     <label>Unit</label>
-                                    @php
-                                        $inventoryUnitGroups = [
-                                            'Count Units' => [
-                                                'pcs' => 'Pieces (pcs)',
-                                                'box' => 'Box',
-                                                'pack' => 'Pack',
-                                                'set' => 'Set',
-                                                'pair' => 'Pair',
-                                            ],
-                                            'Tablet/Capsule Units' => [
-                                                'tablet' => 'Tablet',
-                                                'capsule' => 'Capsule',
-                                                'strip' => 'Strip',
-                                                'blister' => 'Blister',
-                                            ],
-                                            'Liquid Units' => [
-                                                'ml' => 'Milliliter (ml)',
-                                                'liter' => 'Liter',
-                                                'gallon' => 'Gallon',
-                                                'bottle' => 'Bottle',
-                                                'drop' => 'Drop',
-                                                'dose' => 'Dose',
-                                            ],
-                                            'Injectable Units' => [
-                                                'vial' => 'Vial',
-                                                'ampule' => 'Ampule',
-                                                'syringe' => 'Syringe',
-                                                'cartridge' => 'Cartridge',
-                                            ],
-                                            'Powder/Topical Units' => [
-                                                'sachet' => 'Sachet',
-                                                'tube' => 'Tube',
-                                                'jar' => 'Jar',
-                                                'tin' => 'Tin',
-                                                'roll' => 'Roll',
-                                            ],
-                                            'Medical Device Units' => [
-                                                'puff' => 'Puff (Inhaler)',
-                                                'meter' => 'Meter',
-                                                'sheet' => 'Sheet',
-                                            ],
-                                            'Weight/Mass Units' => [
-                                                'mg' => 'Milligram (mg)',
-                                                'gram' => 'Gram (g)',
-                                                'kg' => 'Kilogram (kg)',
-                                            ],
-                                            'Other Units' => [
-                                                'unit' => 'Unit',
-                                                'bag' => 'Bag',
-                                                'can' => 'Can',
-                                            ],
-                                        ];
-                                    @endphp
-                                    <div class="inventory-unit-wrap" id="inventoryUnitWrap">
-                                        <select name="unit" id="iUnit" class="form-control inventory-unit-select" required>
+                                    <div class="inventory-unit-wrap inventory-field-control inventory-field-dropdown" id="inventoryUnitWrap">
+                                        <span class="inventory-field-icon" aria-hidden="true"><x-outline-icon name="ruler" /></span>
+                                        <select name="unit" id="iUnit" class="form-control inventory-unit-select" data-inventory-unit-select required>
                                             <option value="">-- Select Unit --</option>
                                             @foreach($inventoryUnitGroups as $groupLabel => $unitOptions)
                                                 <optgroup label="{{ $groupLabel }}">
@@ -7753,7 +7846,12 @@
                                             Select unit
                                         </button>
                                         <div class="inventory-unit-menu" id="inventoryUnitMenu" role="listbox" aria-label="Unit options">
-                                            <input type="search" class="inventory-unit-search" id="inventoryUnitSearch" placeholder="Search unit..." autocomplete="off">
+                                            <div class="inventory-unit-search-row">
+                                                <input type="search" class="inventory-unit-search" id="inventoryUnitSearch" aria-label="Search unit" placeholder="Search unit..." autocomplete="off">
+                                                @if($canAddInventoryUnit ?? false)
+                                                    <button type="button" class="inventory-add-unit-btn" data-add-inventory-unit="iUnit">+ Add Unit</button>
+                                                @endif
+                                            </div>
                                             <div class="inventory-unit-options">
                                                 @foreach($inventoryUnitGroups as $groupLabel => $unitOptions)
                                                     <div class="inventory-unit-group-label" data-unit-group>{{ $groupLabel }}</div>
@@ -7771,32 +7869,10 @@
                                     <div class="inventory-inline-grid">
                                         <div class="form-group">
                                             <label>Dispensing Unit</label>
-                                            @php
-                                                $dispensingUnitGroups = [
-                                                    'Tablet/Capsule' => [
-                                                        'tablet' => 'Tablet',
-                                                        'capsule' => 'Capsule',
-                                                    ],
-                                                    'Liquid' => [
-                                                        'ml' => 'Milliliter (ml)',
-                                                        'dose' => 'Dose',
-                                                        'drop' => 'Drop',
-                                                    ],
-                                                    'Inhalation' => [
-                                                        'puff' => 'Puff',
-                                                    ],
-                                                    'Powder/Topical' => [
-                                                        'sachet' => 'Sachet',
-                                                        'gram' => 'Gram (g)',
-                                                    ],
-                                                    'Supplies' => [
-                                                        'pcs' => 'Piece (pcs)',
-                                                        'pair' => 'Pair',
-                                                    ],
-                                                ];
-                                            @endphp
-                                            <div class="inventory-dispensing-unit-wrap" id="inventoryDispensingUnitWrap">
-                                                <select name="dispensing_unit" id="iDispensingUnit" class="form-control inventory-dispensing-unit-select">
+                                            @php($dispensingUnitGroups = $inventoryUnitGroups)
+                                            <div class="inventory-dispensing-unit-wrap inventory-field-control inventory-field-dropdown" id="inventoryDispensingUnitWrap">
+                                                <span class="inventory-field-icon" aria-hidden="true"><x-outline-icon name="ruler" /></span>
+                                                <select name="dispensing_unit" id="iDispensingUnit" class="form-control inventory-dispensing-unit-select" data-inventory-unit-select>
                                                     <option value="">-- Select Dispensing Unit --</option>
                                                     @foreach($dispensingUnitGroups as $groupLabel => $unitOptions)
                                                         <optgroup label="{{ $groupLabel }}">
@@ -7810,7 +7886,12 @@
                                                     Select dispensing unit
                                                 </button>
                                                 <div class="inventory-dispensing-unit-menu" id="inventoryDispensingUnitMenu" role="listbox" aria-label="Dispensing unit options">
-                                                    <input type="search" class="inventory-dispensing-unit-search" id="inventoryDispensingUnitSearch" placeholder="Search dispensing unit..." autocomplete="off">
+                                                    <div class="inventory-unit-search-row">
+                                                        <input type="search" class="inventory-dispensing-unit-search" id="inventoryDispensingUnitSearch" aria-label="Search dispensing unit" placeholder="Search unit..." autocomplete="off">
+                                                        @if($canAddInventoryUnit ?? false)
+                                                            <button type="button" class="inventory-add-unit-btn" data-add-inventory-unit="iDispensingUnit">+ Add Unit</button>
+                                                        @endif
+                                                    </div>
                                                     <div class="inventory-dispensing-unit-options">
                                                         @foreach($dispensingUnitGroups as $groupLabel => $unitOptions)
                                                             <div class="inventory-dispensing-unit-group-label" data-dispensing-unit-group>{{ $groupLabel }}</div>
@@ -7826,7 +7907,9 @@
 
                                         <div id="itemsPerUnitField" class="form-group inventory-initially-hidden">
                                             <label>Items Per Unit</label>
-                                            <input type="number" name="units_per_stock_unit" id="iUnitsPerStockUnit" class="form-control" min="1" step="1" placeholder="e.g. 10 tablets in 1 box">
+                                            <x-inventory-field icon="cube">
+                                                <input type="number" name="units_per_stock_unit" id="iUnitsPerStockUnit" class="form-control" min="1" step="1" placeholder="e.g. 10 tablets in 1 box">
+                                            </x-inventory-field>
                                         </div>
                                     </div>
                                 </div>
@@ -7834,7 +7917,9 @@
                                 <div class="inventory-date-grid">
                                     <div class="form-group">
                                         <label>Date Added</label>
-                                        <input type="text" name="date_added" id="iDateAdded" class="form-control" required placeholder="YYYY-MM-DD, MM/YYYY, or YYYY (e.g., 2025-10-22, 10/2025, 2025)">
+                                        <x-inventory-field icon="calendar">
+                                            <input type="text" name="date_added" id="iDateAdded" class="form-control" required placeholder="YYYY-MM-DD, MM/YYYY, or YYYY (e.g., 2025-10-22, 10/2025, 2025)">
+                                        </x-inventory-field>
                                     </div>
 
                                     @include('admin.partials.inventory-expiration-field')
@@ -7849,6 +7934,11 @@
                 </form>
             </div>
         </div>
+
+        @if($canAddInventoryUnit ?? false)
+            @include('admin.partials.inventory-unit-dialog')
+            @include('admin.partials.inventory-medicine-type-dialog')
+        @endif
 
         <div id="restockModal" class="modal-overlay">
             <div class="modal-box">
@@ -7894,17 +7984,23 @@
                         <div class="inventory-inline-grid">
                             <div class="form-group">
                                 <label for="restockQuantity">Quantity to Add</label>
-                                <input type="number" name="restock_quantity" id="restockQuantity" class="form-control" min="0.01" step="0.01" required placeholder="e.g. 5">
+                                <x-inventory-field icon="plus">
+                                    <input type="number" name="restock_quantity" id="restockQuantity" class="form-control" min="0.01" step="0.01" required placeholder="e.g. 5">
+                                </x-inventory-field>
                                 <small class="form-note">Or click a preset above to fill quickly.</small>
                             </div>
                             <div class="form-group">
                                 <label>Restock Date</label>
-                                <input type="date" name="restock_date" id="restockDate" class="form-control">
+                                <x-inventory-field icon="calendar">
+                                    <input type="date" name="restock_date" id="restockDate" class="form-control">
+                                </x-inventory-field>
                             </div>
                         </div>
                         <div class="form-group">
                             <label>Notes</label>
-                            <textarea name="restock_notes" class="form-control" rows="3" placeholder="Optional restock note"></textarea>
+                            <x-inventory-field icon="document-text">
+                                <textarea name="restock_notes" class="form-control" rows="3" placeholder="Optional restock note"></textarea>
+                            </x-inventory-field>
                         </div>
                         <div class="modal-actions-row">
                             <button type="submit" class="btn-add">Save Restock</button>
@@ -7950,22 +8046,29 @@
                     <div class="inventory-modal-body">
                         <div class="form-group">
                             <label>Item Name</label>
-                            <input type="text" id="issueItemReadonly" class="form-control" readonly>
+                            <x-inventory-field icon="cube">
+                                <input type="text" id="issueItemReadonly" class="form-control" readonly>
+                            </x-inventory-field>
                         </div>
                         <div class="inventory-inline-grid">
                             <div class="form-group">
                                 <label>Quantity to Issue &mdash; <span id="issueUnitLabel" class="inventory-stock-unit-label">pcs</span></label>
-                                <input type="number" name="issue_quantity" id="issueQuantity" class="form-control" min="0.01" step="0.01" required placeholder="e.g. 1">
+                                <x-inventory-field icon="arrow-down-tray">
+                                    <input type="number" name="issue_quantity" id="issueQuantity" class="form-control" min="0.01" step="0.01" required placeholder="e.g. 1">
+                                </x-inventory-field>
                                 <small class="form-note" id="issueQuantityNote">Cannot exceed available stock.</small>
                             </div>
                             <div class="form-group">
                                 <label>Date Consumed</label>
-                                <input type="date" name="date_consumed" id="issueDateConsumed" class="form-control" required>
+                                <x-inventory-field icon="calendar">
+                                    <input type="date" name="date_consumed" id="issueDateConsumed" class="form-control" required>
+                                </x-inventory-field>
                             </div>
                         </div>
                         <div class="form-group issue-reason-group">
                             <label>Reason / Purpose</label>
-                            <div class="issue-reason-wrap" id="issueReasonWrap">
+                            <div class="issue-reason-wrap inventory-field-control inventory-field-dropdown" id="issueReasonWrap">
+                                <span class="inventory-field-icon" aria-hidden="true"><x-outline-icon name="clipboard-document-list" /></span>
                                 <select name="issue_reason" id="issueReason" class="issue-reason-native" required aria-hidden="true" tabindex="-1">
                                     <option value="Dispensed to Patient">Dispensed to Patient</option>
                                     <option value="Clinic Usage">Clinic Usage</option>
@@ -7988,7 +8091,9 @@
                         </div>
                         <div class="form-group">
                             <label>Remarks</label>
-                            <textarea name="issue_remarks" id="issueRemarks" class="form-control" rows="3" placeholder="Optional note for the inventory log"></textarea>
+                            <x-inventory-field icon="document-text">
+                                <textarea name="issue_remarks" id="issueRemarks" class="form-control" rows="3" placeholder="Optional note for the inventory log"></textarea>
+                            </x-inventory-field>
                         </div>
                     </div>
                     <div class="modal-actions-row">
@@ -8283,7 +8388,7 @@
     const medicineTypeDisplay = document.getElementById('inventoryMedicineTypeDisplay');
     const medicineTypeMenu = document.getElementById('inventoryMedicineTypeMenu');
     const medicineTypeSearch = document.getElementById('inventoryMedicineTypeSearch');
-    const medicineTypeOptions = Array.from(document.querySelectorAll('.inventory-medicine-type-option'));
+    let medicineTypeOptions = Array.from(document.querySelectorAll('.inventory-medicine-type-option'));
     const medicineTypeEmpty = document.getElementById('inventoryMedicineTypeEmpty');
     const inventoryMedicineTypeBar = document.getElementById('inventoryMedicineTypeBar');
     const inventoryMedicineTypeItems = Array.from(document.querySelectorAll('.inventory-subfilter-pill'));
@@ -8295,7 +8400,7 @@
     const unitDisplay = document.getElementById('inventoryUnitDisplay');
     const unitMenu = document.getElementById('inventoryUnitMenu');
     const unitSearch = document.getElementById('inventoryUnitSearch');
-    const unitOptions = Array.from(document.querySelectorAll('.inventory-unit-option'));
+    let unitOptions = Array.from(document.querySelectorAll('.inventory-unit-option'));
     const unitEmpty = document.getElementById('inventoryUnitEmpty');
     const unitMenuHome = unitMenu ? unitMenu.parentElement : null;
     const dispensingUnitSelect = document.getElementById('iDispensingUnit');
@@ -8303,9 +8408,194 @@
     const dispensingUnitDisplay = document.getElementById('inventoryDispensingUnitDisplay');
     const dispensingUnitMenu = document.getElementById('inventoryDispensingUnitMenu');
     const dispensingUnitSearch = document.getElementById('inventoryDispensingUnitSearch');
-    const dispensingUnitOptions = Array.from(document.querySelectorAll('.inventory-dispensing-unit-option'));
+    let dispensingUnitOptions = Array.from(document.querySelectorAll('.inventory-dispensing-unit-option'));
     const dispensingUnitEmpty = document.getElementById('inventoryDispensingUnitEmpty');
     const dispensingUnitMenuHome = dispensingUnitMenu ? dispensingUnitMenu.parentElement : null;
+
+    function appendInventoryUnit(select, value, label) {
+        if (!select || !value || Array.from(select.options).some(option => option.value === value)) return;
+        let group = select.querySelector('optgroup[data-added-units]');
+        if (!group) {
+            group = document.createElement('optgroup');
+            group.label = 'Additional Units';
+            group.dataset.addedUnits = 'true';
+            select.appendChild(group);
+        }
+        group.appendChild(new Option(label || value, value));
+    }
+
+    function appendInventoryUnitButton(menu, value, label, dispensing = false) {
+        if (!menu) return;
+        const className = dispensing ? 'inventory-dispensing-unit-option' : 'inventory-unit-option';
+        const valueKey = dispensing ? 'dispensingUnitValue' : 'unitValue';
+        if (Array.from(menu.querySelectorAll(`.${className}`)).some(button => button.dataset[valueKey] === value)) return;
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.className = className;
+        button.dataset[valueKey] = value;
+        button.dataset[dispensing ? 'dispensingUnitName' : 'unitName'] = `${label} ${value}`.toLowerCase();
+        button.textContent = label || value;
+        menu.querySelector(dispensing ? '.inventory-dispensing-unit-options' : '.inventory-unit-options')?.appendChild(button);
+        unitOptions = Array.from(document.querySelectorAll('.inventory-unit-option'));
+        dispensingUnitOptions = Array.from(document.querySelectorAll('.inventory-dispensing-unit-option'));
+    }
+
+    const inventoryUnitDialog = document.getElementById('inventoryUnitDialog');
+    const inventoryUnitForm = document.getElementById('inventoryUnitForm');
+    const inventoryUnitName = document.getElementById('inventoryUnitName');
+    const inventoryUnitError = document.getElementById('inventoryUnitError');
+    const inventoryUnitSave = document.getElementById('inventoryUnitSave');
+    let inventoryUnitTarget = null;
+    let inventoryUnitReturnFocus = null;
+    let savingInventoryUnit = false;
+
+    document.addEventListener('click', function(event) {
+        const trigger = event.target.closest('[data-add-inventory-unit]');
+        if (!trigger || !inventoryUnitDialog) return;
+        inventoryUnitTarget = document.getElementById(trigger.dataset.addInventoryUnit);
+        inventoryUnitReturnFocus = inventoryUnitTarget === unitSelect ? unitDisplay :
+            inventoryUnitTarget === dispensingUnitSelect ? dispensingUnitDisplay : inventoryUnitTarget;
+        inventoryUnitName.value = inventoryUnitTarget === unitSelect ? unitSearch.value.trim() :
+            inventoryUnitTarget === dispensingUnitSelect ? dispensingUnitSearch.value.trim() : '';
+        inventoryUnitError.hidden = true;
+        inventoryUnitName.removeAttribute('aria-invalid');
+        setUnitOpenState(false);
+        setDispensingUnitOpenState(false);
+        inventoryUnitDialog.showModal();
+        inventoryUnitName.focus();
+    });
+    inventoryUnitDialog?.querySelectorAll('[data-close-unit-dialog]').forEach(button => {
+        button.addEventListener('click', () => { if (!savingInventoryUnit) inventoryUnitDialog.close(); });
+    });
+    inventoryUnitDialog?.addEventListener('cancel', event => { if (savingInventoryUnit) event.preventDefault(); });
+    inventoryUnitDialog?.addEventListener('close', () => inventoryUnitReturnFocus?.focus({preventScroll: true}));
+    inventoryUnitForm?.addEventListener('submit', async function(event) {
+        event.preventDefault();
+        event.stopPropagation();
+        if (savingInventoryUnit) return;
+        savingInventoryUnit = true;
+        inventoryUnitError.hidden = true;
+        inventoryUnitSave.textContent = 'Saving...';
+        inventoryUnitDialog.querySelectorAll('button').forEach(button => { button.disabled = true; });
+        try {
+            const response = await fetch(inventoryUnitForm.action, {
+                method: 'POST', credentials: 'same-origin',
+                headers: {'Accept': 'application/json', 'Content-Type': 'application/json',
+                    'X-CSRF-TOKEN': inventoryUnitForm.elements._token.value},
+                body: JSON.stringify({name: inventoryUnitName.value.trim()}),
+            });
+            const result = await response.json().catch(() => null);
+            if (!response.ok) {
+                throw new Error(result?.errors?.name?.[0] ||
+                    (response.status === 419 ? 'Your session expired. Refresh the page before saving.' :
+                    response.status === 403 ? 'You do not have permission to add units.' :
+                    response.status === 422 ? 'Enter a valid unit name.' : 'Could not save the unit. Please try again.'));
+            }
+            if (!result?.unit?.value || !result.unit.label) throw new Error('Could not confirm the saved unit. Refresh the page to check the unit list.');
+            const unit = result.unit;
+            document.querySelectorAll('[data-inventory-unit-select]').forEach(select => appendInventoryUnit(select, unit.value, unit.label));
+            appendInventoryUnitButton(unitMenu, unit.value, unit.label);
+            appendInventoryUnitButton(dispensingUnitMenu, unit.value, unit.label, true);
+            if (inventoryUnitTarget) {
+                inventoryUnitTarget.value = unit.value;
+                inventoryUnitTarget.dispatchEvent(new Event('change', {bubbles: true}));
+            }
+            syncUnitDisplay();
+            syncDispensingUnitDisplay();
+            inventoryUnitDialog.close();
+        } catch (error) {
+            inventoryUnitError.textContent = error instanceof TypeError ? 'Could not connect to the server. Please try again.' : error.message;
+            inventoryUnitError.hidden = false;
+            inventoryUnitName.setAttribute('aria-invalid', 'true');
+            inventoryUnitName.focus();
+        } finally {
+            savingInventoryUnit = false;
+            inventoryUnitSave.textContent = 'Save';
+            inventoryUnitDialog.querySelectorAll('button').forEach(button => { button.disabled = false; });
+        }
+    });
+    const inventoryMedicineTypeDialog = document.getElementById('inventoryMedicineTypeDialog');
+    const inventoryMedicineTypeForm = document.getElementById('inventoryMedicineTypeForm');
+    const inventoryMedicineTypeName = document.getElementById('inventoryMedicineTypeName');
+    const inventoryMedicineTypeError = document.getElementById('inventoryMedicineTypeError');
+    const inventoryMedicineTypeSave = document.getElementById('inventoryMedicineTypeSave');
+    let savingInventoryMedicineType = false;
+
+    document.getElementById('inventoryAddMedicineTypeBtn')?.addEventListener('click', function() {
+        inventoryMedicineTypeName.value = medicineTypeSearch.value.trim();
+        inventoryMedicineTypeName.removeAttribute('aria-invalid');
+        inventoryMedicineTypeError.hidden = true;
+        setMedicineTypeOpenState(false);
+        inventoryMedicineTypeDialog.showModal();
+        inventoryMedicineTypeName.focus();
+    });
+    inventoryMedicineTypeDialog?.querySelectorAll('[data-close-medicine-type-dialog]').forEach(button => {
+        button.addEventListener('click', () => { if (!savingInventoryMedicineType) inventoryMedicineTypeDialog.close(); });
+    });
+    inventoryMedicineTypeDialog?.addEventListener('cancel', event => { if (savingInventoryMedicineType) event.preventDefault(); });
+    inventoryMedicineTypeDialog?.addEventListener('close', () => medicineTypeDisplay?.focus({preventScroll: true}));
+    inventoryMedicineTypeForm?.addEventListener('submit', async function(event) {
+        event.preventDefault();
+        event.stopPropagation();
+        if (savingInventoryMedicineType) return;
+        savingInventoryMedicineType = true;
+        inventoryMedicineTypeError.hidden = true;
+        inventoryMedicineTypeSave.textContent = 'Saving...';
+        inventoryMedicineTypeDialog.querySelectorAll('button').forEach(button => { button.disabled = true; });
+        try {
+            const response = await fetch(inventoryMedicineTypeForm.action, {
+                method: 'POST', credentials: 'same-origin',
+                headers: {'Accept': 'application/json', 'Content-Type': 'application/json',
+                    'X-CSRF-TOKEN': inventoryMedicineTypeForm.elements._token.value},
+                body: JSON.stringify({name: inventoryMedicineTypeName.value.trim()}),
+            });
+            const result = await response.json().catch(() => null);
+            if (!response.ok) {
+                throw new Error(result?.errors?.name?.[0] ||
+                    (response.status === 419 ? 'Your session expired. Refresh the page before saving.' :
+                    response.status === 403 ? 'You do not have permission to add medicine types.' :
+                    'Could not save the medicine type. Please try again.'));
+            }
+            const type = result?.medicine_type;
+            if (!type?.value || !type.label) throw new Error('Could not confirm the saved medicine type. Refresh the page to check the list.');
+            const value = String(type.value);
+            let option = Array.from(medicineSelect.options).find(option => option.value === value ||
+                (option.value !== '__custom__' && option.text.trim().toLowerCase() === type.label.trim().toLowerCase()));
+            const oldValue = option?.value;
+            if (!option) {
+                option = new Option(type.label, value);
+                medicineSelect.appendChild(option);
+            } else {
+                option.value = value;
+                option.text = type.label;
+            }
+            let button = medicineTypeOptions.find(button => button.dataset.medicineTypeValue === value ||
+                (oldValue && button.dataset.medicineTypeValue === oldValue));
+            if (!button) {
+                button = document.createElement('button');
+                button.type = 'button';
+                button.className = 'inventory-medicine-type-option';
+                medicineTypeMenu.querySelector('.inventory-medicine-type-options').appendChild(button);
+            }
+            button.dataset.medicineTypeValue = value;
+            button.dataset.medicineTypeName = type.label.toLowerCase();
+            button.textContent = type.label;
+            medicineTypeOptions = Array.from(document.querySelectorAll('.inventory-medicine-type-option'));
+            medicineSelect.value = value;
+            medicineSelect.dispatchEvent(new Event('change', {bubbles: true}));
+            syncMedicineTypeDisplay();
+            inventoryMedicineTypeDialog.close();
+        } catch (error) {
+            inventoryMedicineTypeError.textContent = error instanceof TypeError ? 'Could not connect to the server. Please try again.' : error.message;
+            inventoryMedicineTypeError.hidden = false;
+            inventoryMedicineTypeName.setAttribute('aria-invalid', 'true');
+            inventoryMedicineTypeName.focus();
+        } finally {
+            savingInventoryMedicineType = false;
+            inventoryMedicineTypeSave.textContent = 'Save';
+            inventoryMedicineTypeDialog.querySelectorAll('button').forEach(button => { button.disabled = false; });
+        }
+    });
     const restockQuantityInput = document.getElementById('restockQuantity');
     const restockCurrentStockDisplay = document.getElementById('restockCurrentStock');
     const restockPreviewLine = document.getElementById('restockPreviewLine');
@@ -8832,6 +9122,9 @@
 
     function toggleMedicineFields() {
         const category = categorySelect.value;
+        document.querySelectorAll('#itemModal [data-inventory-category-icon] svg').forEach(function(icon) {
+            icon.toggleAttribute('hidden', icon.dataset.inventoryIconCategory !== (category === 'Medicine' ? 'Medicine' : 'other'));
+        });
         const supportsExpiry = category === 'Medicine' || category === 'Supplies';
         document.getElementById('supplyUsageField').style.display = category === 'Supplies' ? 'block' : 'none';
         if (category !== 'Supplies') setSupplyUsageOpenState(false);
@@ -8933,11 +9226,15 @@
         }
         document.getElementById('iMinimumStock').value = String(Math.round(Number(item.minimum_stock ?? 10)));
         updateAvailablePreview();
+        appendInventoryUnit(unitSelect, item.unit, item.unit);
+        appendInventoryUnitButton(unitMenu, item.unit, item.unit);
         document.getElementById('iUnit').value = item.unit || 'pcs';
         document.getElementById('iConsultationIssuable').value = item.consultation_issuable === false ? '0' : '1';
         syncSupplyUsageDisplay();
         syncUnitDisplay();
         if (dispensingUnitInput) {
+            appendInventoryUnit(dispensingUnitInput, item.dispensing_unit, item.dispensing_unit);
+            appendInventoryUnitButton(dispensingUnitMenu, item.dispensing_unit, item.dispensing_unit, true);
             dispensingUnitInput.value = item.dispensing_unit || '';
             syncDispensingUnitDisplay();
         }
@@ -9848,14 +10145,14 @@
             setMedicineTypeOpenState(shouldOpen);
         });
 
-        medicineTypeOptions.forEach(function(option) {
-            option.addEventListener('click', function(event) {
-                event.preventDefault();
-                medicineSelect.value = option.dataset.medicineTypeValue || '';
-                medicineSelect.dispatchEvent(new Event('change', { bubbles: true }));
-                syncMedicineTypeDisplay();
-                setMedicineTypeOpenState(false);
-            });
+        medicineTypeMenu.addEventListener('click', function(event) {
+            const option = event.target.closest('.inventory-medicine-type-option');
+            if (!option) return;
+            event.preventDefault();
+            medicineSelect.value = option.dataset.medicineTypeValue || '';
+            medicineSelect.dispatchEvent(new Event('change', { bubbles: true }));
+            syncMedicineTypeDisplay();
+            setMedicineTypeOpenState(false);
         });
 
         medicineSelect.addEventListener('change', syncMedicineTypeDisplay);
@@ -9927,14 +10224,14 @@
             setUnitOpenState(shouldOpen);
         });
 
-        unitOptions.forEach(function(option) {
-            option.addEventListener('click', function(event) {
-                event.preventDefault();
-                unitSelect.value = option.dataset.unitValue || '';
-                unitSelect.dispatchEvent(new Event('change', { bubbles: true }));
-                syncUnitDisplay();
-                setUnitOpenState(false);
-            });
+        unitMenu.addEventListener('click', function(event) {
+            const option = event.target.closest('.inventory-unit-option');
+            if (!option) return;
+            event.preventDefault();
+            unitSelect.value = option.dataset.unitValue || '';
+            unitSelect.dispatchEvent(new Event('change', { bubbles: true }));
+            syncUnitDisplay();
+            setUnitOpenState(false);
         });
 
         unitSelect.addEventListener('change', function() {
@@ -9999,15 +10296,15 @@
             setDispensingUnitOpenState(shouldOpen);
         });
 
-        dispensingUnitOptions.forEach(function(option) {
-            option.addEventListener('click', function(event) {
-                event.preventDefault();
-                dispensingUnitSelect.value = option.dataset.dispensingUnitValue || '';
-                dispensingUnitSelect.dispatchEvent(new Event('change', { bubbles: true }));
-                syncDispensingUnitDisplay();
-                syncMinStockUnitLabel();
-                setDispensingUnitOpenState(false);
-            });
+        dispensingUnitMenu.addEventListener('click', function(event) {
+            const option = event.target.closest('.inventory-dispensing-unit-option');
+            if (!option) return;
+            event.preventDefault();
+            dispensingUnitSelect.value = option.dataset.dispensingUnitValue || '';
+            dispensingUnitSelect.dispatchEvent(new Event('change', { bubbles: true }));
+            syncDispensingUnitDisplay();
+            syncMinStockUnitLabel();
+            setDispensingUnitOpenState(false);
         });
 
         dispensingUnitSelect.addEventListener('change', function() {
@@ -10492,6 +10789,7 @@
     document.addEventListener('submit', function(event) {
         const form = event.target;
         if (!(form instanceof HTMLFormElement) || form.method.toUpperCase() !== 'POST') return;
+        if (['inventoryUnitForm', 'inventoryMedicineTypeForm'].includes(form.id)) return;
 
         const submitter = event.submitter || null;
         if (confirmedInventoryForm === form && confirmedInventorySubmitter === submitter) {

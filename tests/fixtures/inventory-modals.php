@@ -13,7 +13,7 @@ Illuminate\Support\Facades\URL::forceRootUrl('http://localhost');
 session()->regenerateToken();
 $source = file_get_contents(resource_path('views/admin/inventory.blade.php'));
 $start = strpos($source, '<div id="inventoryImportModal"');
-$end = strpos($source, '<div id="restockModal"', $start);
+$end = strpos($source, '<div id="viewItemModal"', $start);
 $fragment = substr($source, $start, $end - $start);
 $buttonStart = strpos($source, '<button type="button" class="inventory-modern-card inventory-action-card is-clickable" data-inventory-action="open-import-manager">');
 $fragment = substr($source, $buttonStart, strpos($source, '</button>', $buttonStart) - $buttonStart + strlen('</button>'))."\n@include('admin.partials.inventory-import-manager')\n@include('admin.partials.inventory-import-drafts')\n".$fragment;
@@ -28,6 +28,8 @@ for ($i = 0; $i < 31; $i++) {
         'matched_item_id' => $i === 2 ? 22 : null, 'match_status' => $i === 2 ? 'Existing item' : 'New item'];
 }
 $data = [
+    'inventoryUnitGroups' => (new App\Services\InventoryUnitCatalog())->defaults(),
+    'canAddInventoryUnit' => true,
     'inventoryImportPreview' => ['draft_id' => (string) Illuminate\Support\Str::uuid(), 'draft_version' => 1,
         'source_name' => 'Synthetic-inventory.csv', 'source_type' => 'csv', 'quality' => ['confidence' => 100], 'rows' => $rows],
     'medicineTypes' => collect(),

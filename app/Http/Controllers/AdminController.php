@@ -714,7 +714,32 @@ class AdminController extends Controller
             ?? ($isStudentAssistant ? 'student_assistant' : User::normalizeRole($user->user_role));
 
         $resolvedStatus = $linkedAdmin?->status ?? ($isStudentAssistant ? null : 'active');
-        $resolvedAddress = $employeeHealthProfile?->home_address ?: $linkedAdmin?->address;
+        $addressProfile = $isSuperadmin && $linkedAdmin && (filled($linkedAdmin->address) || collect(['street', 'barangay', 'municipality', 'province'])
+            ->contains(fn ($field) => filled($linkedAdmin->{$field})))
+            ? $linkedAdmin
+            : ($employeeHealthProfile ?: $linkedAdmin);
+        $resolvedAddress = $addressProfile === $linkedAdmin
+            ? ($linkedAdmin?->address ?: $employeeHealthProfile?->home_address)
+            : ($employeeHealthProfile?->home_address ?: $linkedAdmin?->address);
+        $addressParts = [
+            'street' => trim((string) ($addressProfile?->street ?? '')),
+            'barangay' => trim((string) ($addressProfile?->barangay ?? '')),
+            'municipality' => trim((string) ($addressProfile?->municipality ?? '')),
+            'province' => trim((string) ($addressProfile?->province ?? '')),
+        ];
+        if (!array_filter($addressParts) && filled($resolvedAddress)) {
+            $legacyParts = array_values(array_filter(array_map('trim', explode(',', (string) $resolvedAddress))));
+            if (count($legacyParts) >= 4) {
+                $addressParts = [
+                    'street' => $legacyParts[0],
+                    'barangay' => $legacyParts[1],
+                    'municipality' => $legacyParts[2],
+                    'province' => implode(', ', array_slice($legacyParts, 3)),
+                ];
+            } else {
+                $addressParts['street'] = (string) $resolvedAddress;
+            }
+        }
         $resolvedContactNumber = $employeeHealthProfile?->contact_no
             ?: ($linkedAdmin?->contact_no ?? $linkedAdmin?->emergency_contact_no ?? $user->contact_no);
         $resolvedFirstName = $employeeHealthProfile?->first_name
@@ -748,6 +773,10 @@ class AdminController extends Controller
             'birthday' => $birthday,
             'age' => $age,
             'address' => $resolvedAddress,
+            'address_street' => $addressParts['street'],
+            'address_barangay' => $addressParts['barangay'],
+            'address_municipality' => $addressParts['municipality'],
+            'address_province' => $addressParts['province'],
             'contact_number' => $resolvedContactNumber,
             'emergency_contact_person' => $resolvedEmergencyContactPerson,
             'emergency_contact_no' => $resolvedEmergencyContactNo,
@@ -8535,7 +8564,12 @@ public function updateClearance(Request $request, $id)
         $draft = $ownedDrafts->firstWhere('id', $openedDraftId);
         $inventoryImportPreview = $draft?->preview();
 
-        return view('admin.inventory', compact('items', 'medicineTypes', 'inventoryImportMedicineTypes', 'reportMonth', 'inventoryImportPreview', 'inventoryImportDrafts'));
+        $existingUnits = $items->pluck('unit')->merge($items->pluck('dispensing_unit'))
+            ->merge(collect($inventoryImportPreview['rows'] ?? [])->pluck('unit'))->all();
+        $inventoryUnitGroups = app(\App\Services\InventoryUnitCatalog::class)->groups($existingUnits);
+        $canAddInventoryUnit = app(\App\Services\ModulePermissionService::class)->can(auth()->user(), 'inventory.manage');
+
+        return view('admin.inventory', compact('items', 'medicineTypes', 'inventoryImportMedicineTypes', 'reportMonth', 'inventoryImportPreview', 'inventoryImportDrafts', 'inventoryUnitGroups', 'canAddInventoryUnit'));
     }
 
     public function inventoryItemMovements(Item $item)
@@ -10611,6 +10645,14 @@ public function deleteItem($id)
 
     public function updateProfile(Request $request)
 {
+    $hasSplitAddress = $request->hasAny(['address_street', 'address_barangay', 'address_municipality', 'address_province']);
+    if ($hasSplitAddress) {
+        $address = collect(['address_street', 'address_barangay', 'address_municipality', 'address_province'])
+            ->map(fn ($field) => trim((string) $request->input($field, '')))
+            ->filter(fn ($part) => $part !== '')
+            ->implode(', ');
+        $request->merge(['address' => $address]);
+    }
     $request->validate([
         'first_name' => 'required|string|max:255',
         'last_name' => 'required|string|max:255',
@@ -10619,6 +10661,10 @@ public function deleteItem($id)
         'suffix_name' => 'nullable|string|max:50',
         'birthday' => 'nullable|date',
         'address' => 'nullable|string|max:255',
+        'address_street' => 'nullable|string|max:255',
+        'address_barangay' => 'nullable|string|max:255',
+        'address_municipality' => 'nullable|string|max:255',
+        'address_province' => 'nullable|string|max:255',
         'contact_number' => 'nullable|string|max:30',
         'gender' => 'nullable|string|max:255',
         'civil_status' => 'nullable|string|max:255',
@@ -10719,6 +10765,13 @@ public function deleteItem($id)
 
         if (Admin::hasColumn('address')) {
             $linkedAdminProfile->address = $request->address;
+        }
+        if ($hasSplitAddress || $request->exists('address')) {
+            foreach (['street', 'barangay', 'municipality', 'province'] as $field) {
+                if (Admin::hasColumn($field)) {
+                    $linkedAdminProfile->{$field} = $hasSplitAddress ? $request->input('address_'.$field) : null;
+                }
+            }
         }
 
         if (Admin::hasColumn('gender')) {

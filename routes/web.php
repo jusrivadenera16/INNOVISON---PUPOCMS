@@ -625,6 +625,12 @@ Route::middleware(['admin.guard', 'account.active', 'idp.session', 'audit'])->gr
         Route::post('/admin/inventory/import/pending', [AdminController::class, 'savePendingInventoryImport'])->name('admin.inventory.import.pending');
         Route::post('/admin/inventory/import/clear', [AdminController::class, 'clearInventoryImportPreview'])->name('admin.inventory.import.clear');
     });
+    Route::post('/admin/inventory/units', [\App\Http\Controllers\InventoryUnitController::class, 'store'])
+        ->middleware('module.permission:inventory.manage')
+        ->name('admin.inventory.units.store');
+    Route::post('/admin/inventory/medicine-types', [MedicineTypeController::class, 'storeForInventory'])
+        ->middleware('module.permission:inventory.manage')
+        ->name('admin.inventory.medicine-types.store');
     Route::middleware('module.permission:inventory.manage')->group(function () {
         Route::post('/admin/inventory/store', [AdminController::class, 'storeItem'])->name('admin.inventory.store');
         Route::put('/admin/inventory/{id}', [AdminController::class, 'updateItem'])->name('admin.inventory.update');
