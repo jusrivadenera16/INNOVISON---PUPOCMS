@@ -4888,6 +4888,100 @@
         background: rgba(250, 204, 21, .12);
         color: #facc15;
     }
+    #consultationMarSubcategoryModal {
+        --mar-select-surface: #ffffff;
+        --mar-select-text: #70131b;
+        --mar-select-border: #e4cdd1;
+        --mar-select-choice: #fffafb;
+    }
+    html[data-theme="dark"] #consultationMarSubcategoryModal {
+        --mar-select-surface: #172234;
+        --mar-select-text: #f8fafc;
+        --mar-select-border: #475569;
+        --mar-select-choice: #202d42;
+    }
+    #consultationMarSubcategoryModal .clinic-select-display {
+        min-height: 46px;
+        padding: 11px 44px 11px 14px;
+        border: 1px solid var(--mar-select-border) !important;
+        border-radius: 8px;
+        background: var(--mar-select-surface) !important;
+        color: var(--mar-select-text) !important;
+        font-size: 13px;
+        line-height: 1.4;
+        box-shadow: none;
+        transform: none;
+    }
+    #consultationMarSubcategoryModal .clinic-select-display::before { display: none; }
+    #consultationMarSubcategoryModal .clinic-select-display::after { right: 17px; border-color: currentColor; }
+    #consultationMarSubcategoryModal .clinic-select-menu {
+        z-index: 110;
+        top: calc(100% + 6px);
+        gap: 5px;
+        max-height: min(230px, 30vh);
+        padding: 7px;
+        border: 1px solid var(--mar-select-border) !important;
+        border-radius: 10px;
+        background: var(--mar-select-surface) !important;
+        box-shadow: 0 12px 28px rgba(0, 0, 0, .22);
+        backdrop-filter: none;
+        scrollbar-width: thin;
+    }
+    #consultationMarSubcategoryModal .clinic-select-option {
+        position: relative;
+        overflow: hidden;
+        min-height: 36px;
+        padding: 8px 11px;
+        border: 1px solid var(--mar-select-border) !important;
+        border-radius: 7px;
+        background: var(--mar-select-choice) !important;
+        color: var(--mar-select-text) !important;
+        font-size: 12px;
+        line-height: 1.45;
+        white-space: normal;
+        transform: none;
+    }
+    #consultationMarSubcategoryModal .clinic-select-option.is-selected {
+        border-color: #9f3343 !important;
+        background: #7f1d2d !important;
+        color: #ffffff !important;
+    }
+    #consultationMarSubcategoryModal .clinic-select-option::after {
+        content: "";
+        position: absolute;
+        inset: -40% auto -40% -55%;
+        width: 35%;
+        opacity: 0;
+        background: linear-gradient(105deg, transparent, rgba(255, 255, 255, .75), transparent);
+        pointer-events: none;
+    }
+    #consultationMarSubcategoryModal .clinic-select-display:hover,
+    #consultationMarSubcategoryModal .clinic-select-display:focus-visible,
+    #consultationMarSubcategoryModal .clinic-select-option:hover,
+    #consultationMarSubcategoryModal .clinic-select-option:focus-visible {
+        border-color: #e5bb28 !important;
+        background: #fff3b0 !important;
+        color: #70131b !important;
+        box-shadow: 0 0 0 2px rgba(250, 204, 21, .14);
+        outline: none;
+        transform: none;
+    }
+    #consultationMarSubcategoryModal .clinic-select-option:hover::after,
+    #consultationMarSubcategoryModal .clinic-select-option:focus-visible::after {
+        animation: consultationMarSelectSweep .7s ease both;
+    }
+    @keyframes consultationMarSelectSweep {
+        from { opacity: 0; transform: translateX(0) skewX(-18deg); }
+        20% { opacity: .8; }
+        80% { opacity: .8; }
+        to { opacity: 0; transform: translateX(480%) skewX(-18deg); }
+    }
+    @media (prefers-reduced-motion: reduce) {
+        #consultationMarSubcategoryModal .clinic-select-option::after { animation: none !important; }
+    }
+    /* Readable native fallback before enhancement or when JavaScript is unavailable. */
+    #consultationMarSubcategoryModal select option { background: var(--mar-select-surface); color: var(--mar-select-text); }
+    html[data-theme="dark"] #consultationMarSubcategoryModal select { color-scheme: dark; }
     @media (max-width: 600px) {
         .consult-certificate-label-row {
             align-items: flex-start;
@@ -5801,8 +5895,8 @@
             </div>
             <form id="consultationMarSubcategoryForm" class="consultation-mar-dialog-body">
                 <div class="consultation-mar-field">
-                    <label for="consultationMarParentSelect">Clearance Type</label>
-                    <select id="consultationMarParentSelect" class="form-control" required>
+                    <label for="consultationMarParentSelect" id="consultationMarParentLabel">Clearance Type</label>
+                    <select id="consultationMarParentSelect" class="form-control" data-clinic-select required>
                         <option value="">Select clearance type</option>
                         @foreach($clearanceParentTypes as $clearanceType)
                             <option value="{{ $clearanceType->id }}" data-clearance-type-name="{{ $clearanceType->name }}">{{ $clearanceType->name }}</option>
@@ -6479,11 +6573,13 @@
         function closeConsultationMarModal() {
             if (!marSubcategoryModal) return;
 
+            closeClinicSelects();
             marSubcategoryModal.classList.remove('is-open');
             marSubcategoryModal.setAttribute('aria-hidden', 'true');
             marSubcategoryModal.hidden = true;
             setConsultationMarError('');
             if (marSubcategoryForm) marSubcategoryForm.reset();
+            marSubcategoryParentSelect?.dispatchEvent(new Event('change', { bubbles: true }));
             lastMarSubcategoryTrigger?.focus();
         }
 
@@ -6494,6 +6590,7 @@
             lastMarSubcategoryTrigger = addSubcategoryButton;
             if (marSubcategoryParentSelect) {
                 marSubcategoryParentSelect.value = selected?.dataset.clearanceTypeId || '';
+                marSubcategoryParentSelect.dispatchEvent(new Event('change', { bubbles: true }));
             }
             marSubcategoryParentName.textContent = selected?.dataset.clearanceTypeName || 'Select a clearance';
             setConsultationMarError('');
@@ -7072,6 +7169,19 @@
             const menu = document.createElement('div');
             menu.className = 'clinic-select-menu';
             menu.setAttribute('role', 'listbox');
+            const isMarParentSelect = select.id === 'consultationMarParentSelect';
+            if (isMarParentSelect) {
+                select.tabIndex = -1;
+                display.id = 'consultationMarParentTrigger';
+                display.setAttribute('aria-labelledby', 'consultationMarParentLabel consultationMarParentTrigger');
+                menu.id = 'consultationMarParentMenu';
+                display.setAttribute('aria-controls', menu.id);
+                menu.setAttribute('aria-labelledby', 'consultationMarParentLabel');
+                document.getElementById('consultationMarParentLabel')?.setAttribute('for', display.id);
+                select.addEventListener('invalid', function (event) {
+                    event.preventDefault(); display.setAttribute('aria-invalid', 'true'); display.focus();
+                });
+            }
 
             // Add search input for searchable dropdowns
             let searchInput = null;
@@ -7096,8 +7206,10 @@
             const syncDisplay = function () {
                 const selected = select.options[select.selectedIndex];
                 display.textContent = selected ? selected.textContent.trim() : 'Select an option';
+                if (isMarParentSelect && select.value) display.removeAttribute('aria-invalid');
                 menu.querySelectorAll('.clinic-select-option').forEach(function (optionButton) {
                     optionButton.classList.toggle('is-selected', optionButton.dataset.value === select.value);
+                    if (isMarParentSelect) optionButton.setAttribute('aria-selected', String(optionButton.dataset.value === select.value));
                 });
                 syncPopulatedFieldState(select);
             };
@@ -7109,6 +7221,7 @@
                 optionButton.dataset.value = option.value;
                 optionButton.textContent = option.textContent.trim();
                 optionButton.disabled = option.disabled;
+                if (isMarParentSelect) { optionButton.setAttribute('role', 'option'); optionButton.tabIndex = -1; }
                 optionButton.addEventListener('click', function () {
                     select.value = option.value;
                     select.dispatchEvent(new Event('change', { bubbles: true }));
@@ -7128,6 +7241,25 @@
             });
 
             select.addEventListener('change', syncDisplay);
+            if (isMarParentSelect) {
+                shell.addEventListener('keydown', function (event) {
+                    const choices = Array.from(menu.querySelectorAll('.clinic-select-option:not(:disabled)'));
+                    if (['ArrowDown', 'ArrowUp', 'Home', 'End'].includes(event.key) && choices.length) {
+                        event.preventDefault();
+                        closeClinicSelects(shell);
+                        shell.classList.add('is-open');
+                        display.classList.add('is-open');
+                        display.setAttribute('aria-expanded', 'true');
+                        const index = choices.indexOf(document.activeElement);
+                        const next = event.key === 'Home' ? 0 : event.key === 'End' ? choices.length - 1
+                            : (index + (event.key === 'ArrowUp' ? -1 : 1) + choices.length) % choices.length;
+                        choices[next].focus();
+                    } else if (event.key === 'Escape' && shell.classList.contains('is-open')) {
+                        event.preventDefault(); event.stopPropagation();
+                        closeClinicSelects(); display.focus();
+                    } else if (event.key === 'Tab') closeClinicSelects();
+                });
+            }
 
             // Add search input to menu for condition select
             if (searchInput) {
