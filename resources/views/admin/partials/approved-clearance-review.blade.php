@@ -1,5 +1,9 @@
-@if(optional(auth()->user())->canAccessPermission('health_records.update_assessment'))
-<section class="approved-clearance-review" data-approved-clearance data-base="{{ url('/admin/medical-clearances') }}" data-type-store="{{ route('mar-clearance-types.store') }}" data-category-store="{{ route('health-form-categories.store') }}" hidden>
+@php
+    $certificatePreparationOnly = optional(auth()->user())->canAccessPermission('walkin.prepare_medical_certificate')
+        && !optional(auth()->user())->canAccessPermission('walkin.final_review');
+@endphp
+@if($certificatePreparationOnly || optional(auth()->user())->canAccessPermission('health_records.update_assessment'))
+<section class="approved-clearance-review" data-approved-clearance data-base="{{ url($certificatePreparationOnly ? '/admin/walkin/medical-certificate-preparations' : '/admin/medical-clearances') }}" data-type-store="{{ route('mar-clearance-types.store') }}" data-category-store="{{ route('health-form-categories.store') }}" hidden>
     <p data-approved-clearance-prompt>Issue another Medical Certificate? <button type="button" class="approved-clearance-link" data-approved-clearance-open aria-expanded="false" aria-controls="approvedClearanceCategoryBubble">Click here</button></p>
     <div id="approvedClearanceCategoryBubble" class="temp-category-bubble" popover="manual" role="dialog" aria-label="Select Clearance Type" data-approved-clearance-bubble hidden>
         <header><button type="button" data-approved-clearance-close aria-label="Close">&times;</button></header>

@@ -26,6 +26,7 @@ class ModulePermissionService
         'walkin.reference_lookup',
         'walkin.employee_view',
         'walkin.employee_lookup',
+        'walkin.prepare_medical_certificate',
         'walkin.edit_information',
         'walkin.final_review',
         'health_records.view',
@@ -69,6 +70,7 @@ class ModulePermissionService
         'walkin.reference_lookup' => 'walkin.view',
         'walkin.employee_view' => 'walkin.view',
         'walkin.employee_lookup' => 'walkin.employee_view',
+        'walkin.prepare_medical_certificate' => 'walkin.employee_lookup',
         'walkin.edit_information' => 'walkin.reference_lookup',
         'walkin.final_review' => 'walkin.view',
         'health_records.review_documents' => 'health_records.view',
@@ -127,6 +129,9 @@ class ModulePermissionService
             ->all();
 
         return array_values(array_filter($normalized, function (string $permission) use ($normalized) {
+            if ($permission === 'walkin.prepare_medical_certificate') {
+                return !array_diff(['walkin.view', 'walkin.employee_view', 'walkin.employee_lookup'], $normalized);
+            }
             $parent = self::PARENT_PERMISSIONS[$permission] ?? null;
 
             return $parent === null || in_array($parent, $normalized, true);

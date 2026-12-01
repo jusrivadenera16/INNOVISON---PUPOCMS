@@ -44,6 +44,7 @@ function harness(response, functionSource = lookupSource) {
         referenceLookupRequestId: 0,
         isClinicLookupMode: () => false,
         isFinalReviewWorkflow: () => false,
+        isCertificatePreparationMode: () => false,
         formatApplicantReferenceInput: value => value,
         setStatus() {},
         setReferenceLookupMessage: (type, message) => calls.errors.push({ type, message }),
@@ -263,6 +264,22 @@ test('a genuinely new submitted form can still be reviewed after a previous appr
     assert.equal(context.isApprovalMode, true);
     assert.equal(findBtn.disabled, false);
     assert.equal(calls.errors.length, 0);
+});
+
+test('a certificate preparer cannot approve a pending student form through the lookup action', async () => {
+    const response = {status: 'preview', record_type: 'student', has_completed_health_form: true, has_reviewable_health_form: true};
+    const h = harness(response); h.findBtn.style = {};
+    Object.assign(h.context, {
+        isClinicLookupMode: () => true, isCertificatePreparationMode: () => true,
+        currentApplicantWorkflow: 'review', foundName: {textContent: ''}, getApplicantInitials: () => 'SP',
+        isEncodeWorkflow: () => false, canApproveFinalReview: false, currentRecordType: 'student', canLookupEmployeeRecords: true,
+        defaultPane: null, syncFindingsReviewFields() {}, saveStudentAssessment() {}, doApprove() {},
+        saveApplicantEncoding() {}, enterSavedReviewEditMode() {},
+    });
+    h.context.doLookup(response); await settle();
+    assert.equal(h.context.isApprovalMode, false);
+    assert.equal(h.findBtn.disabled, true);
+    assert.equal(h.calls.errors.length, 0);
 });
 
 test('the shared applicant verification card disables Continue and shows Not Yet Submitted for clinic users too', () => {

@@ -5804,7 +5804,7 @@
                     <label for="consultationMarParentSelect">Clearance Type</label>
                     <select id="consultationMarParentSelect" class="form-control" required>
                         <option value="">Select clearance type</option>
-                        @foreach($clearanceTypes as $clearanceType)
+                        @foreach($clearanceParentTypes as $clearanceType)
                             <option value="{{ $clearanceType->id }}" data-clearance-type-name="{{ $clearanceType->name }}">{{ $clearanceType->name }}</option>
                         @endforeach
                     </select>

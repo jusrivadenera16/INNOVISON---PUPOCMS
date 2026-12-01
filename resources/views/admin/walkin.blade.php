@@ -12166,6 +12166,7 @@
     $canViewEmployeeRecords = optional(auth()->user())->canAccessPermission('walkin.employee_view') ?? false;
     $canLookupEmployeeRecords = optional(auth()->user())->canAccessPermission('walkin.employee_lookup') ?? false;
     $canApproveFinalReview = optional(auth()->user())->canAccessPermission('walkin.final_review') ?? false;
+    $canPrepareMedicalCertificate = optional(auth()->user())->canAccessPermission('walkin.prepare_medical_certificate') ?? false;
     $currentMode = in_array($mode ?? '', ['scan', 'assisted', 'registration', 'applicant'], true) ? $mode : '';
     $idpBaseUrl = rtrim((string) config('services.idp.base_url', ''), '/');
     $idpClientId = trim((string) config('services.idp.client_id', ''));
@@ -15417,6 +15418,18 @@
         const canEncodeApplicantAssessment = @json($canEncodeAssessment);
         const canLookupEmployeeRecords = @json($canLookupEmployeeRecords);
         const canApproveFinalReview = @json($canApproveFinalReview);
+        const canPrepareMedicalCertificate = @json($canPrepareMedicalCertificate);
+        const certificatePreparationOnly = canPrepareMedicalCertificate && !canApproveFinalReview;
+        function isCertificatePreparationMode() {
+            return certificatePreparationOnly && isClinicLookupMode()
+                && Boolean(currentClinicLookupData?.health_form_preview?.certificate_preparation_available || window.ReviewMedicalClearance?.preparationContext());
+        }
+        window.onMedicalCertificatePreparationReady = function () {
+            if (!isCertificatePreparationMode()) return;
+            const context = window.ReviewMedicalClearance?.preparationContext();
+            setReviewDraftButtonVisible(Boolean(context));
+            if (context && findBtn) findBtn.style.display = 'none';
+        };
         const initialWalkinReviewReference = @json($reviewReference ?? '');
         const initialWalkinReviewType = @json($reviewType ?? 'applicant');
         const initialWalkinReviewWorkflow = @json($reviewWorkflow ?? 'final_review');
@@ -15829,6 +15842,7 @@
             hideAlreadyApprovedResult();
 
             findBtn.textContent = 'Find';
+            findBtn.style.display = '';
             findBtn.disabled = false;
             findBtn.style.opacity = '';
             findBtn.style.cursor = 'pointer';
@@ -18111,7 +18125,7 @@
         function showLookupDetails(data, fallbackRef) {
             currentClinicLookupData = isClinicLookupMode() ? data : null;
             const reviewTitle = document.querySelector('[data-final-review-title]');
-            if (reviewTitle) reviewTitle.textContent = isClinicLookupMode() ? 'Final Review' : 'Applicants Final Review';
+            if (reviewTitle) reviewTitle.textContent = isCertificatePreparationMode() ? 'Medical Certificate Preparation' : (isClinicLookupMode() ? 'Final Review' : 'Applicants Final Review');
             console.log('showLookupDetails called with data:', data);
 
             if (!lookupDetails) {
@@ -18130,7 +18144,8 @@
             window.ReviewMedicalClearance?.configure(isClinicLookupMode() ? clearanceRecord.type : null,
                 clearanceRecord.id,
                 data.has_reviewable_health_form === true || data.has_reviewable_health_form === 1 || data.has_reviewable_health_form === '1',
-                (currentRecordType === 'student' ? data.student_assessment_draft_data : data.employee_draft_data)?.medical_clearance);
+                (currentRecordType === 'student' ? data.student_assessment_draft_data : data.employee_draft_data)?.medical_clearance,
+                data.health_form_preview?.certificate_preparation_available === true);
             const isStudentRecord = isStudentLookupResult();
 
             console.log('Setting lookup values:', {
@@ -18268,7 +18283,7 @@
                     ? 'No encode remarks recorded.'
                     : 'Optional notes from the encoding station...';
             }
-            setFinalReviewPhysicalReadonly(isFinalReviewWorkflow());
+            setFinalReviewPhysicalReadonly(isFinalReviewWorkflow() && !isCertificatePreparationMode());
             document.querySelectorAll('#applicantRefModal .applicant-vitals-grid input').forEach(function (input) {
                 input.required = !isStudentRecord;
             });
@@ -18626,7 +18641,7 @@
                         if (lookupRow) lookupRow.style.display = 'none';
 
                         // Final approval is reserved for Super Admin, even when staff can review the record.
-                        const requiresFinalApproval = isFinalReviewWorkflow() || (isClinicLookupMode() && !isStudentRecord);
+                        const requiresFinalApproval = isCertificatePreparationMode() || isFinalReviewWorkflow() || (isClinicLookupMode() && !isStudentRecord);
                         const canSubmitDecision = !requiresFinalApproval || canApproveFinalReview;
                         isApprovalMode = !isEncodeWorkflow() && canSubmitDecision;
                         if (findBtn) {
@@ -18660,10 +18675,13 @@
                                 findBtn.addEventListener('click', doApprove);
                             }
                         }
-                        setReviewDraftButtonVisible(currentRecordType === 'student'
+                        setReviewDraftButtonVisible(isCertificatePreparationMode()
+                            ? Boolean(window.ReviewMedicalClearance?.preparationContext())
+                            : currentRecordType === 'student'
                             ? isClinicLookupMode() && canLookupEmployeeRecords
                             : !isStudentRecord && canApproveFinalReview && (isClinicLookupMode() || isFinalReviewWorkflow()));
                         if (!hasSavedReview) syncFindingsReviewFields();
+                        window.onMedicalCertificatePreparationReady?.();
                     }
                 } else {
                     setReferenceLookupMessage('error', data.message || (isClinicLookupMode()
@@ -19473,6 +19491,27 @@
         }
 
         reviewDraftBtn?.addEventListener('click', function () {
+            if (isCertificatePreparationMode()) {
+                const context = window.ReviewMedicalClearance?.preparationContext();
+                if (!context) { setStatus('error', 'Open a pending medical certificate request before saving a draft.'); return; }
+                reviewDraftBtn.disabled = true;
+                setStatus('info', 'Saving medical certificate assessment draft...');
+                const draft = collectReviewDraftData(currentRecordType === 'student' ? 'student_local' : 'employee_local');
+                draft.certificate_preparation_submission_id = context.submission_id;
+                fetch(context.draft_url, {
+                    method: 'POST', credentials: 'same-origin',
+                    headers: { 'Accept': 'application/json', 'Content-Type': 'application/json',
+                        'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').content },
+                    body: JSON.stringify(draft)
+                }).then(async response => {
+                    const result = await response.json();
+                    if (!response.ok || !result.success) throw new Error(result.message || 'Unable to save assessment draft.');
+                    closeApplicantsModal();
+                    setStatus('success', result.message);
+                }).catch(error => setStatus('error', error.message))
+                    .finally(() => { reviewDraftBtn.disabled = false; });
+                return;
+            }
             if (isClinicLookupMode() && currentRecordType === 'student') {
                 saveStudentAssessmentDraft();
                 return;
@@ -19685,7 +19724,7 @@
             const hasNormalResult = selectedFinding === 'No Findings / Normal';
             const hasReviewResult = hasFindings || hasNormalResult;
             const isFacultyRecord = isEmployeeAssessmentRecord();
-            if (hasReviewResult && !selectedDecision) {
+            if (hasReviewResult && !selectedDecision && !isCertificatePreparationMode()) {
                 const approveDecision = document.querySelector('input[name="applicant_clearance_decision"][value="approve"]');
                 if (approveDecision) {
                     approveDecision.checked = true;
@@ -19701,7 +19740,7 @@
             carryAssessmentRemarksForCurrentChoice();
 
             if (clearanceDecisionFields) {
-                clearanceDecisionFields.style.display = hasReviewResult ? 'block' : 'none';
+                clearanceDecisionFields.style.display = hasReviewResult && !isCertificatePreparationMode() ? 'block' : 'none';
             }
             if (medicalConditionFields) {
                 medicalConditionFields.style.display = hasFindings ? 'flex' : 'none';

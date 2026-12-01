@@ -305,6 +305,15 @@ Route::middleware(['admin.guard', 'account.active', 'idp.session', 'audit'])->gr
     Route::get('/health-records', [AdminController::class, 'viewHealth'])
         ->middleware(['role:superadmin,admin', 'module.permission:health_records.view'])
         ->name('admin.health_records');
+    Route::prefix('/admin/walkin/medical-certificate-preparations/{type}/{profile}')
+        ->where(['type' => 'student|employee', 'profile' => '[0-9]+'])
+        ->middleware(['role:superadmin,admin', 'module.permission:walkin.employee_lookup', 'module.permission:walkin.prepare_medical_certificate'])
+        ->controller(\App\Http\Controllers\MedicalCertificatePreparationController::class)->group(function () {
+            Route::get('/', 'index')->name('admin.medical_certificate_preparations.index');
+            Route::post('/start', 'start')->name('admin.medical_certificate_preparations.start');
+            Route::get('/review-options', 'reviewOptions')->name('admin.medical_certificate_preparations.review_options');
+            Route::post('/draft', 'saveDraft')->name('admin.medical_certificate_preparations.draft');
+        });
     Route::get('/admin/medical-clearances/{type}/{profile}', [\App\Http\Controllers\MedicalClearanceController::class, 'index'])
         ->whereIn('type', ['student', 'employee'])->whereNumber('profile')
         ->middleware(['role:superadmin,admin', 'module.permission:health_records.view'])

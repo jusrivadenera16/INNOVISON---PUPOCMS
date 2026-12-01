@@ -2696,7 +2696,18 @@
         });
 
         item.querySelectorAll('[data-module-action]').forEach((input) => {
-            input.addEventListener('change', updateModuleAccessSummary);
+            input.addEventListener('change', () => {
+                const preparation = item.querySelector('[value="walkin.prepare_medical_certificate"]');
+                if (input === preparation && input.checked) {
+                    ['walkin.employee_view', 'walkin.employee_lookup'].forEach(permission => {
+                        const parent = item.querySelector(`[value="${permission}"]`);
+                        if (parent && !parent.disabled) parent.checked = true;
+                    });
+                } else if (['walkin.employee_view', 'walkin.employee_lookup'].includes(input.value) && !input.checked && preparation) {
+                    preparation.checked = false;
+                }
+                updateModuleAccessSummary();
+            });
         });
 
         expandButton?.addEventListener('click', () => {

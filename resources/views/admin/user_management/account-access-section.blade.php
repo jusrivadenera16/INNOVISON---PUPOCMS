@@ -162,6 +162,11 @@
                             <span class="um-action-check" aria-hidden="true"><x-outline-icon name="check" /></span>
                             <span><strong>Input patient ID</strong><small>Look up an employee, student, or dependent clinic record</small></span>
                         </label>
+                        <label class="um-action-permission">
+                            <input type="checkbox" name="module_permissions[]" value="walkin.prepare_medical_certificate" data-module-action>
+                            <span class="um-action-check" aria-hidden="true"><x-outline-icon name="check" /></span>
+                            <span><strong>Prepare Medical Certificate</strong><small>Start a medical certificate request and save assessment details as a draft. Approval and issuance are not included. Requires Input patient ID.</small></span>
+                        </label>
                         <div class="um-action-permission is-locked">
                             <span class="um-action-lock" aria-hidden="true"><x-outline-icon name="shield-check" /></span>
                             <span><strong>Employee approval</strong><small>Restricted to Super Admin</small></span>

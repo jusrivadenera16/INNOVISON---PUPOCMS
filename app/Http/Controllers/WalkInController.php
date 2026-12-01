@@ -216,7 +216,9 @@ class WalkInController extends Controller
         }
         return ['category' => $submission->category ? app(\App\Services\HealthRecordCategoryFilter::class)->label($submission->category) : 'Not specified',
             'status' => strtolower((string) $submission->status), 'submitted' => (bool) $submission->submitted_at,
-            'approved_at' => $submission->approved_at?->format('M d, Y, g:i A'), 'certificate_request' => $certificateRequest];
+            'approved_at' => $submission->approved_at?->format('M d, Y, g:i A'), 'certificate_request' => $certificateRequest,
+            'certificate_preparation_available' => (bool) $certificateRequest
+                && (bool) data_get($submission->profile_snapshot, 'medical_certificate_request.purpose')];
     }
 
     private function requireReviewableClinicSubmission(HealthProfile|EmployeeHealthProfile $profile): HealthFormSubmission
@@ -2939,6 +2941,9 @@ class WalkInController extends Controller
             ->get();
 
         $conditions = \App\Models\MedicalConditions::with('category')->get();
+        // Creation needs every active parent, including those without a first consultation entry.
+        // Keep this separate from the consultation-only selectable certificate catalog below.
+        $clearanceParentTypes = $this->consultationClearanceParentTypes();
         $clearanceTypes = MarClearanceType::query()
             ->where('is_active', true)
             ->with([
@@ -3018,6 +3023,7 @@ class WalkInController extends Controller
             'supplyItems',
             'conditions',
             'clearanceTypes',
+            'clearanceParentTypes',
             'referralOptions',
             'otherServiceOptions',
             'latestAppointment',
@@ -3033,6 +3039,12 @@ class WalkInController extends Controller
             'consultationDraftData',
             'selectedConsultationService'
         ));
+    }
+
+    private function consultationClearanceParentTypes(): \Illuminate\Database\Eloquent\Collection
+    {
+        return MarClearanceType::query()->where('is_active', true)
+            ->orderBy('sort_order')->orderBy('name')->get(['id', 'name']);
     }
 
     // 3. GET STUDENT INFO
@@ -5452,7 +5464,12 @@ PROMPT;
             if (!$this->hasSubmittedClinicHealthForm($isDependentAssessment ? $employeeHealthProfile : ($healthProfile ?: $student->healthProfile))) {
                 return $this->healthFormNotSubmittedResponse();
             }
-            $this->requireReviewableClinicSubmission($isDependentAssessment ? $employeeHealthProfile : ($healthProfile ?: $student->healthProfile));
+            $pendingSubmission = $this->requireReviewableClinicSubmission($isDependentAssessment ? $employeeHealthProfile : ($healthProfile ?: $student->healthProfile));
+            if (data_get($pendingSubmission->profile_snapshot, 'medical_certificate_request.purpose')
+                && !optional($request->user())->canAccessPermission('walkin.final_review')) {
+                return response()->json(['success' => false,
+                    'message' => 'Medical certificate requests require Super Admin approval. Save the assessment as a draft instead.'], 403);
+            }
             $clearanceInput = app(\App\Services\MedicalClearanceService::class)->approvalInput($request,
                 ($validated['clearance_decision'] ?? '') === 'approve', $isDependentAssessment || $student->clinicAccountTypeKey() === 'student');
             $issuedMedicalClearance = null;

@@ -1,5 +1,9 @@
-@if(optional(auth()->user())->canAccessPermission('health_records.update_assessment'))
-<section class="review-medical-clearance" data-review-clearance data-options-base="{{ url('/admin/medical-clearances') }}" data-preferred-clearance="{{ json_encode(session('preferred_clearance')) }}" hidden>
+@php
+    $certificatePreparationOnly = optional(auth()->user())->canAccessPermission('walkin.prepare_medical_certificate')
+        && !optional(auth()->user())->canAccessPermission('walkin.final_review');
+@endphp
+@if($certificatePreparationOnly || optional(auth()->user())->canAccessPermission('health_records.update_assessment'))
+<section class="review-medical-clearance" data-review-clearance data-prepare-only="{{ $certificatePreparationOnly ? '1' : '0' }}" data-options-base="{{ url($certificatePreparationOnly ? '/admin/walkin/medical-certificate-preparations' : '/admin/medical-clearances') }}" data-preferred-clearance="{{ json_encode(session('preferred_clearance')) }}" hidden>
     <div data-review-clearance-fields>
         <p class="medical-clearance-status" data-review-clearance-status role="status" hidden></p>
         <div class="review-clearance-full review-clearance-issue-choice" data-review-clearance-issue-choice role="group" aria-labelledby="reviewClearanceIssueLabel">

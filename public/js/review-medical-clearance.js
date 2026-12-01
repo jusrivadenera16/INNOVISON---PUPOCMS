@@ -3,6 +3,7 @@
     const root = document.querySelector('[data-review-clearance]');
     if (!root) return;
     const node = key => root.querySelector(`[data-review-clearance-${key}]`);
+    const preparationOnly = root.dataset.prepareOnly === '1';
     let current = null, token = null;
     let issueChoiceRequired = true, forcedIssueChoice = false;
     let purposeSelect = null;
@@ -19,16 +20,17 @@
     function sync() {
         const pending = document.querySelector('[name="applicant_clearance_decision"]:checked')?.value === 'pending';
         const issueChoice = selectedIssueChoice();
-        const shouldIssue = !pending && (forcedIssueChoice || (issueChoiceRequired && issueChoice === '1'));
+        const shouldIssue = preparationOnly || (!pending && (forcedIssueChoice || (issueChoiceRequired && issueChoice === '1')));
         const other = node('purpose').value === '__other__';
-        node('issue-choice').hidden = pending || !issueChoiceRequired;
+        node('issue-choice').hidden = preparationOnly || pending || !issueChoiceRequired;
         node('purpose-fields').hidden = !shouldIssue;
         node('other-label').hidden = !shouldIssue || !other;
-        node('purpose').disabled = !shouldIssue || !current;
-        node('purpose').required = shouldIssue;
+        node('purpose').disabled = preparationOnly || !shouldIssue || !current;
+        node('purpose').required = !preparationOnly && shouldIssue;
         node('other').disabled = !shouldIssue || !current || !other;
         node('other').required = shouldIssue && other;
-        if (pending) status('Pending decision selected. No Medical Clearance will be issued.');
+        if (preparationOnly && current) status('Preparation only. Save as Draft for Super Admin review; approval and issuance are not included.');
+        else if (pending) status('Pending decision selected. No Medical Clearance will be issued.');
         else if (current) status('');
         enhancePurposeSelect();
     }
@@ -37,6 +39,7 @@
         node('issue-yes').checked = false; node('issue-no').checked = false;
         node('other').value = ''; node('document').hidden = true; status('');
         sync();
+        window.onMedicalCertificatePreparationReady?.();
     }
     function populate(data) {
         current = { ...data, request_key: crypto.randomUUID() };
@@ -52,12 +55,15 @@
     }
     window.ReviewMedicalClearance = {
         reset,
+        preparationContext() {
+            return preparationOnly && current?.submission_id && current?.draft_url ? current : null;
+        },
         exportDraft() {
             if (root.hidden) return null;
             return {
                 request_key: current?.request_key || null,
-                issue_medical_clearance: forcedIssueChoice ? true : (issueChoiceRequired && selectedIssueChoice() !== '' ? selectedIssueChoice() === '1' : null),
-                purpose: selectedIssueChoice() === '1' || forcedIssueChoice ? node('purpose').value : '',
+                issue_medical_clearance: preparationOnly ? null : (forcedIssueChoice ? true : (issueChoiceRequired && selectedIssueChoice() !== '' ? selectedIssueChoice() === '1' : null)),
+                purpose: preparationOnly || selectedIssueChoice() === '1' || forcedIssueChoice ? node('purpose').value : '',
                 other_purpose: selectedIssueChoice() === '1' || forcedIssueChoice ? node('other').value : '',
             };
         },
@@ -76,11 +82,13 @@
             sync();
         },
         configureApproved(data, category, draft = null) {
+            if (preparationOnly) return;
             reset(); issueChoiceRequired = false; forcedIssueChoice = true; root.hidden = false; populate(data);
             this.restoreDraft(draft);
         },
-        async configure(type, id, reviewable, draft = null) {
+        async configure(type, id, reviewable, draft = null, certificateRequest = null) {
             reset();
+            if (preparationOnly && certificateRequest === false) return;
             if (!reviewable || !['student', 'employee'].includes(type) || !Number.isInteger(Number(id)) || Number(id) < 1) return;
             root.hidden = false;
             const loading = {}; token = loading;
@@ -96,11 +104,14 @@
                 const requestedPurpose = data.requested_purpose_value || (preferred?.type === type && Number(preferred.profile_id) === Number(id) ? preferred.purpose : null);
                 if ([...node('purpose').children].some(option => option.value === requestedPurpose)) node('purpose').value = requestedPurpose;
                 sync();
-                this.restoreDraft(draft);
-            } catch (error) { if (token === loading) status(error.message); }
+                if (!preparationOnly || Number(draft?.certificate_preparation_submission_id) === Number(data.submission_id)) this.restoreDraft(draft);
+                // The requested certificate type is fixed for preparers, including when reopening a draft.
+                if (preparationOnly) { node('purpose').value = data.requested_purpose_value || ''; sync(); }
+                window.onMedicalCertificatePreparationReady?.();
+            } catch (error) { if (token === loading) { status(error.message); window.onMedicalCertificatePreparationReady?.(); } }
         },
         collect(approved) {
-            if (root.hidden || !approved) return { issue_medical_clearance: false };
+            if (preparationOnly || root.hidden || !approved) return { issue_medical_clearance: false };
             if (issueChoiceRequired && selectedIssueChoice() === '') {
                 throw new Error('Choose Yes or No for issuing a Medical Clearance.');
             }

@@ -8,6 +8,23 @@ use PHPUnit\Framework\TestCase;
 
 class ModulePermissionServiceTest extends TestCase
 {
+    public function test_certificate_preparation_needs_lookup_and_does_not_grant_approval_or_issuance(): void
+    {
+        $service = new ModulePermissionService();
+        foreach ([User::ROLE_ADMIN, 'student_assistant'] as $role) {
+            $user = new User(['user_role' => $role]);
+            $user->module_permissions = ['walkin.view', 'walkin.employee_view', 'walkin.employee_lookup', 'walkin.prepare_medical_certificate'];
+            $this->assertTrue($service->can($user, 'walkin.prepare_medical_certificate'));
+            foreach (['walkin.final_review', 'health_records.update_assessment', 'health_records.request_health_form', 'health_records.view'] as $permission) {
+                $this->assertFalse($service->can($user, $permission));
+            }
+            foreach (['walkin.view', 'walkin.employee_view', 'walkin.employee_lookup'] as $parent) {
+                $user->module_permissions = array_values(array_diff(['walkin.view', 'walkin.employee_view', 'walkin.employee_lookup', 'walkin.prepare_medical_certificate'], [$parent]));
+                $this->assertFalse($service->can($user, 'walkin.prepare_medical_certificate'));
+            }
+        }
+        $this->assertNotContains('walkin.prepare_medical_certificate', $service->defaults());
+    }
     public function test_action_permissions_require_their_parent_module(): void
     {
         $service = new ModulePermissionService();

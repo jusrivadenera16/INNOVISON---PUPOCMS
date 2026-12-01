@@ -16,6 +16,163 @@ use Tests\TestCase;
 
 class MedicalClearanceIssuanceTest extends TestCase
 {
+    private function certificatePreparer(): User
+    {
+        return new User(['user_role' => User::ROLE_ADMIN, 'module_permissions' => [
+            'walkin.view', 'walkin.employee_view', 'walkin.employee_lookup', 'walkin.prepare_medical_certificate',
+        ]]);
+    }
+
+    public function test_certificate_preparer_gets_scoped_start_options_but_no_issuance_or_configuration(): void
+    {
+        foreach (['student', 'employee'] as $type) {
+            $profile = $this->patient($type, $type === 'student' ? 'On the Job Training' : 'Annual Medical Clearance');
+            $request = Request::create('/', 'GET'); $request->setUserResolver(fn () => $this->certificatePreparer());
+            $data = app(\App\Http\Controllers\MedicalCertificatePreparationController::class)
+                ->index($request, $type, $profile->id, $this->service())->getData(true);
+            $this->assertTrue($data['can_start_review']);
+            $this->assertFalse($data['can_issue']);
+            $this->assertFalse($data['can_manage_configuration']);
+            $this->assertSame([], $data['documents']);
+            $this->assertSame(route('admin.medical_certificate_preparations.start', [$type, $profile->id]), $data['start_review_url']);
+        }
+    }
+
+    public function test_certificate_start_uses_configured_category_and_forces_pending_clinic_flow_only(): void
+    {
+        foreach (['student', 'employee'] as $type) {
+            $profile = $this->patient($type, $type === 'student' ? 'On the Job Training' : 'Annual Medical Clearance');
+            $choice = app(\App\Services\MedicalClearancePurposeCatalog::class)->options($type, $profile)->first();
+            $method = $type === 'student' ? 'requestNewHealthForm' : 'requestNewEmployeeHealthForm';
+            $this->mock(\App\Http\Controllers\AdminController::class)->shouldReceive($method)->once()->withArgs(function ($request) use ($choice) {
+                $this->assertSame(['clearance_purpose' => $choice['value'], 'category' => $choice['category'],
+                    'clinic_action' => 'start', 'review_after_start' => true], $request->all());
+                return true;
+            })->andReturn(redirect('/preparation'));
+            $request = Request::create('/', 'POST', ['clearance_purpose' => $choice['value'], 'category' => 'Forged',
+                'clinic_action' => 'send', 'clearance_decision' => 'approve', 'issue_medical_clearance' => true]);
+            $request->setUserResolver(fn () => $this->certificatePreparer());
+            $response = app(\App\Http\Controllers\MedicalCertificatePreparationController::class)->start($request, $type, $profile->id, $this->service());
+            $this->assertStringEndsWith('/preparation', $response->getTargetUrl());
+            $this->assertSame('approved', HealthFormSubmission::latest('id')->first()->status);
+        }
+    }
+
+    public function test_certificate_drafts_preserve_pending_status_prior_approval_and_issued_documents(): void
+    {
+        $this->prepareRepeatDraftColumns();
+        Schema::table('health_form_submissions', fn (Blueprint $table) => $table->json('profile_snapshot')->nullable());
+        foreach (['student', 'employee'] as $type) {
+            $category = $type === 'student' ? 'On the Job Training' : 'Annual Medical Clearance';
+            $profile = $this->patient($type, $category);
+            $approved = $this->service()->approvedSubmission($profile);
+            $oldDocument = $this->service()->issue($type, $profile->id, $this->input(['purpose' => $category]), $this->actor());
+            $oldAttributes = $approved->fresh()->getRawOriginal(); $oldDocumentAttributes = $oldDocument->fresh()->getRawOriginal();
+            $choice = app(\App\Services\MedicalClearancePurposeCatalog::class)->options($type, $profile)->first();
+            $key = $type === 'student' ? 'health_profile_id' : 'employee_health_profile_id';
+            $pending = HealthFormSubmission::create(['user_id' => $profile->user_id, $key => $profile->id,
+                'category' => $choice['category'], 'status' => 'submitted', 'submitted_at' => now(),
+                'profile_snapshot' => ['medical_certificate_request' => ['purpose' => $choice['value'], 'label' => $choice['label']]]]);
+            $preview = (new \ReflectionMethod(\App\Http\Controllers\WalkInController::class, 'clinicHealthFormPreview'))
+                ->invoke(app(\App\Http\Controllers\WalkInController::class), $profile);
+            $this->assertTrue($preview['certificate_preparation_available']);
+            $profile->forceFill(['submission_status' => 'submitted', 'clearance_status' => 'For Verification'])->save();
+            $profileAttributes = $profile->getRawOriginal();
+            $controller = app(\App\Http\Controllers\MedicalCertificatePreparationController::class);
+            $request = Request::create('/', 'POST', ['certificate_preparation_submission_id' => $pending->id,
+                'height' => "5'8\"", 'employee_exam_eyes' => ['with_glasses'], 'normal_remarks' => 'Prepared for review',
+                'medical_clearance' => ['request_key' => (string) Str::uuid(), 'purpose' => 'Forged'],
+                'clearance_decision' => 'approve', 'approved_by_user_id' => 999, 'clearance_status' => 'Issued', 'issue_medical_clearance' => true]);
+            $request->setUserResolver(fn () => $this->certificatePreparer());
+            $options = $controller->reviewOptions($request, $type, $profile->id, $this->service())->getData(true);
+            $this->assertTrue($options['preparation_only']);
+            $this->assertSame($pending->id, $options['submission_id']);
+            $beforePending = $pending->fresh()->getRawOriginal();
+            for ($retry = 0; $retry < 2; $retry++) {
+                $this->assertSame(200, $controller->saveDraft($request, $type, $profile->id, $this->service())->getStatusCode());
+            }
+            $column = $type === 'student' ? 'final_review_draft_data' : 'draft_data';
+            $saved = $profile->fresh(); $draft = $saved->{$column};
+            $this->assertSame("5'8\"", $draft['height']);
+            $this->assertSame(['with_glasses'], $draft['employee_exam_eyes']);
+            $this->assertSame($choice['value'], $draft['medical_clearance']['purpose']);
+            $this->assertNull($draft['medical_clearance']['issue_medical_clearance']);
+            foreach (['clearance_decision', 'approved_by_user_id', 'clearance_status', 'issue_medical_clearance'] as $forbidden) $this->assertArrayNotHasKey($forbidden, $draft);
+            foreach ($profileAttributes as $attribute => $value) {
+                if (!in_array($attribute, [$column, 'updated_at'], true)) $this->assertSame($value, $saved->getRawOriginal($attribute), $attribute);
+            }
+            $this->assertSame($beforePending, $pending->fresh()->getRawOriginal());
+            $this->assertSame($oldAttributes, $approved->fresh()->getRawOriginal());
+            $this->assertSame($oldDocumentAttributes, $oldDocument->fresh()->getRawOriginal());
+            $request->merge(['certificate_preparation_submission_id' => $approved->id]);
+            try { $controller->saveDraft($request, $type, $profile->id, $this->service()); $this->fail('Stale drafts must be rejected.'); }
+            catch (HttpException $exception) { $this->assertSame(409, $exception->getStatusCode()); }
+            $this->assertSame($draft, $profile->fresh()->{$column});
+        }
+        $this->assertSame(2, IssuedMedicalClearance::count());
+        $this->assertSame(4, HealthFormSubmission::count());
+    }
+
+    public function test_lookup_permission_alone_cannot_use_certificate_preparation_or_approve_or_issue(): void
+    {
+        $controller = app(\App\Http\Controllers\MedicalCertificatePreparationController::class);
+        $actor = $this->certificatePreparer();
+        $permissions = app(\App\Services\ModulePermissionService::class);
+        $middleware = app(\App\Http\Middleware\EnsureModulePermission::class);
+        $request = Request::create('/', 'POST'); $request->setUserResolver(fn () => $actor);
+        foreach (['health_records.update_assessment', 'health_records.request_health_form', 'walkin.final_review'] as $permission) {
+            try { $middleware->handle($request, fn () => response('forbidden'), $permission); $this->fail('Preparation must not grant '.$permission); }
+            catch (HttpException $exception) { $this->assertSame(403, $exception->getStatusCode()); }
+        }
+        $actor->module_permissions = ['walkin.view', 'walkin.employee_view', 'walkin.employee_lookup'];
+        foreach (['index', 'start', 'reviewOptions', 'saveDraft'] as $method) {
+            try { $controller->{$method}($request, 'student', 999, $this->service()); $this->fail('Unassigned preparation access must fail.'); }
+            catch (HttpException $exception) { $this->assertSame(403, $exception->getStatusCode()); }
+        }
+        foreach (['index', 'start', 'review_options', 'draft'] as $action) {
+            $route = app('router')->getRoutes()->getByName('admin.medical_certificate_preparations.'.$action);
+            $this->assertContains('module.permission:walkin.prepare_medical_certificate', $route->gatherMiddleware());
+            $this->assertContains('module.permission:walkin.employee_lookup', $route->gatherMiddleware());
+        }
+    }
+
+    public function test_preparer_cannot_finalize_a_certificate_request_through_student_assessment_even_without_issuance(): void
+    {
+        [$profile, $pending, $actor] = $this->prepareStudentReview();
+        $actor->user_role = User::ROLE_ADMIN;
+        // Even a separate assessment-edit grant must not bypass Super Admin final approval for this request.
+        $actor->module_permissions = array_merge($this->certificatePreparer()->module_permissions,
+            ['health_records.view', 'health_records.update_assessment']);
+        $pending->update(['profile_snapshot' => ['medical_certificate_request' => ['purpose' => 'mapping:1']]]);
+        $original = $profile->fresh()->getRawOriginal();
+        $request = Request::create('/', 'POST', ['reference_number' => $profile->student_number,
+            'clearance_decision' => 'approve', 'issue_medical_clearance' => false]);
+        $request->setUserResolver(fn () => $actor);
+        $response = app(\App\Http\Controllers\WalkInController::class)->saveStudentAssessment($request);
+        $this->assertSame(403, $response->getStatusCode(), $response->getContent());
+        $this->assertSame($original, $profile->fresh()->getRawOriginal());
+        $this->assertSame('submitted', $pending->fresh()->status);
+        $this->assertSame(0, IssuedMedicalClearance::count());
+    }
+
+    public function test_certificate_preparation_rejects_generic_forms_and_invalid_purpose_without_writes(): void
+    {
+        Schema::table('health_form_submissions', fn (Blueprint $table) => $table->json('profile_snapshot')->nullable());
+        $profile = $this->patient(); $controller = app(\App\Http\Controllers\MedicalCertificatePreparationController::class);
+        $request = Request::create('/', 'POST', ['clearance_purpose' => 'mapping:999999']);
+        $request->setUserResolver(fn () => $this->certificatePreparer());
+        try { $controller->start($request, 'student', $profile->id, $this->service()); $this->fail('Unconfigured purposes cannot create a request.'); }
+        catch (HttpException $exception) { $this->assertSame(422, $exception->getStatusCode()); }
+        $this->assertSame(1, HealthFormSubmission::count());
+        $pending = HealthFormSubmission::create(['user_id' => $profile->user_id, 'health_profile_id' => $profile->id,
+            'category' => 'On the Job Training', 'status' => 'submitted', 'submitted_at' => now()]);
+        try { $controller->reviewOptions($request, 'student', $profile->id, $this->service()); $this->fail('Generic forms are not certificate preparation requests.'); }
+        catch (HttpException $exception) { $this->assertSame(422, $exception->getStatusCode()); }
+        $this->assertNull($pending->fresh()->approved_at);
+        $preview = (new \ReflectionMethod(\App\Http\Controllers\WalkInController::class, 'clinicHealthFormPreview'))
+            ->invoke(app(\App\Http\Controllers\WalkInController::class), $profile);
+        $this->assertFalse($preview['certificate_preparation_available']);
+    }
     public function test_clinic_started_review_redirect_uses_the_existing_final_review_lookup(): void
     {
         $actor = new User(['user_role' => User::ROLE_SUPERADMIN]);
@@ -1071,6 +1228,41 @@ class MedicalClearanceIssuanceTest extends TestCase
         $this->assertSame(1, $rows->first()['rows']->first()['student']);
         $this->assertSame('Practice Teaching', $document->fresh()->purpose);
         $this->assertCount(0, app(\App\Services\MarClearanceReportRows::class)->build($types, collect()));
+    }
+
+    public function test_consultation_can_add_its_first_subcategory_under_an_empty_active_parent(): void
+    {
+        $parent = MarClearanceType::create(['code' => 'excused_letter_mc', 'name' => 'Excused Letter / MC',
+            'is_active' => true, 'allow_direct_use' => false]);
+        $inactive = MarClearanceType::create(['code' => 'inactive', 'name' => 'Inactive Type', 'is_active' => false]);
+        $removed = MarClearanceType::create(['code' => 'removed', 'name' => 'Removed Type', 'is_active' => true]);
+        $removed->delete();
+        $loadParents = new \ReflectionMethod(\App\Http\Controllers\WalkInController::class, 'consultationClearanceParentTypes');
+        $parents = $loadParents->invoke(app(\App\Http\Controllers\WalkInController::class));
+        $this->assertSame([$parent->id], $parents->pluck('id')->all());
+        $this->assertCount(0, $parent->subcategories);
+        $this->assertCount(0, $parent->sources);
+
+        // Render the actual modal select before any selectable consultation certificate exists.
+        $source = file_get_contents(resource_path('views/admin/consult-form.blade.php'));
+        $start = strpos($source, '<select id="consultationMarParentSelect"');
+        $select = substr($source, $start, strpos($source, '</select>', $start) - $start + strlen('</select>'));
+        $html = \Illuminate\Support\Facades\Blade::render($select, ['clearanceParentTypes' => $parents, 'clearanceTypes' => collect()], true);
+        $this->assertStringContainsString('value="'.$parent->id.'"', $html);
+        $this->assertStringContainsString('Excused Letter / MC', $html);
+        $this->assertStringNotContainsString('Inactive Type', $html);
+        $this->assertStringNotContainsString('Removed Type', $html);
+
+        $response = app(\App\Http\Controllers\MarClearanceTypeController::class)->storeConsultationSubcategory(
+            Request::create('/', 'POST', ['name' => 'Excused Letter']), $parent);
+        $this->assertSame(201, $response->getStatusCode());
+        $child = $parent->subcategories()->with('sources')->sole();
+        $this->assertSame(['consultation'], $child->sources->pluck('source')->all());
+        $this->assertSame($child->code, $response->getData(true)['subcategory']['code']);
+        $this->assertSame('Excused Letter / MC - Excused Letter', $response->getData(true)['subcategory']['label']);
+        $this->assertCount(0, $parent->fresh()->sources);
+        $this->assertFalse($parent->fresh()->allow_direct_use);
+        $this->assertSame([$parent->id], $loadParents->invoke(app(\App\Http\Controllers\WalkInController::class))->pluck('id')->all());
     }
 
     public function test_consultation_counts_survive_choice_removal_and_zero_subcategories_are_omitted(): void

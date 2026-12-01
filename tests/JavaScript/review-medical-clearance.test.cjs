@@ -16,14 +16,14 @@ function element() {
 }
 const info = { today: '2026-11-11', purposes: ['On the Job Training'], default_purpose: 'On the Job Training',
     identity: { name: 'Juan Dela Cruz', age: 22, sex: 'M', birth_date: '2004-01-15' } };
-function harness(fetcher = () => ({ ok: true, json: async () => info }), loadSelect = true) {
+function harness(fetcher = () => ({ ok: true, json: async () => info }), loadSelect = true, preparationOnly = false) {
     const nodes = Object.fromEntries(['issue-choice', 'issue-yes', 'issue-no', 'purpose-fields', 'purpose', 'purpose-trigger', 'purpose-menu', 'other', 'other-label', 'status', 'document'].map(key => [key, element()]));
     nodes['issue-yes'].value = '1'; nodes['issue-no'].value = '0';
     nodes['purpose-trigger'].querySelector = () => nodes.purposeValue;
     nodes.purposeValue = element();
     nodes['purpose-trigger'].hidden = true;
     nodes['purpose-menu'].hidden = true;
-    const root = element(); root.dataset = { optionsBase: '/admin/medical-clearances' };
+    const root = element(); root.dataset = { optionsBase: '/admin/medical-clearances', prepareOnly: preparationOnly ? '1' : '0' };
     root.querySelector = selector => selector === '[name="issue_medical_clearance"]:checked'
         ? (nodes['issue-yes'].checked ? nodes['issue-yes'] : nodes['issue-no'].checked ? nodes['issue-no'] : null)
         : nodes[selector.slice('[data-review-clearance-'.length, -1)];
@@ -57,6 +57,41 @@ test('a delayed dropdown helper recovers the custom purpose UI instead of stayin
     h.nodes['purpose-menu'].children.find(option => option.dataset.value === 'On the Job Training').emit('click');
     assert.equal(h.api.collect(true).medical_clearance.purpose, 'On the Job Training');
     assert.equal(h.nodes['purpose-menu'].hidden, true);
+});
+
+test('preparers can resume a pending certificate draft but never select issuance or collect approval', async () => {
+    const data = {...info, preparation_only: true, submission_id: 42, requested_purpose_value: 'mapping:12',
+        draft_url: '/admin/walkin/medical-certificate-preparations/student/7/draft',
+        purpose_options: [{value: 'mapping:12', label: 'On the Job Training'}]};
+    const h = harness(() => ({ok: true, json: async () => data}), true, true);
+    await h.api.configure('student', 7, true, {certificate_preparation_submission_id: 42, purpose: 'Forged', issue_medical_clearance: true});
+    assert.equal(h.api.preparationContext().submission_id, 42);
+    assert.equal(h.nodes['issue-choice'].hidden, true);
+    assert.equal(h.nodes.purpose.disabled, true);
+    assert.equal(h.nodes.purpose.value, 'mapping:12');
+    assert.equal(h.api.exportDraft().purpose, 'mapping:12');
+    assert.equal(h.api.exportDraft().issue_medical_clearance, null);
+    h.chooseIssue(true);
+    assert.deepEqual(JSON.parse(JSON.stringify(h.api.collect(true))), {issue_medical_clearance: false});
+    h.api.reset(); assert.equal(h.api.preparationContext(), null);
+    h.api.configureApproved(data, 'On the Job Training'); assert.equal(h.root.hidden, true);
+});
+
+test('failed preparation lookup cannot leave a previous patient draft save context active', async () => {
+    let ok = true;
+    const h = harness(() => ({ok, json: async () => ok ? {...info, submission_id: 42, draft_url: '/draft'} : {message: 'No certificate request'}}), true, true);
+    await h.api.configure('employee', 7, true);
+    assert.equal(h.api.preparationContext().submission_id, 42);
+    ok = false; await h.api.configure('employee', 8, true);
+    assert.equal(h.api.preparationContext(), null);
+});
+
+test('ordinary student forms do not open the certificate-only preparation section', async () => {
+    const h = harness(undefined, true, true);
+    await h.api.configure('student', 7, true, null, false);
+    assert.equal(h.root.hidden, true);
+    assert.equal(h.calls.length, 0);
+    assert.equal(h.api.preparationContext(), null);
 });
 
 test('the purpose component supplies its own versioned stylesheet and dropdown scripts', () => {
