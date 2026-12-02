@@ -5399,7 +5399,7 @@
         </header>
 
         @if(session('error') || $errors->any())
-            <div class="consultation-form-alert" role="alert">
+            <div class="consultation-form-alert" role="alert" tabindex="-1">
                 <strong>Consultation was not saved.</strong>
                 @if(session('error'))
                     <span>{{ session('error') }}</span>
@@ -6652,7 +6652,22 @@
             const isDocumentService = String(consultationServiceSelect?.value || '').trim().toLowerCase() === 'clinic document services';
             documentServiceHideFields.forEach(function (field) {
                 field.classList.toggle('document-service-hidden', isDocumentService);
+                field.querySelectorAll('input, select, textarea').forEach(function (control) {
+                    if (isDocumentService && !control.disabled) {
+                        control.disabled = true;
+                        control.dataset.documentServiceDisabled = 'true';
+                    } else if (!isDocumentService && control.dataset.documentServiceDisabled === 'true') {
+                        control.disabled = false;
+                        delete control.dataset.documentServiceDisabled;
+                    }
+                });
             });
+            const conditionSelect = document.getElementById('consultCondition');
+            if (conditionSelect) conditionSelect.required = !isDocumentService;
+            if (!isDocumentService) {
+                syncCovidPositiveDate();
+                syncReferralDetails();
+            }
             syncSupplyPanel();
         };
 
@@ -7576,6 +7591,11 @@
         syncCovidPositiveDate();
         syncAllPopulatedFields();
         restoreSessionConsultationDraft();
+        const saveError = document.querySelector('.consultation-form-alert');
+        if (saveError) {
+            saveError.scrollIntoView({ block: 'center' });
+            saveError.focus({ preventScroll: true });
+        }
     })();
 </script>
 @endsection

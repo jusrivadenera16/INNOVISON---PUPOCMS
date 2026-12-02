@@ -3779,6 +3779,22 @@ PROMPT;
             );
         }
 
+        $isDocumentService = strcasecmp(trim((string) $request->input('service')), 'Clinic Document Services') === 0;
+        if ($isDocumentService) {
+            $request->merge(array_fill_keys([
+                'condition_id', 'height', 'weight', 'temp', 'bp', 'pulse_rate',
+                'respiratory_rate', 'covid_status', 'covid_positive_date',
+                'referral_details',
+            ], null) + [
+                'referral_type' => 'none',
+                'item_id' => [],
+                'issued_quantity' => [],
+                'supplies_active' => false,
+                'supply_item_id' => [],
+                'supply_quantity' => [],
+            ]);
+        }
+
         // Accept the previous single-medicine payload while the form now submits arrays.
         foreach (['item_id', 'issued_quantity'] as $medicineField) {
             $value = $request->input($medicineField);
@@ -3831,15 +3847,15 @@ PROMPT;
             'student_number' => 'required',
             'service'      => 'required',
             'remarks'      => 'required',
-            'condition_id' => 'required|exists:medical_conditions,id',
+            'condition_id' => [$isDocumentService ? 'nullable' : 'required', 'exists:medical_conditions,id'],
             'dob'          => 'nullable|date',
-            'height'       => 'required|numeric|min:1|max:10',
-            'weight'       => 'required|numeric|min:1|max:1100',
-            'temp'         => 'required|numeric|min:30|max:45',
-            'bp'           => 'required|string|max:20|regex:/^\d{2,3}\s*\/\s*\d{2,3}$/',
-            'pulse_rate'   => 'required|integer|min:1|max:300',
-            'respiratory_rate' => 'required|integer|min:1|max:120',
-            'covid_status' => 'required|in:Yes,No',
+            'height'       => [$isDocumentService ? 'nullable' : 'required', 'numeric', 'min:1', 'max:10'],
+            'weight'       => [$isDocumentService ? 'nullable' : 'required', 'numeric', 'min:1', 'max:1100'],
+            'temp'         => [$isDocumentService ? 'nullable' : 'required', 'numeric', 'min:30', 'max:45'],
+            'bp'           => [$isDocumentService ? 'nullable' : 'required', 'string', 'max:20', 'regex:/^\d{2,3}\s*\/\s*\d{2,3}$/'],
+            'pulse_rate'   => [$isDocumentService ? 'nullable' : 'required', 'integer', 'min:1', 'max:300'],
+            'respiratory_rate' => [$isDocumentService ? 'nullable' : 'required', 'integer', 'min:1', 'max:120'],
+            'covid_status' => [$isDocumentService ? 'nullable' : 'required', 'in:Yes,No'],
             'covid_positive_date' => 'required_if:covid_status,Yes|nullable|date|before_or_equal:today',
             'reason_for_visit' => 'nullable|string|max:255',
             'certificate_type' => ['nullable', 'string', 'max:120', Rule::in(array_merge(

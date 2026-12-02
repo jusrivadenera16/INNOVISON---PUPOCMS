@@ -48,7 +48,7 @@
                     // Legacy dates are kept complete: never truncate their day on Edit.
                     precision.value = mode || (date ? 'date' : 'month');
                     month.value = date ? date.slice(5, 7) : '';
-                    year.value = date ? date.slice(0, 4) : '';
+                    year.value = date ? date.slice(0, 4) : String(new Date().getFullYear());
                     exact.value = date.length === 10 && precision.value === 'date' ? date : '';
                     sync();
                 },

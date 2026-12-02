@@ -74,7 +74,7 @@ test('Inventory actions escape last-page clipping and scroll in short viewports 
                 assert.ok(box.x >= 11 && box.y >= 11, JSON.stringify(box));
                 assert.ok(box.x + box.width <= width - 11 && box.y + box.height <= height - 11, JSON.stringify(box));
                 assert.equal(await floating.locator('svg').count(), 4);
-                assert.equal(await floating.locator('[data-inventory-action="issue-item"] path').getAttribute('d'), 'M12 15.75V3m0 0L7.5 7.5M12 3l4.5 4.5M7.5 9H5.25A2.25 2.25 0 0 0 3 11.25v7.5A2.25 2.25 0 0 0 5.25 21h13.5A2.25 2.25 0 0 0 21 18.75v-7.5A2.25 2.25 0 0 0 18.75 9H16.5');
+                assert.equal(await floating.locator('[data-inventory-action="issue-item"] path').getAttribute('d'), 'M12 15.75V1.5m0 0L7.5 6M12 1.5 16.5 6M7.5 10H5.25A2.25 2.25 0 0 0 3 12.25v6.5A2.25 2.25 0 0 0 5.25 21h13.5A2.25 2.25 0 0 0 21 18.75v-6.5A2.25 2.25 0 0 0 18.75 10H16.5');
                 assert.equal(await floating.locator('button').evaluateAll(buttons => buttons.every(button => button.textContent.trim() === '')), true);
                 if (height === 150) {
                     assert.equal(await floating.evaluate(el => el.scrollHeight > el.clientHeight && getComputedStyle(el).overflowY === 'auto'), true);

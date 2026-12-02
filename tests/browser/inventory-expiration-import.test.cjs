@@ -204,6 +204,7 @@ test('Inventory expiry modes, Edit preservation and import help work in both the
             assert.equal(await page.locator('#iUnit').inputValue(), 'gallon');
             assert.equal(await page.evaluate(() => new FormData(document.getElementById('itemForm')).get('unit')), 'gallon');
             assert.equal(await page.locator('[data-expiration-mode="month"]').getAttribute('aria-pressed'), 'true');
+            assert.equal(await page.locator('#iExpYear').inputValue(), await page.evaluate(() => String(new Date().getFullYear())));
             await page.locator('#iExpMonth').selectOption('02'); await page.locator('#iExpYear').fill('2028');
             assert.equal(await page.locator('#iExpDate').inputValue(), '2028-02');
             assert.deepEqual(await page.evaluate(() => {const f = new FormData(document.getElementById('itemForm')); return [f.get('expiration_date'), f.get('expiration_precision')];}), ['2028-02', 'month']);
@@ -232,6 +233,7 @@ test('Inventory expiry modes, Edit preservation and import help work in both the
             assert.equal(await page.locator('#iExpDate').isDisabled(), true);
             await page.evaluate(() => openModal());
             assert.equal(await page.locator('#iExpDate').inputValue(), '', 'Add must not reuse the edited expiry');
+            assert.equal(await page.locator('#iExpYear').inputValue(), await page.evaluate(() => String(new Date().getFullYear())));
             assert.deepEqual(await page.evaluate(() => window.violations), []);
             assert.deepEqual(errors, []);
             await page.close();
