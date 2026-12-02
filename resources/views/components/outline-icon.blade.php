@@ -25,6 +25,9 @@ SVG,
         'arrow-path-refresh' => <<<'SVG'
 <path stroke-linecap="round" stroke-linejoin="round" d="M16.023 9.348h4.992v-.001M2.985 19.644v-4.992m0 0h4.992m-4.993 0 3.181 3.183a8.25 8.25 0 0 0 13.803-3.7M4.031 9.865a8.25 8.25 0 0 1 13.803-3.7l3.181 3.182m0-4.991v4.99" />
 SVG,
+        'arrow-up-tray' => <<<'SVG'
+<path stroke-linecap="round" stroke-linejoin="round" d="M12 15.75V3m0 0L7.5 7.5M12 3l4.5 4.5M7.5 9H5.25A2.25 2.25 0 0 0 3 11.25v7.5A2.25 2.25 0 0 0 5.25 21h13.5A2.25 2.25 0 0 0 21 18.75v-7.5A2.25 2.25 0 0 0 18.75 9H16.5" />
+SVG,
         'arrow-down-tray' => <<<'SVG'
 <path stroke-linecap="round" stroke-linejoin="round" d="M12 3.75v10.5m0 0 3.75-3.75M12 14.25 8.25 10.5M5.25 15.75v2.25A2.25 2.25 0 0 0 7.5 20.25h9A2.25 2.25 0 0 0 18.75 18v-2.25" />
 SVG,

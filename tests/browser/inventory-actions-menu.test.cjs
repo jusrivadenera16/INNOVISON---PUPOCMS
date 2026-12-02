@@ -24,7 +24,8 @@ test('Inventory actions escape last-page clipping and scroll in short viewports 
     const viewOnlyMenu = execFileSync(php, ['tests/fixtures/inventory-actions.php', '0', '0', '0'], {cwd: root, encoding: 'utf8'});
     assert.equal((viewOnlyMenu.match(/role="menuitem"/g) || []).length, 1);
     assert.ok(viewOnlyMenu.includes('aria-label="View"'));
-    assert.match(source, /class="btn-icon btn-edit inventory-actions-toggle"[^>]*>[\s\S]*?<x-outline-icon name="bars-3" \/>\s*<span>Actions<\/span>/);
+    assert.match(source, /class="btn-icon btn-edit inventory-actions-toggle"[^>]*>[\s\S]*?<svg class="inventory-actions-state-icon"[\s\S]*?<\/svg>\s*<span>Actions<\/span>/);
+    const stateIcon = between('<svg class="inventory-actions-state-icon"', '</svg>') + '</svg>';
     const script = between('    let activeInventoryActionMenu =', '    const inventoryClickActions =')
         + `const selected=[];
            const openViewItemModal=item=>selected.push(['view',item.id]);
@@ -46,7 +47,7 @@ test('Inventory actions escape last-page clipping and scroll in short viewports 
                 const errors = [];
                 page.on('pageerror', error => errors.push(error.message));
                 const row = id => `<tr><td>Test item ${id}</td><td><div class="inventory-actions" data-inventory-item='{"id":${id}}'>
-                    <div class="inventory-actions-dropdown"><button type="button" class="inventory-actions-toggle" data-inventory-action="toggle-actions" aria-expanded="false">Actions</button>${menu}</div>
+                    <div class="inventory-actions-dropdown"><button type="button" class="inventory-actions-toggle" data-inventory-action="toggle-actions" aria-expanded="false">${stateIcon}<span>Actions</span></button>${menu}</div>
                     </div></td></tr>`;
                 await page.setContent(`<!doctype html><html data-theme="${theme}"><head><meta name="viewport" content="width=device-width,initial-scale=1">
                     <style>*{box-sizing:border-box}body{margin:0;font-family:Arial}${css}
@@ -64,6 +65,8 @@ test('Inventory actions escape last-page clipping and scroll in short viewports 
                 }
                 const toggle = page.locator('.inventory-actions-toggle').last();
                 await toggle.click();
+                await page.waitForFunction(() => getComputedStyle(document.querySelector('.inventory-actions-dropdown.is-open .actions-bar-middle')).opacity === '0');
+                assert.notEqual(await toggle.locator('.actions-bar-top').evaluate(el => getComputedStyle(el).transform), 'none');
                 const floating = page.locator('body > .inventory-actions-menu.is-floating');
                 assert.equal(await floating.count(), 1);
                 assert.equal(await toggle.getAttribute('aria-expanded'), 'true');
@@ -71,6 +74,7 @@ test('Inventory actions escape last-page clipping and scroll in short viewports 
                 assert.ok(box.x >= 11 && box.y >= 11, JSON.stringify(box));
                 assert.ok(box.x + box.width <= width - 11 && box.y + box.height <= height - 11, JSON.stringify(box));
                 assert.equal(await floating.locator('svg').count(), 4);
+                assert.equal(await floating.locator('[data-inventory-action="issue-item"] path').getAttribute('d'), 'M12 15.75V3m0 0L7.5 7.5M12 3l4.5 4.5M7.5 9H5.25A2.25 2.25 0 0 0 3 11.25v7.5A2.25 2.25 0 0 0 5.25 21h13.5A2.25 2.25 0 0 0 21 18.75v-7.5A2.25 2.25 0 0 0 18.75 9H16.5');
                 assert.equal(await floating.locator('button').evaluateAll(buttons => buttons.every(button => button.textContent.trim() === '')), true);
                 if (height === 150) {
                     assert.equal(await floating.evaluate(el => el.scrollHeight > el.clientHeight && getComputedStyle(el).overflowY === 'auto'), true);
@@ -102,6 +106,11 @@ test('Inventory actions escape last-page clipping and scroll in short viewports 
                 await page.keyboard.press('Escape');
                 assert.equal(await floating.count(), 0);
                 assert.equal(await page.getByRole('tooltip').count(), 0);
+                await page.waitForFunction(() => Array.from(document.querySelectorAll('.actions-bar-middle')).every(el => getComputedStyle(el).opacity === '1')
+                    && Array.from(document.querySelectorAll('.actions-bar-top')).every(el => getComputedStyle(el).transform === 'none'));
+                assert.equal(await toggle.locator('.actions-bar-top').evaluate(el => getComputedStyle(el).transform), 'none');
+                await page.emulateMedia({reducedMotion: 'reduce'});
+                assert.equal(await toggle.locator('.actions-bar-top').evaluate(el => getComputedStyle(el).transitionDuration), '0s');
                 await toggle.click();
                 await page.locator('#outside').click();
                 assert.equal(await floating.count(), 0);

@@ -4592,6 +4592,38 @@
         color: #70131B !important;
     }
 
+    body.admin-inventory-page .inventory-actions-state-icon {
+        width: 18px;
+        height: 18px;
+        flex-shrink: 0;
+    }
+
+    body.admin-inventory-page .inventory-actions-state-icon path {
+        transition: transform 260ms cubic-bezier(.2, .8, .2, 1), opacity 180ms ease;
+        vector-effect: non-scaling-stroke;
+    }
+
+    body.admin-inventory-page .inventory-actions-state-icon .actions-bar-top { transform-origin: 12px 6px; }
+    body.admin-inventory-page .inventory-actions-state-icon .actions-bar-middle { transform-origin: 12px 12px; }
+    body.admin-inventory-page .inventory-actions-state-icon .actions-bar-bottom { transform-origin: 12px 18px; }
+
+    body.admin-inventory-page .inventory-actions-dropdown.is-open .actions-bar-top {
+        transform: translateY(2.5px) rotate(-45deg) scaleX(.7071);
+    }
+
+    body.admin-inventory-page .inventory-actions-dropdown.is-open .actions-bar-middle {
+        opacity: 0;
+        transform: scaleX(0);
+    }
+
+    body.admin-inventory-page .inventory-actions-dropdown.is-open .actions-bar-bottom {
+        transform: translateY(-2.5px) rotate(45deg) scaleX(.7071);
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+        body.admin-inventory-page .inventory-actions-state-icon path { transition: none; }
+    }
+
     body.admin-inventory-page .inventory-actions-toggle::after,
     body.admin-inventory-page .inventory-actions-menu-item::after,
     body.admin-inventory-page .inventory-subfilter-pill::after,
@@ -7453,7 +7485,11 @@
                             <div class="inventory-actions" data-inventory-item="{{ json_encode($editItemPayload) }}">
                                 <div class="inventory-actions-dropdown">
                                     <button type="button" class="btn-icon btn-edit inventory-actions-toggle" data-inventory-action="toggle-actions" aria-haspopup="menu" aria-expanded="false">
-                                        <x-outline-icon name="bars-3" />
+                                        <svg class="inventory-actions-state-icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true" focusable="false">
+                                            <path class="actions-bar-top" d="M5 6h14" />
+                                            <path class="actions-bar-middle" d="M5 12h14" />
+                                            <path class="actions-bar-bottom" d="M5 18h14" />
+                                        </svg>
                                         <span>Actions</span>
                                     </button>
                                     <div class="inventory-actions-menu" role="menu">
@@ -7467,7 +7503,7 @@
                                         @endif
                                         @if($canIssueInventoryStock)
                                         <button type="button" class="inventory-actions-menu-item" data-inventory-action="issue-item" role="menuitem" aria-label="Issue Stock">
-                                            <x-outline-icon name="arrow-down-tray" />
+                                            <x-outline-icon name="arrow-up-tray" />
                                         </button>
                                         @endif
                                         @if($canManageInventoryItems)
