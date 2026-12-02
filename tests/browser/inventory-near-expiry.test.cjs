@@ -18,7 +18,8 @@ test('Near Expiry works with search, pagination and existing filters in both the
     const php=process.env.CSP_PHP_EXECUTABLE || 'C:/xampp/php/php.exe';
     const fixture=JSON.parse(execFileSync(php,['tests/fixtures/inventory-filter.php'],{cwd:root,encoding:'utf8'}));
     const csp=JSON.parse(execFileSync(php,['tests/fixtures/csp-response.php'],{cwd:root,encoding:'utf8'}));
-    const script=between('    const inventorySearchInput =','    const highlightedInventoryIndex =')
+    const script=between('    let activeInventoryActionMenu =', '    function positionInventoryActionMenu()')
+        + between('    const inventorySearchInput =','    const highlightedInventoryIndex =')
         + between('    const inventoryMedicineTypeBar =','    const inventoryMedicineTypeItems =')
         + "const inventoryMedicineTypeItems=Array.from(document.querySelectorAll('.inventory-subfilter-pill'));\n"
         + between('    if (inventorySearchInput) {\n        function inventoryRowMatchesFilters', '    if (inventorySearchShell && inventorySearchInput)');

@@ -4662,6 +4662,24 @@
         box-shadow: 0 22px 48px rgba(15, 23, 42, .18);
     }
 
+    body.admin-inventory-page .inventory-actions-menu.is-floating {
+        position: fixed;
+        display: flex;
+        right: auto;
+        transform: none;
+        box-sizing: border-box;
+        overflow-x: hidden;
+        overflow-y: auto;
+        overscroll-behavior: contain;
+        scrollbar-width: thin;
+        scrollbar-color: #d5aa35 transparent;
+        z-index: 1100;
+    }
+
+    body.admin-inventory-page .inventory-actions-menu.is-floating > button {
+        flex-shrink: 0;
+    }
+
     body.admin-inventory-page .inventory-actions-menu-item {
         position: relative;
         isolation: isolate;
@@ -6189,6 +6207,16 @@
         box-shadow: 0 14px 28px rgba(0, 0, 0, .30) !important;
     }
 
+    html[data-theme="dark"] body.admin-inventory-page .inventory-pagination-pages .inventory-pagination-btn:not(.is-active) {
+        color: #ffffff !important;
+        -webkit-text-fill-color: #ffffff !important;
+    }
+
+    html[data-theme="dark"] body.admin-inventory-page .inventory-pagination-pages .inventory-pagination-btn:not(.is-active):is(:hover, :focus-visible) {
+        color: #70131B !important;
+        -webkit-text-fill-color: #70131B !important;
+    }
+
     html[data-theme="dark"] body.admin-inventory-page .inventory-page-size-trigger,
     html[data-theme="dark"] body.admin-inventory-page .inventory-page-size-option {
         color: #ffffff !important;
@@ -7391,7 +7419,7 @@
                             @endphp
                             <div class="inventory-actions" data-inventory-item="{{ json_encode($editItemPayload) }}">
                                 <div class="inventory-actions-dropdown">
-                                    <button type="button" class="btn-icon btn-edit inventory-actions-toggle" data-inventory-action="toggle-actions">
+                                    <button type="button" class="btn-icon btn-edit inventory-actions-toggle" data-inventory-action="toggle-actions" aria-haspopup="menu" aria-expanded="false">
                                         <x-outline-icon name="bars-3" />
                                         <span>Actions</span>
                                     </button>
@@ -10014,10 +10042,55 @@
         historyModal.style.display = 'none';
     }
 
+    let activeInventoryActionMenu = null;
+
     function closeInventoryActionMenus() {
+        if (activeInventoryActionMenu) {
+            const { dropdown, menu, button } = activeInventoryActionMenu;
+            menu.classList.remove('is-floating');
+            ['left', 'top', 'width', 'max-height'].forEach(property => menu.style.removeProperty(property));
+            dropdown.appendChild(menu);
+            button.setAttribute('aria-expanded', 'false');
+            activeInventoryActionMenu = null;
+        }
         document.querySelectorAll('.inventory-actions-dropdown.is-open').forEach(function(dropdown) {
             dropdown.classList.remove('is-open');
         });
+    }
+
+    function positionInventoryActionMenu() {
+        if (!activeInventoryActionMenu) return;
+        const { menu, button } = activeInventoryActionMenu;
+        const anchor = button.getBoundingClientRect();
+        const viewportWidth = document.documentElement.clientWidth;
+        const viewportHeight = window.innerHeight;
+        if (!button.getClientRects().length || anchor.bottom <= 0 || anchor.top >= viewportHeight
+            || anchor.right <= 0 || anchor.left >= viewportWidth) {
+            closeInventoryActionMenus();
+            return;
+        }
+
+        const edge = 12;
+        const gap = 10;
+        const width = Math.min(220, Math.max(0, viewportWidth - edge * 2));
+        menu.style.width = width + 'px';
+        menu.style.maxHeight = Math.max(0, viewportHeight - edge * 2) + 'px';
+        let height = menu.getBoundingClientRect().height;
+        const fitsBeside = anchor.left - gap - width >= edge;
+        let left = fitsBeside ? anchor.left - gap - width : anchor.right - width;
+        let top = anchor.top + (anchor.height - height) / 2;
+        if (!fitsBeside) {
+            const below = Math.max(0, viewportHeight - edge - anchor.bottom - gap);
+            const above = Math.max(0, anchor.top - edge - gap);
+            const opensAbove = below < height && above > below;
+            menu.style.maxHeight = (opensAbove ? above : below) + 'px';
+            height = menu.getBoundingClientRect().height;
+            top = opensAbove ? anchor.top - height - gap : anchor.bottom + gap;
+        }
+        left = Math.max(edge, Math.min(left, viewportWidth - edge - width));
+        top = Math.max(edge, Math.min(top, viewportHeight - edge - height));
+        menu.style.left = left + 'px';
+        menu.style.top = top + 'px';
     }
 
     function toggleInventoryActionMenu(event) {
@@ -10027,8 +10100,24 @@
         if (!dropdown) return;
         const isOpen = dropdown.classList.contains('is-open');
         closeInventoryActionMenus();
-        dropdown.classList.toggle('is-open', !isOpen);
+        if (isOpen) return;
+        const menu = dropdown.querySelector('.inventory-actions-menu');
+        if (!menu) return;
+        activeInventoryActionMenu = { dropdown, menu, button };
+        dropdown.classList.add('is-open');
+        button.setAttribute('aria-expanded', 'true');
+        // Escape the table's overflow clipping, including a one-row last page.
+        document.body.appendChild(menu);
+        menu.classList.add('is-floating');
+        positionInventoryActionMenu();
     }
+
+    window.addEventListener('resize', positionInventoryActionMenu);
+    document.addEventListener('scroll', function(event) {
+        // Do not remeasure/resize while the user scrolls the menu itself.
+        if (activeInventoryActionMenu?.menu.contains(event.target)) return;
+        positionInventoryActionMenu();
+    }, true);
 
     const inventoryClickActions = new Map([
         ['open-import-manager', openInventoryImportManagerModal],
@@ -10068,14 +10157,16 @@
     document.querySelector('[data-inventory-change="medicine-fields"]')?.addEventListener('change', toggleMedicineFields);
 
     document.addEventListener('click', function(event) {
-        if (!event.target.closest('.inventory-actions-dropdown')) {
+        if (!event.target.closest('.inventory-actions-dropdown, .inventory-actions-menu.is-floating')) {
             closeInventoryActionMenus();
         }
     });
 
     document.addEventListener('keydown', function(event) {
         if (event.key === 'Escape') {
+            const actionToggle = activeInventoryActionMenu?.button;
             closeInventoryActionMenus();
+            actionToggle?.focus();
             closeViewItemModal();
         }
     });
@@ -10483,6 +10574,7 @@
         }
 
         function applyInventoryFilters(resetPage = true) {
+            closeInventoryActionMenus();
             if (resetPage) {
                 currentInventoryPage = 1;
             }

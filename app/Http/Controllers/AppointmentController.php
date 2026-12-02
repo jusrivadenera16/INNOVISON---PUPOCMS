@@ -4448,10 +4448,15 @@ public function account(Request $request)
                 );
             }
 
-            foreach ($storedPaths as $field => $path) {
-                $healthProfile->{$field} = $path;
-            }
-            $healthProfile->save();
+            DB::transaction(function () use ($healthProfile, $storedPaths, $usesEmployeeHealthForm): void {
+                foreach ($storedPaths as $field => $path) {
+                    $healthProfile->{$field} = $path;
+                }
+                $healthProfile->save();
+                if (!$usesEmployeeHealthForm && array_key_exists('pwd_id_proof', $storedPaths)) {
+                    app(HealthProfileSnapshotService::class)->attachCurrentPwdProof($healthProfile);
+                }
+            });
 
             foreach ($oldPaths as $oldPath) {
                 if ($usesEmployeeHealthForm) {

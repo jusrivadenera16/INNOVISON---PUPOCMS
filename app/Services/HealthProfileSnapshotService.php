@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Models\HealthFormSubmission;
 use App\Models\HealthProfile;
+use App\Models\HealthProfileCorrectionRequest;
 use App\Models\User;
 use Illuminate\Support\Facades\Schema;
 
@@ -140,6 +141,49 @@ class HealthProfileSnapshotService
         $user->save();
 
         return $profile;
+    }
+
+    public function attachCurrentPwdProof(HealthProfile $profile): void
+    {
+        $path = trim((string) $profile->pwd_id_proof);
+        if ($path === '' || !in_array($profile->clearance_status, ['Issued', 'Fully Cleared'], true)
+            || $profile->clearance_revoked_at
+            || in_array($profile->pullout_status, [HealthProfile::PULLOUT_PENDING, HealthProfile::PULLOUT_COMPLETED], true)) {
+            return;
+        }
+
+        $submissions = HealthFormSubmission::query()->where('user_id', $profile->user_id);
+        if ((clone $submissions)->whereIn('status', [
+            HealthFormSubmission::STATUS_REQUESTED,
+            HealthFormSubmission::STATUS_SUBMITTED,
+            HealthFormSubmission::STATUS_NEEDS_CORRECTION,
+            'under_review',
+        ])->exists() || HealthProfileCorrectionRequest::query()
+            ->where('health_profile_id', $profile->id)
+            ->whereIn('status', [
+                HealthProfileCorrectionRequest::STATUS_PENDING,
+                HealthProfileCorrectionRequest::STATUS_SUBMITTED,
+                HealthProfileCorrectionRequest::STATUS_UNDER_REVIEW,
+            ])->exists()) {
+            return;
+        }
+
+        $approved = $submissions->where('health_profile_id', $profile->id)
+            ->whereIn('status', [HealthFormSubmission::STATUS_APPROVED, 'Approved'])
+            ->whereNotNull('approved_at')
+            ->latest('submitted_at')->latest('id')->lockForUpdate()->first();
+        if (!$approved || $approved->snapshotProfile() === []) {
+            return;
+        }
+
+        // Attach the supplementary file only; never recapture medical data or regenerate the approved PDF.
+        $snapshot = $approved->profile_snapshot;
+        if (isset($snapshot['profile']) && is_array($snapshot['profile'])) {
+            $snapshot['profile']['pwd_id_proof'] = $path;
+        } else {
+            $snapshot['pwd_id_proof'] = $path;
+        }
+        $approved->forceFill(['profile_snapshot' => $snapshot])->save();
     }
 
     public function applySubmissionSnapshot(

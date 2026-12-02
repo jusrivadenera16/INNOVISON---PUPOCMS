@@ -3988,24 +3988,7 @@
             </div>
 
             @endif
-            @if(filled($profile->pwd_id_proof))
-                <div class="doc-file">
-                    <h4>PWD ID Proof (PDF)</h4>
-                    @if(!empty($profile->pwd_id_proof))
-                        @php
-                            $pwdIdProofUrl = route($documentRouteName, ['healthProfile' => $profile->id, 'document' => 'pwd_id_proof']);
-                        @endphp
-                        <div class="doc-actions">
-                            <a class="doc-link" href="{{ $pwdIdProofUrl }}" target="_blank" rel="noopener">
-                                <x-outline-icon name="document-text" /> Open
-                            </a>
-                        </div>
-                        @include('admin.partials.private-document-thumbnail', ['documentLabel' => 'PWD ID Proof'])
-                    @else
-                        <div class="doc-missing">PWD is Yes but no proof uploaded.</div>
-                    @endif
-                </div>
-            @endif
+            @include('admin.partials.current-pwd-document-card')
 
             @if(filled($profile->student_photo))
             <div class="doc-file">
