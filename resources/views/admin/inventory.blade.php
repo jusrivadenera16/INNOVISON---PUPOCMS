@@ -4653,7 +4653,8 @@
     }
 
     body.admin-inventory-page .inventory-actions-menu {
-        width: 220px;
+        width: 202px;
+        flex-direction: row;
         gap: 8px;
         padding: 8px;
         border: 1px solid #ead3d7;
@@ -4684,8 +4685,12 @@
         position: relative;
         isolation: isolate;
         overflow: hidden;
-        min-height: 38px;
-        padding: 0 12px;
+        flex: 0 0 40px;
+        width: 40px;
+        height: 40px;
+        min-height: 40px;
+        justify-content: center;
+        padding: 0;
         border: 1px solid #ead3d7;
         border-radius: 8px;
         background: #ffffff;
@@ -4693,6 +4698,34 @@
         font-size: 13px;
         font-weight: 900;
         box-shadow: none;
+    }
+
+    body.admin-inventory-page .inventory-actions-menu-item svg {
+        width: 20px;
+        height: 20px;
+        flex-shrink: 0;
+    }
+
+    body.admin-inventory-page .inventory-action-tooltip {
+        position: fixed;
+        z-index: 1101;
+        pointer-events: none;
+        max-width: calc(100vw - 24px);
+        padding: 6px 10px;
+        border: 1px solid #ead3d7;
+        border-radius: 7px;
+        background: #70131B;
+        color: #ffffff;
+        font-size: 12px;
+        font-weight: 700;
+        line-height: 1.3;
+        box-shadow: 0 5px 14px rgba(15, 23, 42, .18);
+    }
+
+    html[data-theme="dark"] body.admin-inventory-page .inventory-action-tooltip {
+        border-color: #facc15;
+        background: #facc15;
+        color: #70131B;
     }
 
     body.admin-inventory-page #restockModal .inventory-modal-title-icon svg,
@@ -7424,22 +7457,22 @@
                                         <span>Actions</span>
                                     </button>
                                     <div class="inventory-actions-menu" role="menu">
-                                        <button type="button" class="inventory-actions-menu-item" data-inventory-action="view-item">
-                                            <span>View</span>
+                                        <button type="button" class="inventory-actions-menu-item" data-inventory-action="view-item" role="menuitem" aria-label="View">
+                                            <x-outline-icon name="eye" />
                                         </button>
                                         @if($canAddInventoryStock)
-                                        <button type="button" class="inventory-actions-menu-item" data-inventory-action="restock-item">
-                                            <span>Restock</span>
+                                        <button type="button" class="inventory-actions-menu-item" data-inventory-action="restock-item" role="menuitem" aria-label="Restock">
+                                            <x-outline-icon name="plus-circle" />
                                         </button>
                                         @endif
                                         @if($canIssueInventoryStock)
-                                        <button type="button" class="inventory-actions-menu-item" data-inventory-action="issue-item">
-                                            <span>Issue Stock</span>
+                                        <button type="button" class="inventory-actions-menu-item" data-inventory-action="issue-item" role="menuitem" aria-label="Issue Stock">
+                                            <x-outline-icon name="arrow-down-tray" />
                                         </button>
                                         @endif
                                         @if($canManageInventoryItems)
-                                        <button type="button" class="inventory-actions-menu-item" data-inventory-action="edit-item">
-                                            <span>Edit</span>
+                                        <button type="button" class="inventory-actions-menu-item" data-inventory-action="edit-item" role="menuitem" aria-label="Edit">
+                                            <x-outline-icon name="pencil-square" />
                                         </button>
                                         @endif
                                     </div>
@@ -10043,8 +10076,46 @@
     }
 
     let activeInventoryActionMenu = null;
+    let inventoryActionTooltip = null;
+    let inventoryActionTooltipButton = null;
+
+    function hideInventoryActionTooltip() {
+        if (inventoryActionTooltip) inventoryActionTooltip.hidden = true;
+        inventoryActionTooltipButton?.removeAttribute('aria-describedby');
+        inventoryActionTooltipButton = null;
+    }
+
+    function positionInventoryActionTooltip() {
+        if (!inventoryActionTooltipButton || !inventoryActionTooltip) return;
+        const anchor = inventoryActionTooltipButton.getBoundingClientRect();
+        const box = inventoryActionTooltip.getBoundingClientRect();
+        const width = document.documentElement.clientWidth;
+        const height = window.innerHeight;
+        const left = Math.max(12, Math.min(anchor.left + (anchor.width - box.width) / 2, width - box.width - 12));
+        const preferredTop = anchor.top - box.height - 8;
+        const top = preferredTop >= 12 ? preferredTop : anchor.bottom + 8;
+        inventoryActionTooltip.style.left = left + 'px';
+        inventoryActionTooltip.style.top = Math.max(12, Math.min(top, height - box.height - 12)) + 'px';
+    }
+
+    function showInventoryActionTooltip(button) {
+        hideInventoryActionTooltip();
+        if (!inventoryActionTooltip) {
+            inventoryActionTooltip = document.createElement('div');
+            inventoryActionTooltip.id = 'inventoryActionTooltip';
+            inventoryActionTooltip.className = 'inventory-action-tooltip';
+            inventoryActionTooltip.setAttribute('role', 'tooltip');
+            document.body.appendChild(inventoryActionTooltip);
+        }
+        inventoryActionTooltipButton = button;
+        inventoryActionTooltip.textContent = button.getAttribute('aria-label');
+        inventoryActionTooltip.hidden = false;
+        button.setAttribute('aria-describedby', inventoryActionTooltip.id);
+        positionInventoryActionTooltip();
+    }
 
     function closeInventoryActionMenus() {
+        hideInventoryActionTooltip();
         if (activeInventoryActionMenu) {
             const { dropdown, menu, button } = activeInventoryActionMenu;
             menu.classList.remove('is-floating');
@@ -10072,7 +10143,8 @@
 
         const edge = 12;
         const gap = 10;
-        const width = Math.min(220, Math.max(0, viewportWidth - edge * 2));
+        const actionCount = menu.querySelectorAll('.inventory-actions-menu-item').length;
+        const width = Math.min(actionCount * 40 + Math.max(0, actionCount - 1) * 8 + 18, Math.max(0, viewportWidth - edge * 2));
         menu.style.width = width + 'px';
         menu.style.maxHeight = Math.max(0, viewportHeight - edge * 2) + 'px';
         let height = menu.getBoundingClientRect().height;
@@ -10091,6 +10163,7 @@
         top = Math.max(edge, Math.min(top, viewportHeight - edge - height));
         menu.style.left = left + 'px';
         menu.style.top = top + 'px';
+        positionInventoryActionTooltip();
     }
 
     function toggleInventoryActionMenu(event) {
@@ -10115,9 +10188,20 @@
     window.addEventListener('resize', positionInventoryActionMenu);
     document.addEventListener('scroll', function(event) {
         // Do not remeasure/resize while the user scrolls the menu itself.
-        if (activeInventoryActionMenu?.menu.contains(event.target)) return;
+        if (activeInventoryActionMenu?.menu.contains(event.target)) {
+            if (inventoryActionTooltipButton?.matches(':hover, :focus')) positionInventoryActionTooltip();
+            else hideInventoryActionTooltip();
+            return;
+        }
         positionInventoryActionMenu();
     }, true);
+
+    document.querySelectorAll('.inventory-actions-menu-item').forEach(function(button) {
+        button.addEventListener('mouseenter', () => showInventoryActionTooltip(button));
+        button.addEventListener('mouseleave', hideInventoryActionTooltip);
+        button.addEventListener('focus', () => showInventoryActionTooltip(button));
+        button.addEventListener('blur', hideInventoryActionTooltip);
+    });
 
     const inventoryClickActions = new Map([
         ['open-import-manager', openInventoryImportManagerModal],

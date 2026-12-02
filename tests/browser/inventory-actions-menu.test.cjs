@@ -3,6 +3,7 @@
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
+const {execFileSync} = require('node:child_process');
 const test = require('node:test');
 
 test('Inventory actions escape last-page clipping and scroll in short viewports in both themes', {
@@ -18,8 +19,12 @@ test('Inventory actions escape last-page clipping and scroll in short viewports 
     const layout = fs.readFileSync(path.join(root, 'resources/views/layouts/admin.blade.php'), 'utf8');
     const css = [...(layout + source).matchAll(/<style\b[^>]*>([\s\S]*?)<\/style>/g)]
         .map(match => match[1].replace(/\{\{[\s\S]*?\}\}/g, '')).join('\n');
-    const menu = between('<div class="inventory-actions-menu" role="menu">', '</div>')
-        .replace(/@if\([^\n]+\)|@endif/g, '') + '</div>';
+    const php = process.env.CSP_PHP_EXECUTABLE || 'C:/xampp/php/php.exe';
+    const menu = execFileSync(php, ['tests/fixtures/inventory-actions.php'], {cwd: root, encoding: 'utf8'});
+    const viewOnlyMenu = execFileSync(php, ['tests/fixtures/inventory-actions.php', '0', '0', '0'], {cwd: root, encoding: 'utf8'});
+    assert.equal((viewOnlyMenu.match(/role="menuitem"/g) || []).length, 1);
+    assert.ok(viewOnlyMenu.includes('aria-label="View"'));
+    assert.match(source, /class="btn-icon btn-edit inventory-actions-toggle"[^>]*>[\s\S]*?<x-outline-icon name="bars-3" \/>\s*<span>Actions<\/span>/);
     const script = between('    let activeInventoryActionMenu =', '    const inventoryClickActions =')
         + `const selected=[];
            const openViewItemModal=item=>selected.push(['view',item.id]);
@@ -36,7 +41,7 @@ test('Inventory actions escape last-page clipping and scroll in short viewports 
     const browser = await chromium.launch({headless: true, executablePath: process.env.CSP_BROWSER_EXECUTABLE});
     try {
         for (const theme of ['light', 'dark']) {
-            for (const [width, height, rows] of [[1366, 768, 1], [1366, 768, 4], [390, 844, 1], [320, 180, 1]]) {
+            for (const [width, height, rows] of [[1366, 768, 1], [1366, 768, 4], [390, 844, 1], [320, 150, 1]]) {
                 const page = await browser.newPage({viewport: {width, height}});
                 const errors = [];
                 page.on('pageerror', error => errors.push(error.message));
@@ -65,11 +70,25 @@ test('Inventory actions escape last-page clipping and scroll in short viewports 
                 const box = await floating.boundingBox();
                 assert.ok(box.x >= 11 && box.y >= 11, JSON.stringify(box));
                 assert.ok(box.x + box.width <= width - 11 && box.y + box.height <= height - 11, JSON.stringify(box));
-                if (height === 180) {
+                assert.equal(await floating.locator('svg').count(), 4);
+                assert.equal(await floating.locator('button').evaluateAll(buttons => buttons.every(button => button.textContent.trim() === '')), true);
+                if (height === 150) {
                     assert.equal(await floating.evaluate(el => el.scrollHeight > el.clientHeight && getComputedStyle(el).overflowY === 'auto'), true);
                     await floating.evaluate(el => { el.scrollTop = el.scrollHeight; });
                     await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
                     assert.equal(await floating.evaluate(el => Math.abs(el.scrollTop + el.clientHeight - el.scrollHeight) <= 1), true);
+                }
+                for (const label of ['View', 'Restock', 'Issue Stock', 'Edit']) {
+                    const action = floating.getByRole('menuitem', {name: label, exact: true});
+                    await action.hover();
+                    const tooltip = page.locator('#inventoryActionTooltip');
+                    assert.equal(await tooltip.textContent(), label);
+                    assert.equal(await tooltip.isVisible(), true, `${theme} ${width}x${height} ${label}`);
+                    assert.equal(await action.getAttribute('aria-describedby'), 'inventoryActionTooltip');
+                    const tipBox = await tooltip.boundingBox();
+                    assert.ok(tipBox.x >= 11 && tipBox.x + tipBox.width <= width - 11);
+                    await action.focus();
+                    assert.equal(await tooltip.isVisible(), true);
                 }
                 if (process.env.CSP_SCREENSHOT_DIR && rows === 1) {
                     await page.screenshot({path: path.join(process.env.CSP_SCREENSHOT_DIR, `inventory-actions-${theme}-${width}x${height}.png`)});
@@ -82,6 +101,7 @@ test('Inventory actions escape last-page clipping and scroll in short viewports 
                 await toggle.click();
                 await page.keyboard.press('Escape');
                 assert.equal(await floating.count(), 0);
+                assert.equal(await page.getByRole('tooltip').count(), 0);
                 await toggle.click();
                 await page.locator('#outside').click();
                 assert.equal(await floating.count(), 0);
