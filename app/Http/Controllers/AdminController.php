@@ -7824,6 +7824,9 @@ public function updateClearance(Request $request, $id)
             [
                 'profile_kind' => 'student',
                 'required_documents' => $requestedDocuments,
+                'health_form_submission_id' => !$needsHealthFormCorrection
+                    ? app(\App\Services\HealthFormDocumentAttachmentService::class)->target($record, null, $wasAlreadyIssued)?->id
+                    : null,
                 'admin_note' => $pendingReason,
                 'requested_by_user_id' => auth()->id(),
                 'requested_at' => now(),
@@ -7999,6 +8002,9 @@ public function updateClearance(Request $request, $id)
             [
                 'profile_kind' => 'employee',
                 'required_documents' => $requestedDocuments,
+                'health_form_submission_id' => !$needsHealthFormCorrection
+                    ? app(\App\Services\HealthFormDocumentAttachmentService::class)->target($employeeProfile, null, $wasAlreadyIssued)?->id
+                    : null,
                 'admin_note' => $pendingReason,
                 'requested_by_user_id' => auth()->id(),
                 'requested_at' => now(),

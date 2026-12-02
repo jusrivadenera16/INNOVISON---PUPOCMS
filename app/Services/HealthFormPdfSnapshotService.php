@@ -719,16 +719,9 @@ class HealthFormPdfSnapshotService
         return $submission->fresh();
     }
 
-    public function refreshAfterDocumentResubmission(HealthProfile $profile, array $updatedFields): HealthFormSubmission
+    public function refreshAfterDocumentResubmission(HealthProfile $profile, array $updatedFields): ?HealthFormSubmission
     {
-        $profile->loadMissing('user');
-        $refreshed = $this->refreshExistingSnapshot($profile, $updatedFields);
-        if ($refreshed) {
-            return $refreshed;
-        }
-
-        // A correction after approval starts a new review copy; the approved PDF stays untouched.
-        return $this->recordSubmittedWithoutPdf($profile, $profile->user, $profile->health_form_category, null, true);
+        return app(HealthFormDocumentAttachmentService::class)->updateExisting($profile, $updatedFields);
     }
 
     private function submissionForUpdate(

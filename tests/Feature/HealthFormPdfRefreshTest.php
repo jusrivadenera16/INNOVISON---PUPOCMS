@@ -579,7 +579,7 @@ class HealthFormPdfRefreshTest extends TestCase
         $this->assertSame('corrected approved form', app(HealthFileStorage::class)->get($approved->pdf_path));
     }
 
-    public function test_corrected_photo_refreshes_pending_pdf_and_snapshot_then_freezes_on_approval(): void
+    public function test_corrected_photo_updates_the_attachment_without_regenerating_the_pending_pdf(): void
     {
         foreach (['Student', 'Applicant'] as $type) {
             $user = User::forceCreate(['name' => 'Corrected Patient', 'user_type' => $type]);
@@ -595,9 +595,9 @@ class HealthFormPdfRefreshTest extends TestCase
                 'profile_snapshot' => ['profile' => ['student_photo' => 'wrong-photo.png', 'home_address' => 'Staged address']],
             ]);
             $pdf = Mockery::mock(\Barryvdh\DomPDF\PDF::class);
-            $pdf->shouldReceive('setPaper')->twice()->andReturnSelf();
-            $pdf->shouldReceive('output')->twice()->andReturn('corrected PDF', 'final approved PDF');
-            Pdf::shouldReceive('loadView')->twice()->with('student.print_health_form', Mockery::on(
+            $pdf->shouldReceive('setPaper')->once()->andReturnSelf();
+            $pdf->shouldReceive('output')->once()->andReturn('final approved PDF');
+            Pdf::shouldReceive('loadView')->once()->with('student.print_health_form', Mockery::on(
                 fn (array $data) => $data['profile']->student_photo === 'new-photo.png'
             ))->andReturn($pdf);
             $service = app(HealthFormPdfSnapshotService::class);
@@ -606,6 +606,8 @@ class HealthFormPdfRefreshTest extends TestCase
             $this->assertSame(HealthFormSubmission::STATUS_NEEDS_CORRECTION, $pending->status);
             $this->assertSame('new-photo.png', data_get($pending->profile_snapshot, 'profile.student_photo'));
             $this->assertSame('Staged address', data_get($pending->profile_snapshot, 'profile.home_address'));
+            $this->assertSame($oldPath, $pending->pdf_path);
+            $this->assertSame('old PDF with wrong photo', Storage::disk('health_private')->get($oldPath));
             $pendingPath = $pending->pdf_path;
             $approved = $service->saveApprovedSnapshot($profile, $user, null, null, $pending);
             $frozenSnapshot = $approved->profile_snapshot;
@@ -654,7 +656,7 @@ class HealthFormPdfRefreshTest extends TestCase
         $this->assertSame(2, HealthFormSubmission::count());
     }
 
-    public function test_resubmission_after_approval_creates_a_new_review_copy_and_prints_it_without_overwriting_history(): void
+    public function test_document_resubmission_after_approval_updates_the_existing_attachment_without_a_new_form_or_pdf(): void
     {
         $user = User::forceCreate(['name' => 'Revision Patient']);
         $profile = HealthProfile::forceCreate(['user_id' => $user->id, 'student_photo' => 'correct-photo.png']);
@@ -666,19 +668,17 @@ class HealthFormPdfRefreshTest extends TestCase
             'submitted_at' => now()->subMonth(), 'approved_at' => now()->subMonth(),
             'profile_snapshot' => ['profile' => ['student_photo' => 'original-approved-photo.png']],
         ]);
-        $pdf = Mockery::mock(\Barryvdh\DomPDF\PDF::class);
-        $pdf->shouldReceive('setPaper')->once()->andReturnSelf();
-        $pdf->shouldReceive('output')->once()->andReturn('new review PDF');
-        Pdf::shouldReceive('loadView')->once()->andReturn($pdf);
-        $pending = app(HealthFormPdfSnapshotService::class)->refreshAfterDocumentResubmission($profile, ['student_photo']);
-        $this->assertNotSame($approved->id, $pending->id);
-        $this->assertSame(HealthFormSubmission::STATUS_SUBMITTED, $pending->status);
-        $this->assertSame('correct-photo.png', data_get($pending->profile_snapshot, 'profile.student_photo'));
+        Pdf::shouldReceive('loadView')->never();
+        $updated = app(HealthFormPdfSnapshotService::class)->refreshAfterDocumentResubmission($profile, ['student_photo']);
+        $this->assertSame($approved->id, $updated->id);
+        $this->assertSame(HealthFormSubmission::STATUS_APPROVED, $updated->status);
+        $this->assertSame(1, HealthFormSubmission::count());
+        $this->assertSame('correct-photo.png', data_get($updated->profile_snapshot, 'profile.student_photo'));
         $this->assertSame($approvedPath, $approved->fresh()->pdf_path);
-        $this->assertSame('original-approved-photo.png', data_get($approved->fresh()->profile_snapshot, 'profile.student_photo'));
+        $this->assertSame('correct-photo.png', data_get($approved->fresh()->profile_snapshot, 'profile.student_photo'));
         $this->assertSame('frozen approved PDF', Storage::disk('health_private')->get($approvedPath));
         $method = new \ReflectionMethod(\App\Http\Controllers\AppointmentController::class, 'latestHealthFormSubmissionForProfile');
-        $this->assertSame($pending->id, $method->invoke(app(\App\Http\Controllers\AppointmentController::class), $profile)->id);
+        $this->assertSame($approved->id, $method->invoke(app(\App\Http\Controllers\AppointmentController::class), $profile)->id);
     }
 
     public function test_employee_pdf_is_frozen_after_approval_and_corrections_use_a_separate_review_copy(): void
@@ -716,7 +716,7 @@ class HealthFormPdfRefreshTest extends TestCase
         $this->assertSame('frozen employee PDF', Storage::disk('health_private')->get($approvedPath));
     }
 
-    public function test_photo_resubmission_controller_refreshes_the_pending_pdf(): void
+    public function test_photo_resubmission_controller_updates_the_existing_documents_without_regenerating_the_pdf(): void
     {
         $user = User::forceCreate(['name' => 'Photo Student', 'user_type' => 'Student']);
         $user->setRelation('adminProfile', null)->setRelation('adminHubProfile', null);
@@ -728,15 +728,10 @@ class HealthFormPdfRefreshTest extends TestCase
         $submission = HealthFormSubmission::create([
             'user_id' => $user->id, 'health_profile_id' => $profile->id, 'submitted_at' => now(),
             'status' => HealthFormSubmission::STATUS_NEEDS_CORRECTION, 'pdf_path' => 'old-form.pdf',
+            'profile_snapshot' => ['profile' => ['student_photo' => 'old-photo.png']],
         ]);
         Storage::disk('health_private')->put('old-form.pdf', 'old PDF');
-        $pdf = Mockery::mock(\Barryvdh\DomPDF\PDF::class);
-        $pdf->shouldReceive('setPaper')->once()->andReturnSelf();
-        $pdf->shouldReceive('output')->once()->andReturn('corrected resubmitted PDF');
-        Pdf::shouldReceive('loadView')->once()->with('student.print_health_form', Mockery::on(
-            fn (array $data) => $data['profile']->student_photo !== 'old-photo.png'
-                && str_starts_with($data['profile']->student_photo, 'health_profiles/photos/')
-        ))->andReturn($pdf);
+        Pdf::shouldReceive('loadView')->never();
         $request = Request::create('/student/health-record/resubmit', 'POST', [], [], [
             'student_photo' => UploadedFile::fake()->image('correct.jpg', 100, 100),
         ]);
@@ -746,10 +741,12 @@ class HealthFormPdfRefreshTest extends TestCase
         $this->assertSame('For Verification', $profile->fresh()->clearance_status);
         $this->assertNotSame('old-photo.png', $profile->fresh()->student_photo);
         $this->assertSame($profile->fresh()->student_photo, data_get($submission->fresh()->profile_snapshot, 'profile.student_photo'));
-        $this->assertSame('corrected resubmitted PDF', Storage::disk('health_private')->get($submission->fresh()->pdf_path));
+        $this->assertSame('old-form.pdf', $submission->fresh()->pdf_path);
+        $this->assertSame('old PDF', Storage::disk('health_private')->get($submission->fresh()->pdf_path));
+        $this->assertSame(1, HealthFormSubmission::count());
     }
 
-    public function test_failed_resubmission_pdf_rolls_back_the_photo_and_review_state(): void
+    public function test_failed_document_attachment_update_rolls_back_the_photo_and_review_state(): void
     {
         $user = User::forceCreate(['name' => 'Retry Student', 'user_type' => 'Student']);
         $user->setRelation('adminProfile', null)->setRelation('adminHubProfile', null);
@@ -763,7 +760,10 @@ class HealthFormPdfRefreshTest extends TestCase
             'status' => HealthFormSubmission::STATUS_NEEDS_CORRECTION, 'pdf_path' => 'original-form.pdf',
         ]);
         Storage::disk('health_private')->put('original-form.pdf', 'original PDF');
-        Pdf::shouldReceive('loadView')->once()->andThrow(new \RuntimeException('PDF rendering failed'));
+        Pdf::shouldReceive('loadView')->never();
+        $attachments = Mockery::mock(\App\Services\HealthFormDocumentAttachmentService::class);
+        $attachments->shouldReceive('updateExisting')->once()->andThrow(new \RuntimeException('Document reference write failed'));
+        $this->app->instance(\App\Services\HealthFormDocumentAttachmentService::class, $attachments);
         $request = Request::create('/student/health-record/resubmit', 'POST', [], [], [
             'student_photo' => UploadedFile::fake()->image('replacement.jpg', 100, 100),
         ]);

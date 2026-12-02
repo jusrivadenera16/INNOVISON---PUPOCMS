@@ -4013,13 +4013,6 @@ public function account(Request $request)
 
         try {
             DB::beginTransaction();
-            if ($isApprovedStatus) {
-                if ($usesEmployeeHealthForm) {
-                    app(EmployeeHealthFormHistoryService::class)->ensureApprovedSnapshot($healthProfile);
-                } else {
-                    app(HealthFormPdfSnapshotService::class)->ensureApprovedSnapshot($healthProfile);
-                }
-            }
             foreach ($requiredDocuments as $document) {
                 if (!$request->hasFile($document)) {
                     continue;
@@ -4053,22 +4046,20 @@ public function account(Request $request)
             $healthProfile->resubmitted_at = now();
             $healthProfile->save();
 
-            if (!$usesEmployeeHealthForm) {
-                $reviewSubmission = app(HealthFormPdfSnapshotService::class)->refreshAfterDocumentResubmission(
-                    $healthProfile->fresh('user'), array_keys($storedPaths)
-                );
-            } else {
-                $this->generateEmployeeHealthFormPdf($healthProfile);
-                $reviewSubmission = app(EmployeeHealthFormHistoryService::class)->refreshSubmittedSnapshot(
-                    $healthProfile->fresh(['user', 'approvedBy']), $activeCorrectionRequest
-                );
-            }
+            $reviewSubmission = app(\App\Services\HealthFormDocumentAttachmentService::class)->updateExisting(
+                $healthProfile,
+                array_map(fn ($document) => $fieldMap[$document], array_keys($storedPaths)),
+                $activeCorrectionRequest,
+                $preserveApprovalHistory
+            );
 
             if ($activeCorrectionRequest) {
                 $metadata = is_array($activeCorrectionRequest->metadata) ? $activeCorrectionRequest->metadata : [];
                 $metadata['uploaded_documents'] = $storedPaths;
                 $metadata['legacy_health_profile_updated'] = true;
-                $activeCorrectionRequest->health_form_submission_id = $reviewSubmission->id;
+                if ($reviewSubmission) {
+                    $activeCorrectionRequest->health_form_submission_id = $reviewSubmission->id;
+                }
 
                 if ($activeCorrectionRequest->type === HealthProfileCorrectionRequest::TYPE_HEALTH_FORM_CORRECTION) {
                     $activeCorrectionRequest->forceFill([
