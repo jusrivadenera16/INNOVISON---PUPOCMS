@@ -3394,6 +3394,10 @@ public function account(Request $request)
     ));
     $studentUsesDependentProfile = $this->isDependentProfileUser($user);
     $studentUsesEmployeeHealthForm = !$studentUsesDependentProfile && $this->shouldUseEmployeeHealthForm($user);
+    // Requirements follow current information, not the approved display snapshot below.
+    $currentPwdRequirement = ($studentUsesEmployeeHealthForm
+        ? $user->employeeHealthProfile
+        : $user->healthProfile)?->only(['has_disability', 'pwd_id_proof']) ?? [];
     $hasSubmittedEmployeeHealthProfile = $this->hasSubmittedEmployeeHealthProfile($user);
     $hasSubmittedDependentProfile = $this->hasSubmittedDependentProfile($user);
     $hasSubmittedHealthProfile = $studentUsesEmployeeHealthForm
@@ -3592,6 +3596,7 @@ public function account(Request $request)
         'hasSubmittedHealthProfile',
         'hasSubmittedEmployeeHealthProfile',
         'studentUsesEmployeeHealthForm',
+        'currentPwdRequirement',
         'canUpdateLadderizedStudentNumber',
         'accountProfileData',
         'guisisAccountData',

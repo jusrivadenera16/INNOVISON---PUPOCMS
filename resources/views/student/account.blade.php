@@ -8880,7 +8880,14 @@ document.addEventListener('DOMContentLoaded', function () {
                 ?? optional($healthProfileRecord)->resubmission_required_fields
                 ?? []
         )->filter()->values();
-        $hasDisabilityValue = optional($healthProfileRecord)->has_disability;
+        $currentPwdRequirement = is_array($currentPwdRequirement ?? null)
+            ? $currentPwdRequirement
+            : [
+                'has_disability' => optional($healthProfileRecord)->has_disability,
+                'pwd_id_proof' => optional($healthProfileRecord)->pwd_id_proof,
+            ];
+        $currentPwdProofPath = trim((string) ($currentPwdRequirement['pwd_id_proof'] ?? ''));
+        $hasDisabilityValue = $currentPwdRequirement['has_disability'] ?? null;
         $requiresPwdIdProof = is_bool($hasDisabilityValue)
             ? $hasDisabilityValue
             : in_array(strtolower(trim((string) $hasDisabilityValue)), ['1', 'yes', 'true'], true);
@@ -8932,11 +8939,14 @@ document.addEventListener('DOMContentLoaded', function () {
             $documentPath = preg_replace('#^(?:public/)?storage/#', '', ltrim($documentPath, '/')) ?? $documentPath;
             return app(\App\Services\HealthFileStorage::class)->exists($documentPath);
         };
+        $hasCurrentPwdIdProof = $hasStoredHealthRecordDocument($currentPwdProofPath);
         $healthRecordMissingDocumentKeys = collect(array_keys($resubmissionDocumentLabels))
             ->filter(fn ($documentKey) => ($documentKey !== 'pwd_id_proof' || $requiresPwdIdProof)
                 && $healthFormSubmitted
                 && $healthProfileRecord
-                && !$hasStoredHealthRecordDocument(data_get($healthProfileRecord, $healthRecordDocumentFields[$documentKey] ?? $documentKey)))
+                && !($documentKey === 'pwd_id_proof'
+                    ? $hasCurrentPwdIdProof
+                    : $hasStoredHealthRecordDocument(data_get($healthProfileRecord, $healthRecordDocumentFields[$documentKey] ?? $documentKey))))
             ->values();
         $clinicResubmissionUploadKeys = $resubmissionDocuments
             ->filter(fn ($documentKey) => isset($resubmissionDocumentLabels[$documentKey]))
@@ -9640,7 +9650,7 @@ document.addEventListener('DOMContentLoaded', function () {
                                         'key' => 'pwd_id_proof',
                                         'title' => 'PWD ID Proof',
                                         'meta' => 'PDF Upload',
-                                        'path' => optional($healthProfileRecord)->pwd_id_proof,
+                                        'path' => $hasCurrentPwdIdProof ? $currentPwdProofPath : null,
                                         'is_image' => false,
                                     ],
                                 ];
