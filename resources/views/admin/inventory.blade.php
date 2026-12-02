@@ -4598,6 +4598,13 @@
         flex-shrink: 0;
     }
 
+    body.admin-inventory-page .inventory-actions-toggle .inventory-actions-state-icon,
+    body.admin-inventory-page .inventory-actions-toggle .inventory-actions-state-icon path {
+        color: inherit !important;
+        stroke: currentColor !important;
+        fill: none !important;
+    }
+
     body.admin-inventory-page .inventory-actions-state-icon path {
         transition: transform 260ms cubic-bezier(.2, .8, .2, 1), opacity 180ms ease;
         vector-effect: non-scaling-stroke;
@@ -6200,6 +6207,20 @@
         box-shadow:
             0 16px 30px rgba(0, 0, 0, .38),
             0 5px 14px rgba(112, 19, 27, .26) !important;
+    }
+
+    body.admin-inventory-page .inventory-filter-shell .inventory-filter-toggle:hover,
+    body.admin-inventory-page .inventory-filter-shell .inventory-filter-toggle:focus-visible,
+    html[data-theme="dark"] body.admin-inventory-page .inventory-filter-shell .inventory-filter-toggle:hover,
+    html[data-theme="dark"] body.admin-inventory-page .inventory-filter-shell .inventory-filter-toggle:focus-visible {
+        background: #facc15 !important;
+        border-color: #facc15 !important;
+        color: #70131b !important;
+    }
+
+    body.admin-inventory-page .inventory-filter-toggle > span {
+        color: inherit !important;
+        -webkit-text-fill-color: currentColor !important;
     }
 
     html[data-theme="dark"] body.admin-inventory-page .inventory-summary-card::before {

@@ -5466,7 +5466,7 @@
                     </div>
                 </div>
                 <div class="physical-vitals-heading" data-document-service-hide>
-                    <h3>Measurements and Vitals</h3>
+                    <h3>Measurements and Vitals (Optional)</h3>
                 </div>
                 <div class="form-grid-2 physical-vitals-grid" data-document-service-hide>
                     <div class="form-group">

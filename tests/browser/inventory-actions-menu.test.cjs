@@ -47,13 +47,13 @@ test('Inventory actions escape last-page clipping and scroll in short viewports 
                 const errors = [];
                 page.on('pageerror', error => errors.push(error.message));
                 const row = id => `<tr><td>Test item ${id}</td><td><div class="inventory-actions" data-inventory-item='{"id":${id}}'>
-                    <div class="inventory-actions-dropdown"><button type="button" class="inventory-actions-toggle" data-inventory-action="toggle-actions" aria-expanded="false">${stateIcon}<span>Actions</span></button>${menu}</div>
+                    <div class="inventory-actions-dropdown"><button type="button" class="btn-icon btn-edit inventory-actions-toggle" data-inventory-action="toggle-actions" aria-expanded="false">${stateIcon}<span>Actions</span></button>${menu}</div>
                     </div></td></tr>`;
                 await page.setContent(`<!doctype html><html data-theme="${theme}"><head><meta name="viewport" content="width=device-width,initial-scale=1">
                     <style>*{box-sizing:border-box}body{margin:0;font-family:Arial}${css}
                     .fixture{margin:12px;max-width:950px}#inventoryTable{width:100%;min-width:0!important}#inventoryTable td{height:76px}
                     .inventory-table-scroll{border:1px solid gray}#inventoryTablePagination{height:40px}</style></head>
-                    <body class="admin-inventory-page"><section class="fixture"><div class="inventory-table-scroll"><table id="inventoryTable"><tbody>
+                    <body class="admin-inventory-page"><section class="fixture"><div class="inventory-filter-shell is-open"><button class="inventory-filter-toggle"><span>Filter</span></button></div><div class="inventory-table-scroll"><table id="inventoryTable"><tbody>
                     ${Array.from({length:rows}, (_, i) => row(i + 1)).join('')}</tbody></table></div>
                     <div id="inventoryTablePagination"><div class="inventory-pagination-pages">
                     <button class="inventory-pagination-btn is-active" disabled>1</button><button class="inventory-pagination-btn">2</button>
@@ -64,9 +64,30 @@ test('Inventory actions escape last-page clipping and scroll in short viewports 
                     assert.deepEqual(await page.locator('.inventory-pagination-btn.is-active').evaluate(el => [getComputedStyle(el).backgroundColor, getComputedStyle(el).color]), ['rgb(159, 29, 45)', 'rgb(255, 255, 255)']);
                 }
                 const toggle = page.locator('.inventory-actions-toggle').last();
+                const iconStroke = () => toggle.locator('.actions-bar-top').evaluate(el => getComputedStyle(el).stroke);
+                const restingStroke = theme === 'dark' ? 'rgb(255, 255, 255)' : 'rgb(112, 19, 27)';
+                assert.equal(await iconStroke(), restingStroke, `${theme} closed icon`);
+                const filter = page.locator('.inventory-filter-toggle');
+                await filter.hover();
+                await page.waitForFunction(() => {
+                    const filter = document.querySelector('.inventory-filter-toggle');
+                    return getComputedStyle(filter).backgroundColor === 'rgb(250, 204, 21)'
+                        && getComputedStyle(filter.querySelector('span')).color === 'rgb(112, 19, 27)';
+                });
+                assert.deepEqual(await filter.evaluate(el => [getComputedStyle(el).backgroundColor, getComputedStyle(el.querySelector('span')).color, getComputedStyle(el.querySelector('span')).webkitTextFillColor]), ['rgb(250, 204, 21)', 'rgb(112, 19, 27)', 'rgb(112, 19, 27)']);
+                await page.mouse.move(0, 0);
+                await filter.focus();
+                await page.waitForFunction(() => getComputedStyle(document.querySelector('.inventory-filter-toggle')).color === 'rgb(112, 19, 27)');
+                assert.equal(await filter.evaluate(el => getComputedStyle(el).color), 'rgb(112, 19, 27)');
+                await filter.evaluate(el => el.parentElement.remove());
+                await page.evaluate(() => window.scrollTo(0, 0));
+                await toggle.hover();
+                await page.waitForFunction(() => getComputedStyle(document.querySelector('.inventory-actions-toggle:hover')).color === 'rgb(112, 19, 27)');
+                assert.equal(await iconStroke(), 'rgb(112, 19, 27)', `${theme} hover icon`);
                 await toggle.click();
                 await page.waitForFunction(() => getComputedStyle(document.querySelector('.inventory-actions-dropdown.is-open .actions-bar-middle')).opacity === '0');
                 assert.notEqual(await toggle.locator('.actions-bar-top').evaluate(el => getComputedStyle(el).transform), 'none');
+                assert.equal(await iconStroke(), 'rgb(112, 19, 27)', `${theme} open icon`);
                 const floating = page.locator('body > .inventory-actions-menu.is-floating');
                 assert.equal(await floating.count(), 1);
                 assert.equal(await toggle.getAttribute('aria-expanded'), 'true');
@@ -77,10 +98,14 @@ test('Inventory actions escape last-page clipping and scroll in short viewports 
                 assert.equal(await floating.locator('[data-inventory-action="issue-item"] path').getAttribute('d'), 'M12 15.75V1.5m0 0L7.5 6M12 1.5 16.5 6M7.5 10H5.25A2.25 2.25 0 0 0 3 12.25v6.5A2.25 2.25 0 0 0 5.25 21h13.5A2.25 2.25 0 0 0 21 18.75v-6.5A2.25 2.25 0 0 0 18.75 10H16.5');
                 assert.equal(await floating.locator('button').evaluateAll(buttons => buttons.every(button => button.textContent.trim() === '')), true);
                 if (height === 150) {
-                    assert.equal(await floating.evaluate(el => el.scrollHeight > el.clientHeight && getComputedStyle(el).overflowY === 'auto'), true);
+                    assert.equal(await floating.evaluate(el => getComputedStyle(el).overflowY), 'auto');
+                    // Constrain the horizontal icon row to verify scrolling even when it fits naturally.
+                    await floating.evaluate(el => { el.style.maxHeight = '32px'; });
+                    assert.equal(await floating.evaluate(el => el.scrollHeight > el.clientHeight), true);
                     await floating.evaluate(el => { el.scrollTop = el.scrollHeight; });
                     await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
                     assert.equal(await floating.evaluate(el => Math.abs(el.scrollTop + el.clientHeight - el.scrollHeight) <= 1), true);
+                    await floating.evaluate(el => { el.style.maxHeight = ''; el.scrollTop = 0; });
                 }
                 for (const label of ['View', 'Restock', 'Issue Stock', 'Edit']) {
                     const action = floating.getByRole('menuitem', {name: label, exact: true});

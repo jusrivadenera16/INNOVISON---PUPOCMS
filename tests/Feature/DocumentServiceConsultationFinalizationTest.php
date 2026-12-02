@@ -94,7 +94,7 @@ class DocumentServiceConsultationFinalizationTest extends TestCase
         }
     }
 
-    public function test_clinical_consultation_still_requires_classification_and_vitals(): void
+    public function test_clinical_consultation_requires_classification_but_not_vitals(): void
     {
         $request = Request::create('/admin/walkin/store', 'POST', [
             'service' => 'General Consultation',
@@ -106,7 +106,50 @@ class DocumentServiceConsultationFinalizationTest extends TestCase
             app(WalkInController::class)->store($request);
             $this->fail('Required clinical fields should fail validation.');
         } catch (ValidationException $exception) {
-            foreach (['condition_id', 'height', 'weight', 'temp', 'bp', 'pulse_rate', 'respiratory_rate', 'covid_status'] as $field) {
+            foreach (['condition_id', 'covid_status'] as $field) {
+                $this->assertArrayHasKey($field, $exception->errors());
+            }
+            foreach (['height', 'weight', 'temp', 'bp', 'pulse_rate', 'respiratory_rate'] as $field) {
+                $this->assertArrayNotHasKey($field, $exception->errors());
+            }
+        }
+    }
+
+    public function test_all_services_accept_missing_blank_or_partial_measurements(): void
+    {
+        foreach (['General Consultation', 'BP Monitoring', 'Wound Care', 'Clinic Document Services'] as $service) {
+            foreach ([[], ['height' => '', 'weight' => ' ', 'temp' => '', 'bp' => '', 'pulse_rate' => '', 'respiratory_rate' => ''], ['temp' => '36.5'], ['height' => '5.6', 'weight' => '143', 'temp' => '36.5', 'bp' => '120/80', 'pulse_rate' => '72', 'respiratory_rate' => '18']] as $vitals) {
+                $request = Request::create('/admin/walkin/store', 'POST', $vitals + [
+                    'service' => $service, 'remarks' => 'Test assessment.', 'covid_status' => 'No',
+                ]);
+                try {
+                    app(WalkInController::class)->store($request);
+                    $this->fail('The missing patient identifier should stop this validation-only test.');
+                } catch (ValidationException $exception) {
+                    $this->assertSame($service === 'Clinic Document Services' ? ['student_number'] : ['student_number', 'condition_id'], array_keys($exception->errors()));
+                    foreach (['height', 'weight', 'temp', 'bp', 'pulse_rate', 'respiratory_rate'] as $field) {
+                        if (!isset($vitals[$field]) || trim($vitals[$field]) === '' || $service === 'Clinic Document Services') {
+                            $this->assertNull($request->input($field));
+                        } else {
+                            $this->assertSame($vitals[$field], $request->input($field));
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    public function test_provided_invalid_measurements_are_still_rejected(): void
+    {
+        foreach (['height' => '0', 'weight' => '1101', 'temp' => '99', 'bp' => 'invalid', 'pulse_rate' => '72.5', 'respiratory_rate' => '121'] as $field => $value) {
+            $request = Request::create('/admin/walkin/store', 'POST', [
+                'service' => 'General Consultation', 'remarks' => 'Test assessment.',
+                'covid_status' => 'No', $field => $value,
+            ]);
+            try {
+                app(WalkInController::class)->store($request);
+                $this->fail('Invalid measurements must fail validation.');
+            } catch (ValidationException $exception) {
                 $this->assertArrayHasKey($field, $exception->errors());
             }
         }

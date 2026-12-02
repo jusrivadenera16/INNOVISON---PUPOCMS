@@ -141,7 +141,7 @@ class HealthRecordHistoryService
             ->get();
         foreach ($logs as $log) {
             if ($log->created_at) {
-                $events->push($this->event($log->created_at, 'Medical Information Updated', 'Completed', $log->user_name ?: 'Not recorded', [], $this->medicalChanges($log), 'Medical Information'));
+                $events->push($this->event($log->created_at, 'Medical Information Updated', 'Updated', $log->user_name ?: 'Not recorded', [], $this->medicalChanges($log), 'Medical Information'));
             }
         }
 
@@ -289,7 +289,7 @@ class HealthRecordHistoryService
                 continue;
             }
             if (str_ends_with((string) $log->event_type, '_medical_information_updated')) {
-                $events->push($this->event($log->created_at, 'Medical Information Updated', 'Completed', $actor, [], $this->medicalChanges($log), 'Medical Information'));
+                $events->push($this->event($log->created_at, 'Medical Information Updated', 'Updated', $actor, [], $this->medicalChanges($log), 'Medical Information'));
                 continue;
             }
 

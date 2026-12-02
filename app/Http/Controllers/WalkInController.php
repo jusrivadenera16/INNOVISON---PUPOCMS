@@ -2940,7 +2940,9 @@ class WalkInController extends Controller
             ->orderBy('name')
             ->get();
 
-        $conditions = \App\Models\MedicalConditions::with('category')->get();
+        $conditions = \App\Models\MedicalConditions::with('category')
+            ->orderByRaw('LOWER(TRIM(name))')
+            ->get();
         // Creation needs every active parent, including those without a first consultation entry.
         // Keep this separate from the consultation-only selectable certificate catalog below.
         $clearanceParentTypes = $this->consultationClearanceParentTypes();
@@ -3795,6 +3797,14 @@ PROMPT;
             ]);
         }
 
+        // Measurements are optional for every consultation service. Blank means not recorded.
+        foreach (['height', 'weight', 'temp', 'bp', 'pulse_rate', 'respiratory_rate'] as $vitalField) {
+            $value = $request->input($vitalField);
+            if ($value === null || (is_string($value) && trim($value) === '')) {
+                $request->merge([$vitalField => null]);
+            }
+        }
+
         // Accept the previous single-medicine payload while the form now submits arrays.
         foreach (['item_id', 'issued_quantity'] as $medicineField) {
             $value = $request->input($medicineField);
@@ -3849,12 +3859,12 @@ PROMPT;
             'remarks'      => 'required',
             'condition_id' => [$isDocumentService ? 'nullable' : 'required', 'exists:medical_conditions,id'],
             'dob'          => 'nullable|date',
-            'height'       => [$isDocumentService ? 'nullable' : 'required', 'numeric', 'min:1', 'max:10'],
-            'weight'       => [$isDocumentService ? 'nullable' : 'required', 'numeric', 'min:1', 'max:1100'],
-            'temp'         => [$isDocumentService ? 'nullable' : 'required', 'numeric', 'min:30', 'max:45'],
-            'bp'           => [$isDocumentService ? 'nullable' : 'required', 'string', 'max:20', 'regex:/^\d{2,3}\s*\/\s*\d{2,3}$/'],
-            'pulse_rate'   => [$isDocumentService ? 'nullable' : 'required', 'integer', 'min:1', 'max:300'],
-            'respiratory_rate' => [$isDocumentService ? 'nullable' : 'required', 'integer', 'min:1', 'max:120'],
+            'height'       => ['nullable', 'numeric', 'min:1', 'max:10'],
+            'weight'       => ['nullable', 'numeric', 'min:1', 'max:1100'],
+            'temp'         => ['nullable', 'numeric', 'min:30', 'max:45'],
+            'bp'           => ['nullable', 'string', 'max:20', 'regex:/^\d{2,3}\s*\/\s*\d{2,3}$/'],
+            'pulse_rate'   => ['nullable', 'integer', 'min:1', 'max:300'],
+            'respiratory_rate' => ['nullable', 'integer', 'min:1', 'max:120'],
             'covid_status' => [$isDocumentService ? 'nullable' : 'required', 'in:Yes,No'],
             'covid_positive_date' => 'required_if:covid_status,Yes|nullable|date|before_or_equal:today',
             'reason_for_visit' => 'nullable|string|max:255',

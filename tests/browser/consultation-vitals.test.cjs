@@ -16,6 +16,11 @@ test('consultation opts out of the shared microphone wrapper without disabling i
     assert.doesNotMatch(source, /voice-field-inline-mic|class="[^"]*voice-field-wrap/);
 });
 
+test('medical classification options are loaded alphabetically', () => {
+    const controller = fs.readFileSync(path.join(root, 'app/Http/Controllers/WalkInController.php'), 'utf8');
+    assert.match(controller, /MedicalConditions::with\('category'\)\s*->orderByRaw\('LOWER\(TRIM\(name\)\)'\)\s*->get\(\)/);
+});
+
 test('vitals have no inner borders, keep inset values and validation in light/dark mode', {
     skip: !process.env.CSP_PLAYWRIGHT_MODULE, timeout: 120000,
 }, async () => {
@@ -51,6 +56,8 @@ test('vitals have no inner borders, keep inset values and validation in light/da
             await page.goto('http://localhost/consultation-vitals-test');
             const fields = page.locator('input[data-vital]');
             assert.equal(await fields.count(), 6);
+            assert.equal(await fields.evaluateAll(inputs => inputs.every(input => !input.required)), true);
+            assert.match(await page.locator('.physical-vitals-heading').innerText(), /Optional/);
             const validValues = ['5.6', '143', '36.5', '120/80', '72', '18'];
             for (let index = 0; index < 6; index++) {
                 const field = fields.nth(index);
@@ -80,6 +87,7 @@ test('vitals have no inner borders, keep inset values and validation in light/da
                     assert.notEqual(style.unit, 'none');
                     const groupHeight = await field.locator('..').evaluate(group => group.getBoundingClientRect().height);
                     if (!value) emptyHeight = groupHeight;
+                    if (!value) assert.equal(await field.evaluate(input => input.checkValidity() && !input.classList.contains('is-invalid')), true);
                     if (value) {
                         const valid = value === validValues[index];
                         assert.equal(await field.evaluate(input => input.classList.contains('is-valid')), valid);

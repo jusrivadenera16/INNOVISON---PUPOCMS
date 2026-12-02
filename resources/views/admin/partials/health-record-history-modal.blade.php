@@ -72,11 +72,13 @@
     .health-record-history-item[data-history-status="pending-resubmission"] .health-record-history-status,
     .health-record-history-item[data-history-status="needs-correction"] .health-record-history-status { background: #fff0c2; color: #8d4300; }
     .health-record-history-item[data-history-status="approved"] .health-record-history-status,
+    .health-record-history-item[data-history-status="submitted"] .health-record-history-status,
+    .health-record-history-item[data-history-status="updated"] .health-record-history-status,
+    .health-record-history-item[data-history-status="completed"] .health-record-history-status,
     .health-record-history-item[data-history-status="restored"] .health-record-history-status { background: #dff5e4; color: #12632b; }
     .health-record-history-item[data-history-status="revoked"] .health-record-history-status,
     .health-record-history-item[data-history-status="pulled-out"] .health-record-history-status,
     .health-record-history-item[data-history-status="cancelled"] .health-record-history-status { background: #fbe0e5; color: #8f1422; }
-    .health-record-history-item[data-history-category="Medical Information"] .health-record-history-status { background: #edf0fc; color: #433489; }
     .health-record-history-chevron { flex: 0 0 auto; width: 17px; height: 17px; color: #86142a; transition: transform .2s; }
     .health-record-history-item[open] .health-record-history-chevron { transform: rotate(180deg); }
     .health-record-history-detail {
