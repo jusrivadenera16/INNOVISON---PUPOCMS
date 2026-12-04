@@ -32,7 +32,7 @@
             padding: 28px 12px 120px;
         }
 
-        body.dependent-profile-page .system-footer {
+        body.guest-profile-page .system-footer {
             position: fixed;
             left: 0;
             right: 0;
@@ -232,11 +232,11 @@
             cursor: not-allowed;
         }
 
-        .dependent-select-wrap {
+        .guest-select-wrap {
             position: relative;
         }
 
-        .dependent-select-js .form-select.select-enhanced-original {
+        .guest-select-js .form-select.select-enhanced-original {
             position: absolute !important;
             width: 1px !important;
             height: 1px !important;
@@ -245,7 +245,7 @@
             pointer-events: none !important;
         }
 
-        .dependent-select-button {
+        .guest-select-button {
             width: 100%;
             min-height: 46px;
             display: flex;
@@ -265,21 +265,21 @@
             transition: border-color .22s ease, box-shadow .22s ease;
         }
 
-        .dependent-select-button:focus-visible,
-        .dependent-select-wrap.is-open .dependent-select-button {
+        .guest-select-button:focus-visible,
+        .guest-select-wrap.is-open .guest-select-button {
             outline: none;
             border-color: var(--clinic-yellow);
             box-shadow: 0 0 0 3px rgba(250, 204, 21, 0.24);
         }
 
-        .dependent-select-value {
+        .guest-select-value {
             min-width: 0;
             overflow: hidden;
             text-overflow: ellipsis;
             white-space: nowrap;
         }
 
-        .dependent-select-chevron {
+        .guest-select-chevron {
             width: 18px;
             height: 18px;
             flex: 0 0 auto;
@@ -287,11 +287,11 @@
             transition: transform .22s ease;
         }
 
-        .dependent-select-wrap.is-open .dependent-select-chevron {
+        .guest-select-wrap.is-open .guest-select-chevron {
             transform: rotate(180deg);
         }
 
-        .dependent-select-menu {
+        .guest-select-menu {
             position: absolute;
             top: calc(100% + 7px);
             left: 0;
@@ -307,12 +307,12 @@
             box-shadow: 0 18px 34px rgba(15, 23, 42, 0.18);
         }
 
-        .dependent-select-wrap.is-open .dependent-select-menu {
+        .guest-select-wrap.is-open .guest-select-menu {
             display: grid;
             gap: 6px;
         }
 
-        .dependent-select-option {
+        .guest-select-option {
             position: relative;
             isolation: isolate;
             overflow: hidden;
@@ -331,7 +331,7 @@
             transition: background .22s ease, color .22s ease, border-color .22s ease;
         }
 
-        .dependent-select-option::before {
+        .guest-select-option::before {
             content: "";
             position: absolute;
             inset: 0;
@@ -342,32 +342,32 @@
             pointer-events: none;
         }
 
-        .dependent-select-option > span {
+        .guest-select-option > span {
             position: relative;
             z-index: 1;
         }
 
-        .dependent-select-option:hover,
-        .dependent-select-option:focus-visible {
+        .guest-select-option:hover,
+        .guest-select-option:focus-visible {
             border-color: #eab308;
             background: var(--clinic-yellow);
             color: #70131b;
             outline: none;
         }
 
-        .dependent-select-option:hover::before,
-        .dependent-select-option:focus-visible::before {
+        .guest-select-option:hover::before,
+        .guest-select-option:focus-visible::before {
             transform: translateX(0);
         }
 
-        .dependent-select-option.is-selected {
+        .guest-select-option.is-selected {
             border-color: var(--clinic-maroon);
             background: var(--clinic-maroon);
             color: #ffffff;
         }
 
-        .dependent-select-option.is-selected:hover,
-        .dependent-select-option.is-selected:focus-visible {
+        .guest-select-option.is-selected:hover,
+        .guest-select-option.is-selected:focus-visible {
             border-color: var(--clinic-maroon);
             background: var(--clinic-maroon);
             color: #ffffff;
@@ -394,7 +394,7 @@
             accent-color: var(--clinic-maroon);
         }
 
-        .dependent-privacy-note {
+        .guest-privacy-note {
             margin-top: 20px;
             padding: 16px;
             border: 1px solid rgba(127, 29, 45, 0.22);
@@ -405,11 +405,11 @@
             line-height: 1.5;
         }
 
-        .dependent-privacy-note > p {
+        .guest-privacy-note > p {
             margin: 6px 0 0;
         }
 
-        .dependent-privacy-note .certify-row {
+        .guest-privacy-note .certify-row {
             margin-top: 12px;
         }
 
@@ -517,7 +517,7 @@
             }
         }
 
-        .dependent-category-header {
+        .guest-category-header {
             display: flex;
             align-items: center;
             gap: 12px;
@@ -526,7 +526,7 @@
             border-bottom: 1px solid rgba(127, 29, 45, 0.14);
         }
 
-        .dependent-category-icon {
+        .guest-category-icon {
             width: 34px;
             height: 34px;
             display: grid;
@@ -537,7 +537,7 @@
             color: #ffffff;
         }
 
-        .dependent-category-icon svg {
+        .guest-category-icon svg {
             width: 18px;
             height: 18px;
             fill: none;
@@ -547,11 +547,11 @@
             stroke-width: 1.8;
         }
 
-        .dependent-category-header h2 {
+        .guest-category-header h2 {
             margin: 0;
         }
 
-        .dependent-category-note {
+        .guest-category-note {
             margin: 2px 0 0;
             color: #64748b;
             font-size: 0.76rem;
@@ -559,26 +559,26 @@
             line-height: 1.35;
         }
 
-        .dependent-address-grid {
+        .guest-address-grid {
             display: grid;
             grid-template-columns: repeat(2, minmax(0, 1fr));
             gap: 12px;
         }
 
-        .dependent-address-grid > .form-field {
+        .guest-address-grid > .form-field {
             min-width: 0;
         }
 
-        .dependent-address-grid > .form-field:nth-child(1) { grid-column: 1; grid-row: 1; }
-        .dependent-address-grid > .form-field:nth-child(2) { grid-column: 2; grid-row: 1; }
-        .dependent-address-grid > .form-field:nth-child(3) { grid-column: 1; grid-row: 2; }
-        .dependent-address-grid > .form-field:nth-child(4) { grid-column: 2; grid-row: 2; }
+        .guest-address-grid > .form-field:nth-child(1) { grid-column: 1; grid-row: 1; }
+        .guest-address-grid > .form-field:nth-child(2) { grid-column: 2; grid-row: 1; }
+        .guest-address-grid > .form-field:nth-child(3) { grid-column: 1; grid-row: 2; }
+        .guest-address-grid > .form-field:nth-child(4) { grid-column: 2; grid-row: 2; }
 
-        .dependent-address-grid .clinic-select-wrap {
+        .guest-address-grid .clinic-select-wrap {
             position: relative;
         }
 
-        .dependent-address-grid .clinic-select-native {
+        .guest-address-grid .clinic-select-native {
             position: absolute !important;
             width: 1px !important;
             height: 1px !important;
@@ -587,8 +587,8 @@
             pointer-events: none !important;
         }
 
-        .dependent-address-grid .clinic-select-display,
-        .dependent-address-grid .address-field-control {
+        .guest-address-grid .clinic-select-display,
+        .guest-address-grid .address-field-control {
             min-height: 42px;
             border: 1px solid rgba(148, 163, 184, 0.42);
             border-radius: 6px;
@@ -596,7 +596,7 @@
             box-shadow: none;
         }
 
-        .dependent-address-grid .clinic-select-display {
+        .guest-address-grid .clinic-select-display {
             display: flex;
             align-items: center;
             gap: 0;
@@ -609,16 +609,16 @@
             text-align: left;
         }
 
-        .dependent-address-grid .clinic-select-display:hover,
-        .dependent-address-grid .clinic-select-display:focus,
-        .dependent-address-grid .clinic-select-display.is-open,
-        .dependent-address-grid .address-field-control:focus-within {
+        .guest-address-grid .clinic-select-display:hover,
+        .guest-address-grid .clinic-select-display:focus,
+        .guest-address-grid .clinic-select-display.is-open,
+        .guest-address-grid .address-field-control:focus-within {
             border-color: rgba(127, 29, 45, 0.68);
             box-shadow: 0 0 0 3px rgba(127, 29, 45, 0.08);
             outline: none;
         }
 
-        .dependent-address-grid .address-field-icon {
+        .guest-address-grid .address-field-icon {
             display: inline-grid;
             place-items: center;
             align-self: stretch;
@@ -629,7 +629,7 @@
             color: #475569;
         }
 
-        .dependent-address-grid .address-field-icon svg {
+        .guest-address-grid .address-field-icon svg {
             width: 18px;
             height: 18px;
             fill: none;
@@ -639,7 +639,7 @@
             stroke-width: 1.8;
         }
 
-        .dependent-address-grid .clinic-select-value {
+        .guest-address-grid .clinic-select-value {
             min-width: 0;
             padding: 9px 0;
             overflow: hidden;
@@ -647,12 +647,12 @@
             text-overflow: ellipsis;
         }
 
-        .dependent-address-grid .clinic-select-wrap::after,
-        .dependent-address-grid .clinic-select-wrap::before {
+        .guest-address-grid .clinic-select-wrap::after,
+        .guest-address-grid .clinic-select-wrap::before {
             display: none;
         }
 
-        .dependent-address-grid .clinic-select-wrap::after {
+        .guest-address-grid .clinic-select-wrap::after {
             content: "";
             display: block;
             position: absolute;
@@ -666,7 +666,7 @@
             pointer-events: none;
         }
 
-        .dependent-address-grid .clinic-select-menu {
+        .guest-address-grid .clinic-select-menu {
             position: absolute;
             top: calc(100% + 7px);
             left: 0;
@@ -683,11 +683,11 @@
             box-shadow: 0 18px 34px rgba(15, 23, 42, 0.18);
         }
 
-        .dependent-address-grid .clinic-select-wrap.is-open .clinic-select-menu {
+        .guest-address-grid .clinic-select-wrap.is-open .clinic-select-menu {
             display: grid;
         }
 
-        .dependent-address-grid .clinic-select-option {
+        .guest-address-grid .clinic-select-option {
             width: 100%;
             min-height: 40px;
             padding: 9px 12px;
@@ -702,22 +702,22 @@
             cursor: pointer;
         }
 
-        .dependent-address-grid .clinic-select-option:hover,
-        .dependent-address-grid .clinic-select-option:focus-visible,
-        .dependent-address-grid .clinic-select-option.is-selected {
+        .guest-address-grid .clinic-select-option:hover,
+        .guest-address-grid .clinic-select-option:focus-visible,
+        .guest-address-grid .clinic-select-option.is-selected {
             border-color: var(--clinic-maroon);
             background: var(--clinic-maroon);
             color: #ffffff;
             outline: none;
         }
 
-        .dependent-address-grid .address-field-control {
+        .guest-address-grid .address-field-control {
             display: flex;
             align-items: stretch;
             overflow: hidden;
         }
 
-        .dependent-address-grid .address-field-control .form-control {
+        .guest-address-grid .address-field-control .form-control {
             flex: 1;
             min-width: 0;
             min-height: 40px;
@@ -728,7 +728,7 @@
             box-shadow: none;
         }
 
-        .dependent-address-lookup-status {
+        .guest-address-lookup-status {
             margin: 8px 0 0;
             color: #64748b;
             font-size: 0.74rem;
@@ -743,11 +743,11 @@
             line-height: 1.2;
         }
 
-        .dependent-address-lookup-status.is-error {
+        .guest-address-lookup-status.is-error {
             color: #9f1239;
         }
 
-        .dependent-address-grid .location-select-search {
+        .guest-address-grid .location-select-search {
             width: 100%;
             min-height: 38px;
             margin-bottom: 2px;
@@ -760,21 +760,21 @@
             font-size: 0.82rem;
         }
 
-        .dependent-address-grid .location-select-search:focus {
+        .guest-address-grid .location-select-search:focus {
             outline: none;
             border-color: var(--clinic-maroon);
             box-shadow: 0 0 0 3px rgba(127, 29, 45, 0.08);
         }
 
-        .dependent-address-grid .location-select-empty {
+        .guest-address-grid .location-select-empty {
             padding: 10px;
             color: #64748b;
             font-size: 0.78rem;
             font-weight: 700;
         }
 
-        .profile-section .dependent-field-control,
-        .profile-section .dependent-select-button {
+        .profile-section .guest-field-control,
+        .profile-section .guest-select-button {
             min-height: 42px;
             border: 1px solid rgba(148, 163, 184, 0.42);
             border-radius: 6px;
@@ -782,21 +782,21 @@
             box-shadow: none;
         }
 
-        .profile-section .dependent-field-control {
+        .profile-section .guest-field-control {
             display: flex;
             align-items: stretch;
             overflow: hidden;
         }
 
-        .profile-section .dependent-field-control:focus-within,
-        .profile-section .dependent-select-button:focus-visible,
-        .profile-section .dependent-select-wrap.is-open .dependent-select-button {
+        .profile-section .guest-field-control:focus-within,
+        .profile-section .guest-select-button:focus-visible,
+        .profile-section .guest-select-wrap.is-open .guest-select-button {
             border-color: rgba(127, 29, 45, 0.68);
             box-shadow: 0 0 0 3px rgba(127, 29, 45, 0.08);
             outline: none;
         }
 
-        .profile-section .dependent-field-control.is-invalid {
+        .profile-section .guest-field-control.is-invalid {
             border-color: #dc2626;
             background: #fff7f7;
             box-shadow: 0 0 0 3px rgba(220, 38, 38, 0.10);
@@ -806,7 +806,7 @@
             color: #b91c1c;
         }
 
-        .dependent-validation-message {
+        .guest-validation-message {
             display: none;
             margin-top: 5px;
             color: #b91c1c;
@@ -815,12 +815,12 @@
             line-height: 1.2;
         }
 
-        .dependent-validation-message.is-visible {
+        .guest-validation-message.is-visible {
             display: block;
         }
 
-        .profile-section .dependent-field-control .address-field-icon,
-        .profile-section .dependent-select-button .address-field-icon {
+        .profile-section .guest-field-control .address-field-icon,
+        .profile-section .guest-select-button .address-field-icon {
             display: inline-grid;
             place-items: center;
             align-self: stretch;
@@ -831,8 +831,8 @@
             color: #475569;
         }
 
-        .profile-section .dependent-field-control .address-field-icon svg,
-        .profile-section .dependent-select-button .address-field-icon svg {
+        .profile-section .guest-field-control .address-field-icon svg,
+        .profile-section .guest-select-button .address-field-icon svg {
             width: 18px;
             height: 18px;
             fill: none;
@@ -842,7 +842,7 @@
             stroke-width: 1.8;
         }
 
-        .profile-section .dependent-field-control .form-control {
+        .profile-section .guest-field-control .form-control {
             flex: 1;
             min-width: 0;
             min-height: 40px;
@@ -857,16 +857,16 @@
             box-shadow: none;
         }
 
-        .profile-section .dependent-field-control .form-control[readonly] {
+        .profile-section .guest-field-control .form-control[readonly] {
             background: transparent;
             color: #334155;
         }
 
-        .profile-section .dependent-select-wrap {
+        .profile-section .guest-select-wrap {
             position: relative;
         }
 
-        .profile-section .dependent-select-button {
+        .profile-section .guest-select-button {
             width: 100%;
             display: flex;
             align-items: center;
@@ -878,7 +878,7 @@
             text-align: left;
         }
 
-        .profile-section .dependent-select-value {
+        .profile-section .guest-select-value {
             min-width: 0;
             padding: 9px 0;
             overflow: hidden;
@@ -887,7 +887,7 @@
             white-space: nowrap;
         }
 
-        .profile-section .dependent-select-chevron {
+        .profile-section .guest-select-chevron {
             width: 18px;
             height: 18px;
             flex: 0 0 auto;
@@ -898,7 +898,7 @@
             transition: transform .22s ease;
         }
 
-        .profile-section .dependent-select-menu {
+        .profile-section .guest-select-menu {
             top: calc(100% + 7px);
             z-index: 90;
             gap: 6px;
@@ -906,20 +906,20 @@
             border-radius: 8px;
         }
 
-        .profile-section .dependent-select-option {
+        .profile-section .guest-select-option {
             border-radius: 6px;
             background: linear-gradient(180deg, #ffffff 0%, #f8fafc 100%);
             color: var(--clinic-maroon);
             box-shadow: none;
         }
 
-        .profile-section .dependent-select-option::before {
+        .profile-section .guest-select-option::before {
             display: none;
         }
 
-        .profile-section .dependent-select-option:hover,
-        .profile-section .dependent-select-option:focus-visible,
-        .profile-section .dependent-select-option.is-selected {
+        .profile-section .guest-select-option:hover,
+        .profile-section .guest-select-option:focus-visible,
+        .profile-section .guest-select-option.is-selected {
             border-color: transparent;
             background: linear-gradient(135deg, var(--clinic-maroon) 0%, var(--clinic-maroon-dark) 100%);
             color: #ffffff;
@@ -927,30 +927,30 @@
             outline: none;
         }
 
-        .profile-section .dependent-select-wrap.is-open .dependent-select-chevron {
+        .profile-section .guest-select-wrap.is-open .guest-select-chevron {
             transform: rotate(180deg);
         }
 
         @media (max-width: 768px) {
-            .dependent-address-grid {
+            .guest-address-grid {
                 grid-template-columns: minmax(0, 1fr);
             }
 
-            .dependent-address-grid > .form-field:nth-child(1),
-            .dependent-address-grid > .form-field:nth-child(2),
-            .dependent-address-grid > .form-field:nth-child(3),
-            .dependent-address-grid > .form-field:nth-child(4) {
+            .guest-address-grid > .form-field:nth-child(1),
+            .guest-address-grid > .form-field:nth-child(2),
+            .guest-address-grid > .form-field:nth-child(3),
+            .guest-address-grid > .form-field:nth-child(4) {
                 grid-column: 1;
                 grid-row: auto;
             }
 
-            .dependent-category-header {
+            .guest-category-header {
                 align-items: flex-start;
             }
         }
     </style>
 </head>
-<body class="dependent-profile-page">
+<body class="guest-profile-page">
     <div class="profile-shell">
         <div class="profile-topbar">
             <div class="profile-brand">
@@ -970,7 +970,7 @@
                     </svg>
                 </span>
                 <div>
-                    <h1>Dependent Information</h1>
+                    <h1>Guest Information</h1>
                     <p>Please provide your basic personal and contact information for the clinic record.</p>
                 </div>
             </div>
@@ -983,46 +983,46 @@
                 <div class="alert alert-danger">{{ $errors->first() }}</div>
             @endif
 
-            <form action="{{ route('dependent.profile.store') }}" method="POST" id="dependent_profile_form">
+            <form action="{{ route('store.health.form.guest') }}" method="POST" id="guest_profile_form">
                 @csrf
                 <input type="hidden" id="home_address" name="home_address" value="{{ old('home_address', $prefill['home_address'] ?? '') }}">
 
                 <section class="profile-section">
-                    <div class="dependent-category-header">
-                        <span class="dependent-category-icon" aria-hidden="true">
+                    <div class="guest-category-header">
+                        <span class="guest-category-icon" aria-hidden="true">
                             <svg viewBox="0 0 24 24"><path d="M20 21a8 8 0 0 0-16 0"></path><circle cx="12" cy="7" r="4"></circle></svg>
                         </span>
                         <div>
                             <h2>Personal Information</h2>
-                            <p class="dependent-category-note">Review your identity and personal details.</p>
+                            <p class="guest-category-note">Review your identity and personal details.</p>
                         </div>
                     </div>
                     <div class="field-stack">
                     <div class="field-grid four">
                         <div class="form-field">
                             <label class="form-label" for="first_name">First Name <span class="required">*</span></label>
-                            <div class="dependent-field-control">
+                            <div class="guest-field-control">
                                 <span class="address-field-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M20 21a8 8 0 0 0-16 0"></path><circle cx="12" cy="7" r="4"></circle></svg></span>
                                 <input id="first_name" name="first_name" class="form-control" value="{{ old('first_name', $prefill['first_name'] ?? '') }}" required maxlength="120" readonly aria-readonly="true">
                             </div>
                         </div>
                         <div class="form-field">
                             <label class="form-label" for="middle_name">Middle Name</label>
-                            <div class="dependent-field-control">
+                            <div class="guest-field-control">
                                 <span class="address-field-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M20 21a8 8 0 0 0-16 0"></path><circle cx="12" cy="7" r="4"></circle></svg></span>
                                 <input id="middle_name" name="middle_name" class="form-control" value="{{ old('middle_name', $prefill['middle_name'] ?? '') }}" maxlength="120" readonly aria-readonly="true">
                             </div>
                         </div>
                         <div class="form-field">
                             <label class="form-label" for="last_name">Last Name <span class="required">*</span></label>
-                            <div class="dependent-field-control">
+                            <div class="guest-field-control">
                                 <span class="address-field-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M20 21a8 8 0 0 0-16 0"></path><circle cx="12" cy="7" r="4"></circle></svg></span>
                                 <input id="last_name" name="last_name" class="form-control" value="{{ old('last_name', $prefill['last_name'] ?? '') }}" required maxlength="120" readonly aria-readonly="true">
                             </div>
                         </div>
                         <div class="form-field">
                             <label class="form-label" for="suffix_name">Suffix</label>
-                            <div class="dependent-field-control">
+                            <div class="guest-field-control">
                                 <span class="address-field-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M20 21a8 8 0 0 0-16 0"></path><circle cx="12" cy="7" r="4"></circle></svg></span>
                                 <input id="suffix_name" name="suffix_name" class="form-control" value="{{ old('suffix_name', $prefill['suffix_name'] ?? '') }}" maxlength="120" readonly aria-readonly="true">
                             </div>
@@ -1032,14 +1032,14 @@
                     <div class="field-grid">
                         <div class="form-field">
                             <label class="form-label" for="email">Email Address <span class="required">*</span></label>
-                            <div class="dependent-field-control">
+                            <div class="guest-field-control">
                                 <span class="address-field-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"></rect><path d="m3 7 9 6 9-6"></path></svg></span>
                                 <input id="email" name="email" type="email" class="form-control" value="{{ old('email', $prefill['email'] ?? '') }}" required maxlength="255" readonly aria-readonly="true">
                             </div>
                         </div>
                         <div class="form-field">
                             <label class="form-label" for="id_number">ID Number</label>
-                            <div class="dependent-field-control">
+                            <div class="guest-field-control">
                                 <span class="address-field-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"></rect><path d="M7 9h4M7 13h7M7 16h5"></path></svg></span>
                                 <input id="id_number" name="id_number" class="form-control" value="{{ old('id_number', $prefill['id_number'] ?? '') }}" maxlength="120">
                             </div>
@@ -1049,15 +1049,15 @@
                     <div class="field-grid">
                         <div class="form-field">
                             <label class="form-label" for="birthday">Birthday <span class="required">*</span></label>
-                            <div class="dependent-field-control">
+                            <div class="guest-field-control">
                                 <span class="address-field-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"></rect><path d="M16 3v4M8 3v4M3 10h18"></path></svg></span>
                                 <input id="birthday" name="birthday" type="date" class="form-control" value="{{ old('birthday', $prefill['birthday'] ?? '') }}" min="1950-01-01" max="{{ now()->subYears(15)->toDateString() }}" required>
                             </div>
-                            <small class="dependent-validation-message" data-birthday-validation-error></small>
+                            <small class="guest-validation-message" data-birthday-validation-error></small>
                         </div>
                         <div class="form-field">
                             <label class="form-label" for="age">Age <span class="required">*</span></label>
-                            <div class="dependent-field-control">
+                            <div class="guest-field-control">
                                 <span class="address-field-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"></circle><path d="M12 8v4l2.5 2"></path></svg></span>
                                 <input id="age" name="age" type="number" min="15" max="100" class="form-control" value="{{ old('age', $prefill['age'] ?? '') }}" required readonly>
                             </div>
@@ -1090,17 +1090,17 @@
                     </div>
                 </section>
 
-                <section class="profile-section dependent-address-section">
-                    <div class="dependent-category-header">
-                        <span class="dependent-category-icon" aria-hidden="true">
+                <section class="profile-section guest-address-section">
+                    <div class="guest-category-header">
+                        <span class="guest-category-icon" aria-hidden="true">
                             <svg viewBox="0 0 24 24"><path d="M12 21s7-6.2 7-12a7 7 0 1 0-14 0c0 5.8 7 12 7 12Z"></path><circle cx="12" cy="9" r="2.5"></circle></svg>
                         </span>
                         <div>
                             <h2>Address Information</h2>
-                            <p class="dependent-category-note">Select your province, city or municipality, barangay, then enter your street or house number.</p>
+                            <p class="guest-category-note">Select your province, city or municipality, barangay, then enter your street or house number.</p>
                         </div>
                     </div>
-                    <div class="dependent-address-grid">
+                    <div class="guest-address-grid">
                         <div class="form-field">
                             <label class="form-label" for="province">Province <span class="required">*</span></label>
                             <div class="clinic-select-wrap location-select-wrap" data-address-level="province" data-select-placeholder="Select province">
@@ -1157,31 +1157,31 @@
                             </div>
                         </div>
                     </div>
-                    <p class="dependent-address-lookup-status" id="dependentAddressLookupStatus">Select a province, then a city/municipality and barangay.</p>
+                    <p class="guest-address-lookup-status" id="guestAddressLookupStatus">Select a province, then a city/municipality and barangay.</p>
                 </section>
 
                 <section class="profile-section">
-                    <div class="dependent-category-header">
-                        <span class="dependent-category-icon" aria-hidden="true">
+                    <div class="guest-category-header">
+                        <span class="guest-category-icon" aria-hidden="true">
                             <svg viewBox="0 0 24 24"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1 1 .4 2 .7 2.9a2 2 0 0 1-.5 2.1L8 9.9a16 16 0 0 0 6 6l1.2-1.3a2 2 0 0 1 2.1-.5c.9.3 1.9.6 2.9.7A2 2 0 0 1 22 16.9Z"></path></svg>
                             </span>
                             <div>
                             <h2>Contact Information</h2>
-                            <p class="dependent-category-note">Provide the dependent's contact details.</p>
+                            <p class="guest-category-note">Provide the guest's contact details.</p>
                         </div>
                     </div>
                     <div class="field-grid">
                         <div class="form-field">
                             <label class="form-label" for="contact_no">Contact Number <span class="required">*</span></label>
-                            <div class="dependent-field-control">
+                            <div class="guest-field-control">
                                 <span class="address-field-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M6 3h4l2 5-2.5 1.5a13 13 0 0 0 5 5L16 12l5 2v4c0 1.1-.9 2-2 2C10.7 20 4 13.3 4 5a2 2 0 0 1 2-2Z"></path></svg></span>
                                 <input id="contact_no" name="contact_no" class="form-control" value="{{ old('contact_no', $prefill['contact_no'] ?? '') }}" required inputmode="numeric" pattern="09[0-9]{9}" minlength="11" maxlength="11" data-numeric-contact data-validation-message="Please put an 11-digit mobile number starting with 09.">
                             </div>
-                            <small class="dependent-validation-message" data-contact-validation-error>Please put an 11-digit mobile number starting with 09.</small>
+                            <small class="guest-validation-message" data-contact-validation-error>Please put an 11-digit mobile number starting with 09.</small>
                         </div>
                         <div class="form-field">
                             <label class="form-label" for="landline">Landline</label>
-                            <div class="dependent-field-control">
+                            <div class="guest-field-control">
                                 <span class="address-field-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M6 3h4l2 5-2.5 1.5a13 13 0 0 0 5 5L16 12l5 2v4c0 1.1-.9 2-2 2C10.7 20 4 13.3 4 5a2 2 0 0 1 2-2Z"></path></svg></span>
                                 <input id="landline" name="landline" class="form-control" value="{{ old('landline', $prefill['landline'] ?? '') }}" maxlength="20">
                             </div>
@@ -1190,50 +1190,50 @@
                 </section>
 
                 <section class="profile-section">
-                    <div class="dependent-category-header">
-                        <span class="dependent-category-icon" aria-hidden="true">
+                    <div class="guest-category-header">
+                        <span class="guest-category-icon" aria-hidden="true">
                             <svg viewBox="0 0 24 24"><path d="M20 21a8 8 0 0 0-16 0"></path><circle cx="12" cy="7" r="4"></circle></svg>
                         </span>
                         <div>
                             <h2>Emergency Contact Information</h2>
-                            <p class="dependent-category-note">Provide someone the clinic can contact in an emergency.</p>
+                            <p class="guest-category-note">Provide someone the clinic can contact in an emergency.</p>
                         </div>
                     </div>
                     <div class="field-grid">
                         <div class="form-field">
                             <label class="form-label" for="emergency_contact_name">Emergency Person <span class="required">*</span></label>
-                            <div class="dependent-field-control">
+                            <div class="guest-field-control">
                                 <span class="address-field-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M20 21a8 8 0 0 0-16 0"></path><circle cx="12" cy="7" r="4"></circle></svg></span>
                                 <input id="emergency_contact_name" name="emergency_contact_name" class="form-control" value="{{ old('emergency_contact_name', $prefill['emergency_contact_name'] ?? '') }}" required maxlength="255">
                             </div>
                         </div>
                         <div class="form-field">
                             <label class="form-label" for="emergency_contact_no">Emergency Contact Number <span class="required">*</span></label>
-                            <div class="dependent-field-control">
+                            <div class="guest-field-control">
                                 <span class="address-field-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M6 3h4l2 5-2.5 1.5a13 13 0 0 0 5 5L16 12l5 2v4c0 1.1-.9 2-2 2C10.7 20 4 13.3 4 5a2 2 0 0 1 2-2Z"></path></svg></span>
                                 <input id="emergency_contact_no" name="emergency_contact_no" class="form-control" value="{{ old('emergency_contact_no', $prefill['emergency_contact_no'] ?? '') }}" required inputmode="numeric" pattern="09[0-9]{9}" minlength="11" maxlength="11" data-numeric-contact data-validation-message="Please put an 11-digit mobile number starting with 09.">
                             </div>
-                            <small class="dependent-validation-message" data-contact-validation-error>Please put an 11-digit mobile number starting with 09.</small>
+                            <small class="guest-validation-message" data-contact-validation-error>Please put an 11-digit mobile number starting with 09.</small>
                         </div>
                     </div>
                 </section>
 
-                <label class="certify-row" for="dependent_profile_certified">
-                    <input id="dependent_profile_certified" type="checkbox" name="dependent_profile_certified" value="1" required {{ old('dependent_profile_certified') ? 'checked' : '' }}>
+                <label class="certify-row" for="guest_profile_certified">
+                    <input id="guest_profile_certified" type="checkbox" name="guest_profile_certified" value="1" required {{ old('guest_profile_certified') ? 'checked' : '' }}>
                     <span>I certify that the information I provided is true and correct.</span>
                 </label>
-                <div class="dependent-privacy-note" role="group" aria-labelledby="dependentPrivacyTitle">
-                    <strong id="dependentPrivacyTitle">Data Privacy Notice</strong>
+                <div class="guest-privacy-note" role="group" aria-labelledby="guestPrivacyTitle">
+                    <strong id="guestPrivacyTitle">Data Privacy Notice</strong>
                     <p>{{ config('health_form_privacy.notice') }}</p>
-                    <label class="certify-row" for="dependent_privacy_consent">
-                        <input id="dependent_privacy_consent" type="checkbox" name="dependent_privacy_consent" value="1" required {{ old('dependent_privacy_consent') ? 'checked' : '' }}>
+                    <label class="certify-row" for="guest_privacy_consent">
+                        <input id="guest_privacy_consent" type="checkbox" name="guest_privacy_consent" value="1" required {{ old('guest_privacy_consent') ? 'checked' : '' }}>
                         <span>I have read and agree to this data privacy notice.</span>
                     </label>
                 </div>
 
                 <div class="btn-row">
                     <a href="{{ url('/student/home') }}" class="btn-health btn-back"><span>Back</span></a>
-                    <button type="submit" class="btn-health" id="dependent_profile_submit">
+                    <button type="submit" class="btn-health" id="guest_profile_submit">
                         <span data-submit-label>Save Information</span>
                         <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
                             <path d="M5 12h14" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"/>
@@ -1249,32 +1249,32 @@
 
     <script nonce="{{ request()->attributes->get('csp_nonce') }}">
         (function () {
-            document.documentElement.classList.add('dependent-select-js');
+            document.documentElement.classList.add('guest-select-js');
 
             const birthday = document.getElementById('birthday');
             const age = document.getElementById('age');
             const homeAddress = document.getElementById('home_address');
             const addressParts = Array.from(document.querySelectorAll('[data-address-part]'));
-            const form = document.getElementById('dependent_profile_form');
-            const submitButton = document.getElementById('dependent_profile_submit');
+            const form = document.getElementById('guest_profile_form');
+            const submitButton = document.getElementById('guest_profile_submit');
             const submitLabel = submitButton?.querySelector('[data-submit-label]');
             const numericContactInputs = Array.from(document.querySelectorAll('[data-numeric-contact]'));
             const enhancedSelects = [];
-            const dependentSelectIcons = {
+            const guestSelectIcons = {
                 sex: '<path d="M20 21a8 8 0 0 0-16 0"></path><circle cx="12" cy="7" r="4"></circle>',
                 civil_status: '<path d="M20.8 8.6c0 5.1-8.8 10.1-8.8 10.1S3.2 13.7 3.2 8.6A4.6 4.6 0 0 1 12 6.3a4.6 4.6 0 0 1 8.8 2.3Z"></path>',
             };
             const locationSelects = Array.from(document.querySelectorAll('[data-address-select]'))
                 .map((select) => select.closest('[data-address-level]'))
                 .filter(Boolean);
-            const dependentAddressLookupStatus = document.getElementById('dependentAddressLookupStatus');
-            const dependentAddressApiBase = 'https://psgc.gitlab.io/api';
-            const dependentAddressValues = {
+            const guestAddressLookupStatus = document.getElementById('guestAddressLookupStatus');
+            const guestAddressApiBase = 'https://psgc.gitlab.io/api';
+            const guestAddressValues = {
                 province: @json(old('province', $prefill['province'] ?? '')),
                 city: @json(old('municipality', $prefill['municipality'] ?? '')),
                 barangay: @json(old('barangay', $prefill['barangay'] ?? '')),
             };
-            const dependentAddressWraps = {
+            const guestAddressWraps = {
                 province: document.querySelector('[data-address-level="province"]'),
                 city: document.querySelector('[data-address-level="city"]'),
                 barangay: document.querySelector('[data-address-level="barangay"]'),
@@ -1302,7 +1302,7 @@
                 const birthdayField = birthday.closest('.form-field');
                 errorMessage?.classList.remove('is-visible');
                 birthdayField?.classList.remove('has-invalid');
-                birthday.closest('.dependent-field-control')?.classList.remove('is-invalid');
+                birthday.closest('.guest-field-control')?.classList.remove('is-invalid');
 
                 const birthdayValue = birthday.value;
                 if (!birthdayValue) return;
@@ -1330,11 +1330,11 @@
                         errorMessage.classList.add('is-visible');
                     }
                     birthdayField?.classList.add('has-invalid');
-                    birthday.closest('.dependent-field-control')?.classList.add('is-invalid');
+                    birthday.closest('.guest-field-control')?.classList.add('is-invalid');
                 }
             }
 
-            function syncDependentContactValidity(input) {
+            function syncGuestContactValidity(input) {
                 if (!input) return;
 
                 const digits = input.value.replace(/\D/g, '').slice(0, 11);
@@ -1343,7 +1343,7 @@
                 const valid = digits === '' || /^09\d{9}$/.test(digits);
                 const message = valid ? '' : (input.dataset.validationMessage || 'Please put an 11-digit mobile number starting with 09.');
                 const field = input.closest('.form-field');
-                const control = input.closest('.dependent-field-control');
+                const control = input.closest('.guest-field-control');
                 const error = field?.querySelector('[data-contact-validation-error]');
 
                 input.setCustomValidity(message);
@@ -1362,7 +1362,7 @@
 
             function closeSelect(wrapper) {
                 wrapper.classList.remove('is-open');
-                const button = wrapper.querySelector('.dependent-select-button');
+                const button = wrapper.querySelector('.guest-select-button');
                 if (button) button.setAttribute('aria-expanded', 'false');
             }
 
@@ -1374,35 +1374,35 @@
 
             function enhanceSelect(select) {
                 const wrapper = document.createElement('div');
-                wrapper.className = 'dependent-select-wrap';
+                wrapper.className = 'guest-select-wrap';
                 select.classList.add('select-enhanced-original');
                 select.parentNode.insertBefore(wrapper, select);
                 wrapper.appendChild(select);
 
                 const button = document.createElement('button');
                 button.type = 'button';
-                button.className = 'dependent-select-button';
+                button.className = 'guest-select-button';
                 button.setAttribute('aria-haspopup', 'listbox');
                 button.setAttribute('aria-expanded', 'false');
                 button.innerHTML = `
-                    <span class="address-field-icon" aria-hidden="true"><svg viewBox="0 0 24 24">${dependentSelectIcons[select.id] || '<circle cx="12" cy="12" r="8"></circle>'}</svg></span>
-                    <span class="dependent-select-value"></span>
-                    <svg class="dependent-select-chevron" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                    <span class="address-field-icon" aria-hidden="true"><svg viewBox="0 0 24 24">${guestSelectIcons[select.id] || '<circle cx="12" cy="12" r="8"></circle>'}</svg></span>
+                    <span class="guest-select-value"></span>
+                    <svg class="guest-select-chevron" viewBox="0 0 24 24" fill="none" aria-hidden="true">
                         <path d="m6 9 6 6 6-6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
                     </svg>
                 `;
 
                 const menu = document.createElement('div');
-                menu.className = 'dependent-select-menu';
+                menu.className = 'guest-select-menu';
                 menu.setAttribute('role', 'listbox');
 
-                const valueLabel = button.querySelector('.dependent-select-value');
+                const valueLabel = button.querySelector('.guest-select-value');
                 const choices = Array.from(select.options).filter((option) => !option.disabled);
 
                 function updateSelectedLabel() {
                     const selected = select.options[select.selectedIndex];
                     valueLabel.textContent = selected ? selected.textContent : 'Select option';
-                    menu.querySelectorAll('.dependent-select-option').forEach((optionButton) => {
+                    menu.querySelectorAll('.guest-select-option').forEach((optionButton) => {
                         optionButton.classList.toggle('is-selected', optionButton.dataset.value === select.value);
                     });
                 }
@@ -1410,7 +1410,7 @@
                 choices.forEach((option) => {
                     const optionButton = document.createElement('button');
                     optionButton.type = 'button';
-                    optionButton.className = 'dependent-select-option';
+                    optionButton.className = 'guest-select-option';
                     optionButton.dataset.value = option.value;
                     optionButton.setAttribute('role', 'option');
                     const optionLabel = document.createElement('span');
@@ -1598,7 +1598,7 @@
                 const controller = new AbortController();
                 const timeout = window.setTimeout(() => controller.abort(), 10000);
                 try {
-                    const response = await fetch(`${dependentAddressApiBase}${path}`, {
+                    const response = await fetch(`${guestAddressApiBase}${path}`, {
                         headers: { Accept: 'application/json' },
                         credentials: 'omit',
                         signal: controller.signal,
@@ -1611,8 +1611,8 @@
                 }
             }
 
-            async function loadDependentBarangays(cityCode, selectedValue = '') {
-                const wrapper = dependentAddressWraps.barangay;
+            async function loadGuestBarangays(cityCode, selectedValue = '') {
+                const wrapper = guestAddressWraps.barangay;
                 setLocationSelectDisabled(wrapper, true);
                 populateLocationSelect(wrapper, [], selectedValue);
                 if (!cityCode) {
@@ -1624,9 +1624,9 @@
                 setLocationSelectDisabled(wrapper, false);
             }
 
-            async function loadDependentCities(provinceCode, selectedValue = '', selectedBarangay = '') {
-                const cityWrapper = dependentAddressWraps.city;
-                const barangayWrapper = dependentAddressWraps.barangay;
+            async function loadGuestCities(provinceCode, selectedValue = '', selectedBarangay = '') {
+                const cityWrapper = guestAddressWraps.city;
+                const barangayWrapper = guestAddressWraps.barangay;
                 setLocationSelectDisabled(cityWrapper, true);
                 setLocationSelectDisabled(barangayWrapper, true);
                 populateLocationSelect(cityWrapper, [], selectedValue);
@@ -1642,36 +1642,36 @@
                 const cities = await fetchLocationCollection(endpoint);
                 const selectedCity = populateLocationSelect(cityWrapper, cities, selectedValue);
                 setLocationSelectDisabled(cityWrapper, false);
-                await loadDependentBarangays(selectedCity?.code || '', selectedBarangay);
+                await loadGuestBarangays(selectedCity?.code || '', selectedBarangay);
             }
 
-            async function loadDependentAddressLocations() {
+            async function loadGuestAddressLocations() {
                 try {
-                    if (dependentAddressLookupStatus) dependentAddressLookupStatus.textContent = 'Loading address options...';
-                    setLocationSelectDisabled(dependentAddressWraps.province, true);
+                    if (guestAddressLookupStatus) guestAddressLookupStatus.textContent = 'Loading address options...';
+                    setLocationSelectDisabled(guestAddressWraps.province, true);
                     const provinces = [
                         { code: '130000000', name: 'Metro Manila' },
                         ...(await fetchLocationCollection('/provinces/')),
                     ];
-                    const selectedProvince = populateLocationSelect(dependentAddressWraps.province, provinces, dependentAddressValues.province);
-                    setLocationSelectDisabled(dependentAddressWraps.province, false);
-                    await loadDependentCities(selectedProvince?.code || '', dependentAddressValues.city, dependentAddressValues.barangay);
+                    const selectedProvince = populateLocationSelect(guestAddressWraps.province, provinces, guestAddressValues.province);
+                    setLocationSelectDisabled(guestAddressWraps.province, false);
+                    await loadGuestCities(selectedProvince?.code || '', guestAddressValues.city, guestAddressValues.barangay);
                     syncAddress();
-                    if (dependentAddressLookupStatus) dependentAddressLookupStatus.textContent = 'Select a province, then a city/municipality and barangay.';
+                    if (guestAddressLookupStatus) guestAddressLookupStatus.textContent = 'Select a province, then a city/municipality and barangay.';
                 } catch (error) {
                     syncAddress();
-                    if (dependentAddressLookupStatus) {
-                        dependentAddressLookupStatus.textContent = 'Address options are unavailable. Existing values were preserved; refresh and try again.';
-                        dependentAddressLookupStatus.classList.add('is-error');
+                    if (guestAddressLookupStatus) {
+                        guestAddressLookupStatus.textContent = 'Address options are unavailable. Existing values were preserved; refresh and try again.';
+                        guestAddressLookupStatus.classList.add('is-error');
                     }
-                    setLocationSelectDisabled(dependentAddressWraps.province, false);
-                    setLocationSelectDisabled(dependentAddressWraps.city, false);
-                    setLocationSelectDisabled(dependentAddressWraps.barangay, false);
+                    setLocationSelectDisabled(guestAddressWraps.province, false);
+                    setLocationSelectDisabled(guestAddressWraps.city, false);
+                    setLocationSelectDisabled(guestAddressWraps.barangay, false);
                 }
             }
 
             function selectedLocationCode(level) {
-                const select = dependentAddressWraps[level]?.querySelector('select');
+                const select = guestAddressWraps[level]?.querySelector('select');
                 return select?.options[select.selectedIndex]?.dataset.locationCode || '';
             }
 
@@ -1702,51 +1702,51 @@
                 select.addEventListener('change', () => syncLocationSelect(wrapper));
             }
 
-            dependentAddressWraps.province?.querySelector('select')?.addEventListener('change', async (event) => {
-                dependentAddressValues.province = event.target.value;
-                dependentAddressValues.city = '';
-                dependentAddressValues.barangay = '';
+            guestAddressWraps.province?.querySelector('select')?.addEventListener('change', async (event) => {
+                guestAddressValues.province = event.target.value;
+                guestAddressValues.city = '';
+                guestAddressValues.barangay = '';
                 try {
-                    if (dependentAddressLookupStatus) dependentAddressLookupStatus.textContent = 'Loading cities and municipalities...';
-                    await loadDependentCities(selectedLocationCode('province'));
-                    if (dependentAddressLookupStatus) dependentAddressLookupStatus.textContent = 'Select a city/municipality, then a barangay.';
+                    if (guestAddressLookupStatus) guestAddressLookupStatus.textContent = 'Loading cities and municipalities...';
+                    await loadGuestCities(selectedLocationCode('province'));
+                    if (guestAddressLookupStatus) guestAddressLookupStatus.textContent = 'Select a city/municipality, then a barangay.';
                 } catch (error) {
-                    if (dependentAddressLookupStatus) {
-                        dependentAddressLookupStatus.textContent = 'City and municipality options are unavailable. Please refresh and try again.';
-                        dependentAddressLookupStatus.classList.add('is-error');
+                    if (guestAddressLookupStatus) {
+                        guestAddressLookupStatus.textContent = 'City and municipality options are unavailable. Please refresh and try again.';
+                        guestAddressLookupStatus.classList.add('is-error');
                     }
-                    setLocationSelectDisabled(dependentAddressWraps.city, false);
-                    setLocationSelectDisabled(dependentAddressWraps.barangay, false);
+                    setLocationSelectDisabled(guestAddressWraps.city, false);
+                    setLocationSelectDisabled(guestAddressWraps.barangay, false);
                 }
             });
 
-            dependentAddressWraps.city?.querySelector('select')?.addEventListener('change', async (event) => {
-                dependentAddressValues.city = event.target.value;
-                dependentAddressValues.barangay = '';
+            guestAddressWraps.city?.querySelector('select')?.addEventListener('change', async (event) => {
+                guestAddressValues.city = event.target.value;
+                guestAddressValues.barangay = '';
                 try {
-                    if (dependentAddressLookupStatus) dependentAddressLookupStatus.textContent = 'Loading barangays...';
-                    await loadDependentBarangays(selectedLocationCode('city'));
-                    if (dependentAddressLookupStatus) dependentAddressLookupStatus.textContent = 'Address options loaded.';
+                    if (guestAddressLookupStatus) guestAddressLookupStatus.textContent = 'Loading barangays...';
+                    await loadGuestBarangays(selectedLocationCode('city'));
+                    if (guestAddressLookupStatus) guestAddressLookupStatus.textContent = 'Address options loaded.';
                 } catch (error) {
-                    if (dependentAddressLookupStatus) {
-                        dependentAddressLookupStatus.textContent = 'Barangay options are unavailable. Please refresh and try again.';
-                        dependentAddressLookupStatus.classList.add('is-error');
+                    if (guestAddressLookupStatus) {
+                        guestAddressLookupStatus.textContent = 'Barangay options are unavailable. Please refresh and try again.';
+                        guestAddressLookupStatus.classList.add('is-error');
                     }
-                    setLocationSelectDisabled(dependentAddressWraps.barangay, false);
+                    setLocationSelectDisabled(guestAddressWraps.barangay, false);
                 }
             });
 
-            dependentAddressWraps.barangay?.querySelector('select')?.addEventListener('change', (event) => {
-                dependentAddressValues.barangay = event.target.value;
+            guestAddressWraps.barangay?.querySelector('select')?.addEventListener('change', (event) => {
+                guestAddressValues.barangay = event.target.value;
                 syncAddress();
             });
 
             birthday?.addEventListener('change', syncAge);
             birthday?.addEventListener('input', syncAge);
             numericContactInputs.forEach((input) => {
-                input.addEventListener('input', () => syncDependentContactValidity(input));
-                input.addEventListener('blur', () => syncDependentContactValidity(input));
-                syncDependentContactValidity(input);
+                input.addEventListener('input', () => syncGuestContactValidity(input));
+                input.addEventListener('blur', () => syncGuestContactValidity(input));
+                syncGuestContactValidity(input);
             });
             addressParts.forEach((input) => {
                 input.addEventListener('input', syncAddress);
@@ -1754,9 +1754,9 @@
             });
             document.querySelectorAll('.form-select:not([data-address-select])').forEach(enhanceSelect);
             locationSelects.forEach(initializeLocationSelect);
-            loadDependentAddressLocations();
+            loadGuestAddressLocations();
             document.addEventListener('click', (event) => {
-                if (!event.target.closest('.dependent-select-wrap')) {
+                if (!event.target.closest('.guest-select-wrap')) {
                     enhancedSelects.forEach(({ wrapper }) => closeSelect(wrapper));
                 }
                 if (!event.target.closest('.clinic-select-wrap')) {

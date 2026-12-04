@@ -32,6 +32,7 @@ class EmployeeHealthProfile extends Model
         'province',
         'contact_no',
         'emergency_contact_person',
+        'emergency_contact_relationship',
         'emergency_contact_no',
         'form_date',
         'office',

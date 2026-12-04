@@ -155,6 +155,21 @@ class DocumentServiceConsultationFinalizationTest extends TestCase
         }
     }
 
+    public function test_consultation_accepts_feet_inches_and_normalizes_before_numeric_validation(): void
+    {
+        $request = Request::create('/admin/walkin/store', 'POST', [
+            'service' => 'General Consultation', 'remarks' => 'Test assessment.',
+            'covid_status' => 'No', 'height' => "5'5",
+        ]);
+        try {
+            app(WalkInController::class)->store($request);
+            $this->fail('The missing patient identifier should stop this validation-only test.');
+        } catch (ValidationException $exception) {
+            $this->assertSame(['student_number', 'condition_id'], array_keys($exception->errors()));
+            $this->assertSame('5.42', $request->input('height'));
+        }
+    }
+
     public function test_document_service_schema_accepts_null_clinical_fields(): void
     {
         Schema::create('consultations', function (Blueprint $table) {

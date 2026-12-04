@@ -1609,7 +1609,7 @@ class StudentMedicalAssessmentWorkflowTest extends TestCase
         $this->assertMatchesRegularExpression('/<textarea[^>]*name="medical_information\[past_medical_history\]"[^>]*>\s*<\/textarea>/', $html);
         $this->assertMatchesRegularExpression('/data-medical-depends-on-key="previous_hospitalization"[^>]*hidden/', $html);
         $this->assertMatchesRegularExpression('/data-medical-depends-on-key="operation_surgery"[^>]*hidden/', $html);
-        $this->assertStringContainsString('5.6 ft', $html);
+        $this->assertStringContainsString('5&#039;7 ft / in', $html);
         $this->assertStringContainsString('144 lbs', $html);
         $this->assertStringContainsString('36 °C', $html);
         $this->assertMatchesRegularExpression('/value="Wound"[^>]*checked/', $html);

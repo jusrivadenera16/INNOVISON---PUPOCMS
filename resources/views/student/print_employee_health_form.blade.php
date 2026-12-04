@@ -87,6 +87,8 @@
 @php
     $profile = $employeeProfile;
     $user = $profile->user;
+    $isFaculty = $user?->clinicAccountTypeKey() === 'faculty';
+    $isDependent = $user?->clinicAccountTypeKey() === 'dependent';
     $logo = ($pdfMode ?? false) ? public_path('images/pup_logo_print.jpg') : asset('images/pup_logo_print.jpg');
     $name = trim((string) ($profile->name ?: implode(' ', array_filter([$profile->first_name, $profile->middle_name, $profile->last_name])) ?: optional($user)->name));
     $email = trim((string) optional($user)->email);
@@ -164,10 +166,10 @@
 
         <table class="record-grid">
             <tr class="top-info"><td class="left-col"><span class="label">Name:</span> <span class="line wide">{{ $name }}</span></td><td class="right-col"><span class="label">Date:</span> <span class="line mid">{{ $formatDate($profile->form_date) }}</span></td></tr>
-            <tr class="top-info"><td><span class="label">Address:</span> <span class="line wide">{{ $profile->home_address }}</span></td><td><span class="label">College / Department:</span> <span class="line wide">{{ $profile->office ?: $profile->course_college }}</span></td></tr>
+            <tr class="top-info"><td><span class="label">Address:</span> <span class="line wide">{{ $profile->home_address }}</span></td><td>@unless($isFaculty)<span class="label">College / Department:</span> <span class="line wide">{{ $profile->office ?: $profile->course_college }}</span>@endunless</td></tr>
             <tr class="top-info"><td><span class="label">Contact No.:</span> <span class="line mid">{{ $profile->contact_no }}</span></td><td><span class="label">Course / School Year:</span> <span class="line mid">{{ $profile->course_college }}</span> / <span class="line short">{{ $profile->school_year }}</span></td></tr>
             <tr class="top-info"><td><span class="label">Contact Person in Case of Emergency:</span> <span class="line mid">{{ $profile->emergency_contact_person }}</span></td><td><span class="label">Contact No.:</span> <span class="line mid">{{ $profile->emergency_contact_no }}</span></td></tr>
-            <tr><td>&nbsp;</td><td>&nbsp;</td></tr>
+            <tr class="top-info"><td>@unless($isDependent)<span class="label">Emergency Contact Relationship:</span> <span class="line mid">{{ $profile->emergency_contact_relationship }}</span>@else &nbsp; @endunless</td><td>&nbsp;</td></tr>
             <tr class="top-info"><td><span class="label">Age:</span> <span class="line short">{{ $profile->age }}</span> <span class="label">Sex:</span> <span class="line short">{{ $profile->sex }}</span> <span class="label">Civil Status:</span> <span class="line mid">{{ $profile->civil_status }}</span></td><td><span class="label">Date of Birth:</span> <span class="line mid">{{ $birthday }}</span></td></tr>
             <tr><td>&nbsp;</td><td>&nbsp;</td></tr>
             <tr><td class="section-cell">I. Past Medical History</td><td><span class="label">Chest X-Ray Result:</span> <span class="box">{{ $mark($valueIs($profile->chest_xray_result, ['normal'])) }}</span> Normal</td></tr>

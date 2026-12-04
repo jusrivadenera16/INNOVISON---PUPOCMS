@@ -12909,7 +12909,7 @@
                                         <label><input type="radio" name="employee_exam_distress" value="in_distress"> In Distress</label>
                                     </div>
                                     <div class="employee-exam-two-col">
-                                        <label><span>Height</span><input type="text" name="employee_exam_height" placeholder="e.g., 5'6&quot;"><span>ft.</span><span class="employee-exam-validation" id="employeeHeightValidation">Pending</span></label>
+                                        <label><span>Height</span><input type="text" name="employee_exam_height" placeholder="e.g. 5'5" inputmode="numeric" maxlength="7" data-height-feet title="Feet and inches. The apostrophe is added automatically."><span>ft / in</span><span class="employee-exam-validation" id="employeeHeightValidation">Pending</span></label>
                                         <label><span>Weight</span><input type="text" name="employee_exam_weight" placeholder="e.g., 143"><span>lbs.</span><span class="employee-exam-validation" id="employeeWeightValidation">Pending</span></label>
                                         <label><span>BMI</span><input type="text" name="employee_exam_bmi" readonly aria-readonly="true"><span class="employee-bmi-category" id="employeeBmiCategory">Pending</span></label>
                                         <label><span>Blood Pressure</span><input type="text" name="employee_exam_bp" placeholder="e.g., 120/80"><span class="employee-exam-validation" id="employeeBpValidation">Pending</span></label>
@@ -13053,10 +13053,10 @@
                                 </div>
                                 <div class="applicant-vitals-grid">
                                 <div class="applicant-condition-field">
-                                    <label for="applicantHeight">Height <span class="walkin-required-marker">*</span></label>
-                                    <input type="text" id="applicantHeight" name="height" class="applicant-condition-input vital-input" placeholder="e.g., 5'6&quot;" inputmode="text" required>
+                                    <label for="applicantHeight">Height (ft / in) <span class="walkin-required-marker">*</span></label>
+                                    <input type="text" id="applicantHeight" name="height" class="applicant-condition-input vital-input" placeholder="e.g. 5'5" inputmode="numeric" maxlength="7" data-height-feet title="Feet and inches. The apostrophe is added automatically." required>
                                     <span class="vital-status is-muted" id="heightStatus">Pending</span>
-                                    <small id="heightError" class="walkin-field-error walkin-initially-hidden">Height must use feet and inches, e.g., 5'6&quot;. Valid range: 1'0&quot;-10'0&quot;.</small>
+                                    <small id="heightError" class="walkin-field-error walkin-initially-hidden">Use feet and inches, e.g. 5'5. Inches must be 0-11. Valid range: 1'0-10'0.</small>
                                 </div>
                                 <div class="applicant-condition-field">
                                     <label for="applicantWeight">Weight (lbs) <span class="walkin-required-marker">*</span></label>
@@ -13516,7 +13516,7 @@
                             <section class="ocr-consultation-drafts-shell" aria-labelledby="ocrConsultationDraftsTitle">
                                     <div class="ocr-consultation-drafts-heading">
                                         <div>
-                                            <p class="ocr-consultation-drafts-kicker"><x-outline-icon name="document-text" /> Draft Consultations</p>
+                                            <p class="ocr-consultation-drafts-kicker"><x-outline-icon name="document-text" /> Consultation Drafts</p>
                                             <p class="ocr-consultation-drafts-copy">Continue your unfinished consultation records.</p>
                                         </div>
                                         <span class="ocr-consultation-drafts-count" id="ocrConsultationDraftsCount">0 Total</span>
@@ -16448,6 +16448,7 @@
                     field.checked = values.includes(String(field.value));
                 } else if (field.tagName === 'SELECT' || field.type !== 'file') {
                     field.value = Array.isArray(savedValue) ? (savedValue[0] ?? '') : (savedValue ?? '');
+                    if (field.hasAttribute('data-height-feet')) field.value = window.ClinicHeight.format(field.value);
                 }
             });
 
@@ -16493,6 +16494,7 @@
                         field.value = String(value ?? '');
                     } else {
                         field.value = value ? String(value).slice(0, 10) : '';
+                        if (field.hasAttribute('data-height-feet')) field.value = window.ClinicHeight.format(field.value);
                     }
                 });
             });
@@ -16611,7 +16613,7 @@
                 const totalInches = Math.round(parsedFeet * 12);
                 const feetPart = Math.floor(totalInches / 12);
                 const inchesPart = totalInches % 12;
-                return feetPart + "'" + inchesPart + '"';
+                return feetPart + "'" + inchesPart;
             }
             if (/ft|in/i.test(rawValue)) return rawValue;
             let feet = numericValue(rawValue);
@@ -16791,6 +16793,7 @@
             const covidValue = document.querySelector('input[name="applicant_covid_positive"]:checked')?.value || '';
 
             const heightFeet = parseHeightFeet(heightInput?.value);
+            if (heightInput) window.ClinicHeight.validate(heightInput);
             const weightPounds = Number(weightInput?.value);
             let bmiStatus = null;
 
@@ -16868,6 +16871,8 @@
         function updateEmployeeExamValidation() {
             const value = (name) => document.querySelector('[name="' + name + '"]')?.value?.trim() || '';
             const height = value('employee_exam_height');
+            const heightField = document.querySelector('[name="employee_exam_height"]');
+            if (heightField) window.ClinicHeight.validate(heightField);
             const heightFeet = parseHeightFeet(height);
             setEmployeeExamValidation('employeeHeightValidation', !height ? 'Pending' : (heightFeet !== null && heightFeet >= 1 && heightFeet <= 10 ? 'Valid' : 'Invalid'), !height ? null : (heightFeet !== null && heightFeet >= 1 && heightFeet <= 10));
 

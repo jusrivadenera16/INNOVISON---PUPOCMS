@@ -13,6 +13,7 @@ use App\Models\ClinicServiceOption;
 use App\Models\Consultation;
 use App\Models\ConsultationEvaluation;
 use App\Models\DependentsProfile;
+use App\Models\GuestProfile;
 use App\Models\HealthFormCategory;
 use App\Models\HealthFormSubmission;
 use App\Models\HealthProfileCorrectionRequest;
@@ -146,7 +147,7 @@ class AppointmentController extends Controller
                 ->where('type', HealthProfileCorrectionRequest::TYPE_HEALTH_FORM_CORRECTION)->active()->get();
             foreach ($returnedForms as $returned) {
                 if (!data_get($returned->metadata, 'return_for_correction')) continue;
-                $formRoute = $returned->employee_health_profile_id ? 'health.form.employee'
+                $formRoute = $returned->employee_health_profile_id ? $user->clinicHealthFormRoute()
                     : ($user->clinicAccountTypeKey() === 'student' ? 'health.form.student'
                         : ($user->applicant_type === 'transferee' ? 'health.form.transferee' : 'health.form'));
                 $notifications[] = [
@@ -3333,6 +3334,7 @@ public function account(Request $request)
         'healthProfile',
         'employeeHealthProfile',
         Schema::hasTable('dependents_profiles') ? 'dependentProfile' : null,
+        Schema::hasTable('guest_profiles') ? 'guestProfile' : null,
         'adminProfile',
     ])));
 
@@ -3437,7 +3439,29 @@ public function account(Request $request)
     // 5. Return view user
     $linkedAdminProfile = $this->resolveLinkedAdminProfile($user);
     $accountProfileData = $this->buildHealthFormPrefill($user, $linkedAdminProfile, $user->healthProfile);
-    if ($studentUsesDependentProfile) {
+    $guestProfile = $user->clinicAccountTypeKey() === 'guest' ? $user->guestProfile : null;
+    if ($guestProfile) {
+        $accountProfileData = array_merge($accountProfileData, [
+            'student_number' => '',
+            'employee_number' => '',
+            'id_number' => trim((string) $guestProfile->id_number),
+            'first_name' => trim((string) $guestProfile->first_name),
+            'middle_name' => trim((string) $guestProfile->middle_name),
+            'last_name' => trim((string) $guestProfile->last_name),
+            'suffix_name' => trim((string) $guestProfile->suffix_name),
+            'full_name' => $this->formatDisplayNameParts($guestProfile->first_name, $guestProfile->middle_name, $guestProfile->last_name, $guestProfile->suffix_name),
+            'email' => trim((string) $guestProfile->email),
+            'contact_number' => trim((string) $guestProfile->contact_no),
+            'home_address' => trim((string) $guestProfile->home_address),
+            'guardian_name' => trim((string) $guestProfile->emergency_contact_name),
+            'cellphone' => trim((string) $guestProfile->emergency_contact_no),
+            'birthday' => $this->normalizeDateValue($guestProfile->birthday),
+            'age' => trim((string) $guestProfile->age),
+            'sex' => trim((string) $guestProfile->sex),
+            'civil_status' => trim((string) $guestProfile->civil_status),
+            'course_college' => '', 'year' => '', 'section' => '', 'office' => '',
+        ]);
+    } elseif ($studentUsesDependentProfile) {
         $dependentProfile = $user->dependentProfile;
         $dependentFirstName = trim((string) (optional($dependentProfile)->first_name ?? $user->first_name ?? ''));
         $dependentMiddleName = $this->normalizeOptionalNamePart(optional($dependentProfile)->middle_name ?? $user->middle_name ?? null);
@@ -3463,6 +3487,7 @@ public function account(Request $request)
             'contact_number' => trim((string) (optional($dependentProfile)->contact_no ?? $user->contact_no ?? '')),
             'home_address' => trim((string) optional($dependentProfile)->home_address),
             'guardian_name' => trim((string) optional($dependentProfile)->emergency_contact_name),
+            'emergency_contact_relationship' => trim((string) optional($dependentProfile)->emergency_contact_relationship),
             'cellphone' => trim((string) optional($dependentProfile)->emergency_contact_no),
             'birthday' => $this->normalizeDateValue(optional($dependentProfile)->birthday ?? $user->DOB ?? ''),
             'age' => trim((string) optional($dependentProfile)->age),
@@ -3501,6 +3526,7 @@ public function account(Request $request)
                 $employeeProfileData['province'] ?? '',
             ]))),
             'guardian_name' => trim((string) ($employeeProfileData['emergency_contact_person'] ?? '')),
+            'emergency_contact_relationship' => trim((string) ($employeeProfileData['emergency_contact_relationship'] ?? '')),
             'cellphone' => trim((string) ($employeeProfileData['emergency_contact_no'] ?? '')),
             'birthday' => trim((string) ($employeeProfileData['birthday'] ?? '')),
             'age' => trim((string) ($employeeProfileData['age'] ?? '')),
@@ -3513,7 +3539,7 @@ public function account(Request $request)
     // These fields belong to the submitted clinic Health Profile for now.
     $profileSource = $studentUsesEmployeeHealthForm
         ? $user->employeeHealthProfile
-        : ($studentUsesDependentProfile ? $user->dependentProfile : $user->healthProfile);
+        : ($guestProfile ?: ($studentUsesDependentProfile ? $user->dependentProfile : $user->healthProfile));
     $profileBirthday = trim((string) (optional($profileSource)->birthday ?: $user->DOB));
     $profileAge = optional($profileSource)->age;
     if ($profileBirthday !== '') {
@@ -3535,6 +3561,7 @@ public function account(Request $request)
         optional($profileSource)->cellphone
         ?? optional($profileSource)->emergency_contact_no
     )) ?: ($accountProfileData['cellphone'] ?? '');
+    $accountProfileData['emergency_contact_relationship'] = trim((string) optional($profileSource)->emergency_contact_relationship);
     $accountProfileData['contact_number'] = trim((string) ($user->contact_no ?? '')) ?: ($accountProfileData['contact_number'] ?? '');
 
     $guisisAccountData = $this->buildGuisisAccountData($user);
@@ -5032,6 +5059,8 @@ public function updateContact(Request $request)
         'address_province' => ['nullable', 'string', 'max:120', 'required_with:address_street,address_barangay,address_city_municipality'],
         'emergency_contact_person' => ['nullable', 'string', 'max:255'],
         'emergency_contact_no' => $allowEmployeeLandline ? $employeePhoneRules : ['nullable', 'string', 'max:50'],
+        'emergency_contact_relationship' => ['nullable', 'string', 'max:120'],
+        'emergency_contact_relationship_other' => ['nullable', 'string', 'max:120'],
         'civil_status' => ['nullable', 'string', 'max:80'],
         'height' => ['nullable', 'numeric', 'between:1,8'],
         'weight' => ['nullable', 'numeric', 'between:1,1500'],
@@ -5058,6 +5087,23 @@ public function updateContact(Request $request)
         'student_number.regex' => 'Enter a valid Student Number in the format YYYY-#####-TG-#.',
         'student_number.unique' => 'That Student Number is already assigned to another account.',
     ]);
+
+    if ($request->has('emergency_contact_relationship')) {
+        $relationship = trim((string) ($validated['emergency_contact_relationship'] ?? ''));
+        if ($relationship === 'Other') {
+            $relationship = trim((string) ($validated['emergency_contact_relationship_other'] ?? ''));
+            if ($relationship === '') {
+                throw ValidationException::withMessages([
+                    'emergency_contact_relationship_other' => 'Enter the emergency contact relationship.',
+                ]);
+            }
+        } elseif ($relationship !== '' && !in_array($relationship, config('health_form.emergency_contact_relationships', []), true)) {
+            throw ValidationException::withMessages([
+                'emergency_contact_relationship' => 'Select a relationship from the list or choose Other.',
+            ]);
+        }
+        $validated['emergency_contact_relationship'] = $relationship;
+    }
 
     $heightNumeric = $this->extractMeasurementNumber($validated['height'] ?? null);
     $weightNumeric = $this->extractMeasurementNumber($validated['weight'] ?? null);
@@ -5118,7 +5164,14 @@ public function updateContact(Request $request)
     $user->weight = $weightNumeric ?? $user->weight;
     $user->save();
 
-    if ($this->shouldUseEmployeeHealthForm($user)) {
+    if (($user->clinicAccountTypeKey() === 'dependent' && $user->dependentProfile()->exists())
+        || $this->isDependentProfileUser($user)) {
+        $dependentProfile = $user->dependentProfile()->first();
+        if ($dependentProfile && $hasField('emergency_contact_relationship')) {
+            $dependentProfile->emergency_contact_relationship = $clean('emergency_contact_relationship');
+            $dependentProfile->save();
+        }
+    } elseif ($this->shouldUseEmployeeHealthForm($user)) {
         $employeeProfile = $user->employeeHealthProfile()->first();
         if ($employeeProfile) {
             if ($hasField('contact_no')) {
@@ -5144,6 +5197,9 @@ public function updateContact(Request $request)
             }
             if ($hasField('emergency_contact_no')) {
                 $employeeProfile->emergency_contact_no = $clean('emergency_contact_no');
+            }
+            if ($hasField('emergency_contact_relationship')) {
+                $employeeProfile->emergency_contact_relationship = $clean('emergency_contact_relationship');
             }
             if ($hasField('civil_status')) {
                 $employeeProfile->civil_status = $clean('civil_status');
@@ -5187,6 +5243,9 @@ public function updateContact(Request $request)
             }
             if ($hasField('emergency_contact_no')) {
                 $healthProfile->cellphone = $clean('emergency_contact_no');
+            }
+            if ($hasField('emergency_contact_relationship')) {
+                $healthProfile->emergency_contact_relationship = $clean('emergency_contact_relationship');
             }
             if ($hasField('civil_status')) {
                 $healthProfile->civil_status = $clean('civil_status');
@@ -5338,7 +5397,7 @@ public function showHealthForm()
     }
 
     if ($this->isDependentProfileUser($user)) {
-        return redirect()->route('dependent.profile.form');
+        return redirect()->route($user->clinicHealthFormRoute());
     }
 
     if (!$isDedicatedTransfereeForm
@@ -5348,7 +5407,7 @@ public function showHealthForm()
     }
 
     if (!$isDedicatedStudentForm && $this->shouldUseEmployeeHealthForm($user)) {
-        return redirect()->route('health.form.employee');
+        return redirect()->route($user->clinicHealthFormRoute());
     }
 
     $existingHealthProfile = $user
@@ -5521,12 +5580,27 @@ public function showHealthForm()
 
 public function showDependentProfileForm()
 {
+    $user = Auth::guard('student')->user() ?: Auth::user();
+
+    return redirect()->route($user?->clinicHealthFormRoute() ?: 'health.form');
+}
+
+public function storeDependentProfile()
+{
+    $user = Auth::guard('student')->user() ?: Auth::user();
+
+    return redirect()->route($user?->clinicHealthFormRoute() ?: 'health.form')
+        ->with('info', 'Please use the current form for your account type.');
+}
+
+public function showGuestHealthForm()
+{
     /** @var \App\Models\User|null $user */
     $user = Auth::guard('student')->user() ?: Auth::user();
     if ($user) {
         $query = User::query();
-        if (Schema::hasTable('dependents_profiles')) {
-            $query->with('dependentProfile');
+        if (Schema::hasTable('guest_profiles')) {
+            $query->with('guestProfile');
         }
         $user = $query->find($user->id);
     }
@@ -5535,37 +5609,42 @@ public function showDependentProfileForm()
         return redirect('/login')->with('error', 'Please login first.');
     }
 
-    if (!$this->isDependentProfileUser($user)) {
-        return redirect()->route($this->shouldUseEmployeeHealthForm($user) ? 'health.form.employee' : 'health.form')
+    if (!Schema::hasTable('guest_profiles')) {
+        return redirect()->route('student.home')
+            ->with('error', 'Guest profile storage is not ready yet. Please contact the clinic administrator.');
+    }
+
+    if ($user->clinicAccountTypeKey() !== 'guest') {
+        return redirect()->route($user->clinicHealthFormRoute() ?: 'health.form')
             ->with('info', 'Please use the form assigned to your account role.');
     }
 
-    if ($this->hasSubmittedDependentProfile($user)) {
+    if ($user->guestProfile()->exists()) {
         return redirect('/student/account')
-            ->with('info', 'Your dependent information is already saved.');
+            ->with('info', 'Your guest information is already saved.');
     }
 
-    $dependentProfile = $user->dependentProfile;
+    $guestProfile = $user->guestProfile;
     $prefill = [
-        'id_number' => trim((string) ($dependentProfile->id_number ?? $user->student_number ?? $user->employee_number ?? '')),
-        'first_name' => trim((string) ($dependentProfile->first_name ?? $user->first_name ?? '')),
-        'middle_name' => trim((string) ($dependentProfile->middle_name ?? $user->middle_name ?? '')),
-        'last_name' => trim((string) ($dependentProfile->last_name ?? $user->last_name ?? '')),
-        'suffix_name' => trim((string) ($dependentProfile->suffix_name ?? $user->suffix_name ?? '')),
-        'email' => trim((string) ($dependentProfile->email ?? $user->email ?? '')),
-        'birthday' => $this->normalizeDateValue($dependentProfile->birthday ?? $user->DOB ?? ''),
-        'age' => trim((string) ($dependentProfile->age ?? '')),
-        'sex' => $this->normalizeSexValue((string) ($dependentProfile->sex ?? $user->gender ?? '')),
-        'civil_status' => trim((string) ($dependentProfile->civil_status ?? '')),
-        'street' => trim((string) ($dependentProfile->street ?? '')),
-        'barangay' => trim((string) ($dependentProfile->barangay ?? '')),
-        'municipality' => trim((string) ($dependentProfile->municipality ?? '')),
-        'province' => trim((string) ($dependentProfile->province ?? '')),
-        'home_address' => trim((string) ($dependentProfile->home_address ?? '')),
-        'contact_no' => trim((string) ($dependentProfile->contact_no ?? $user->contact_no ?? '')),
-        'landline' => trim((string) ($dependentProfile->landline ?? '')),
-        'emergency_contact_name' => trim((string) ($dependentProfile->emergency_contact_name ?? '')),
-        'emergency_contact_no' => trim((string) ($dependentProfile->emergency_contact_no ?? '')),
+        'id_number' => trim((string) ($guestProfile->id_number ?? $user->student_number ?? $user->employee_number ?? '')),
+        'first_name' => trim((string) ($guestProfile->first_name ?? $user->first_name ?? '')),
+        'middle_name' => trim((string) ($guestProfile->middle_name ?? $user->middle_name ?? '')),
+        'last_name' => trim((string) ($guestProfile->last_name ?? $user->last_name ?? '')),
+        'suffix_name' => trim((string) ($guestProfile->suffix_name ?? $user->suffix_name ?? '')),
+        'email' => trim((string) ($guestProfile->email ?? $user->email ?? '')),
+        'birthday' => $this->normalizeDateValue($guestProfile->birthday ?? $user->DOB ?? ''),
+        'age' => trim((string) ($guestProfile->age ?? '')),
+        'sex' => $this->normalizeSexValue((string) ($guestProfile->sex ?? $user->gender ?? '')),
+        'civil_status' => trim((string) ($guestProfile->civil_status ?? '')),
+        'street' => trim((string) ($guestProfile->street ?? '')),
+        'barangay' => trim((string) ($guestProfile->barangay ?? '')),
+        'municipality' => trim((string) ($guestProfile->municipality ?? '')),
+        'province' => trim((string) ($guestProfile->province ?? '')),
+        'home_address' => trim((string) ($guestProfile->home_address ?? '')),
+        'contact_no' => trim((string) ($guestProfile->contact_no ?? $user->contact_no ?? '')),
+        'landline' => trim((string) ($guestProfile->landline ?? '')),
+        'emergency_contact_name' => trim((string) ($guestProfile->emergency_contact_name ?? '')),
+        'emergency_contact_no' => trim((string) ($guestProfile->emergency_contact_no ?? '')),
     ];
 
     if ($prefill['age'] === '' && $prefill['birthday'] !== '') {
@@ -5576,10 +5655,10 @@ public function showDependentProfileForm()
         }
     }
 
-    return view('student.dependent_profile_form', compact('user', 'prefill'));
+    return view('student.guest_form', compact('user', 'prefill'));
 }
 
-public function storeDependentProfile(Request $request)
+public function storeGuestHealthForm(Request $request)
 {
     /** @var \App\Models\User|null $user */
     $user = Auth::guard('student')->user() ?: Auth::user();
@@ -5591,22 +5670,22 @@ public function storeDependentProfile(Request $request)
         return redirect('/login')->with('error', 'Please login first.');
     }
 
-    if (!$this->isDependentProfileUser($user)) {
-        return redirect()->route($this->shouldUseEmployeeHealthForm($user) ? 'health.form.employee' : 'health.form')
+    if ($user->clinicAccountTypeKey() !== 'guest') {
+        return redirect()->route($user->clinicHealthFormRoute() ?: 'health.form')
             ->with('info', 'Please use the form assigned to your account role.');
     }
 
-    if (!Schema::hasTable('dependents_profiles')) {
-        return back()->with('error', 'Dependent profile storage is not ready yet. Please contact the clinic administrator.');
+    if (!Schema::hasTable('guest_profiles')) {
+        return back()->with('error', 'Guest profile storage is not ready yet. Please contact the clinic administrator.');
     }
 
-    if ($this->hasSubmittedDependentProfile($user)) {
+    if ($user->guestProfile()->exists()) {
         return redirect('/student/account')
-            ->with('info', 'Your dependent information is already saved. Please contact the clinic to request a correction.');
+            ->with('info', 'Your guest information is already saved. Please contact the clinic to request a correction.');
     }
 
-    $dependentBirthdayMin = '1950-01-01';
-    $dependentBirthdayMax = Carbon::today()->subYears(15)->toDateString();
+    $guestBirthdayMin = '1950-01-01';
+    $guestBirthdayMax = Carbon::today()->subYears(15)->toDateString();
 
     $validated = $request->validate([
         'id_number' => ['nullable', 'string', 'max:120'],
@@ -5615,7 +5694,7 @@ public function storeDependentProfile(Request $request)
         'last_name' => ['required', 'string', 'max:120'],
         'suffix_name' => ['nullable', 'string', 'max:120'],
         'email' => ['required', 'email', 'max:255'],
-        'birthday' => ['required', 'date', 'after_or_equal:' . $dependentBirthdayMin, 'before_or_equal:' . $dependentBirthdayMax],
+        'birthday' => ['required', 'date', 'after_or_equal:' . $guestBirthdayMin, 'before_or_equal:' . $guestBirthdayMax],
         'age' => ['required', 'integer', 'min:15', 'max:100'],
         'sex' => ['required', 'string', 'max:40'],
         'civil_status' => ['required', 'string', 'max:80'],
@@ -5627,8 +5706,8 @@ public function storeDependentProfile(Request $request)
         'landline' => ['nullable', 'string', 'max:20', 'regex:/^(?:[0-9+\-\s()]+|N\/?A|NONE)$/i'],
         'emergency_contact_name' => ['required', 'string', 'max:255'],
         'emergency_contact_no' => ['required', 'string', 'size:11', 'regex:/^09\d{9}$/'],
-        'dependent_profile_certified' => ['accepted'],
-        'dependent_privacy_consent' => ['accepted'],
+        'guest_profile_certified' => ['accepted'],
+        'guest_privacy_consent' => ['accepted'],
     ], [
         'contact_no.size' => 'Please put an 11-digit mobile number starting with 09.',
         'contact_no.regex' => 'Please put an 11-digit mobile number starting with 09.',
@@ -5655,10 +5734,10 @@ public function storeDependentProfile(Request $request)
         $validated['province'],
     ])));
 
-    $dependentProfileCreated = \Illuminate\Support\Facades\DB::transaction(function () use ($user, $validated, $homeAddress) {
+    $guestProfileCreated = \Illuminate\Support\Facades\DB::transaction(function () use ($user, $validated, $homeAddress) {
         User::query()->whereKey($user->id)->lockForUpdate()->firstOrFail();
 
-        if (DependentsProfile::query()->where('user_id', $user->id)->lockForUpdate()->exists()) {
+        if (GuestProfile::query()->where('user_id', $user->id)->lockForUpdate()->exists()) {
             return false;
         }
 
@@ -5687,20 +5766,20 @@ public function storeDependentProfile(Request $request)
             'emergency_contact_no' => $validated['emergency_contact_no'],
             'submitted_at' => now(),
         ];
-        if (Schema::hasColumn('dependents_profiles', 'privacy_consent_version')) {
+        if (Schema::hasColumn('guest_profiles', 'privacy_consent_version')) {
             $profileAttributes['privacy_consent_version'] = config('health_form_privacy.consent_version');
         }
-        if (Schema::hasColumn('dependents_profiles', 'privacy_consent_at')) {
+        if (Schema::hasColumn('guest_profiles', 'privacy_consent_at')) {
             $profileAttributes['privacy_consent_at'] = now();
         }
-        DependentsProfile::create($profileAttributes);
+        GuestProfile::create($profileAttributes);
 
         return true;
     });
 
-    if (!$dependentProfileCreated) {
+    if (!$guestProfileCreated) {
         return redirect('/student/account')
-            ->with('info', 'Your dependent information is already saved. Please contact the clinic to request a correction.');
+            ->with('info', 'Your guest information is already saved. Please contact the clinic to request a correction.');
     }
 
     $user->first_name = $validated['first_name'];
@@ -5719,20 +5798,31 @@ public function storeDependentProfile(Request $request)
     ActivityLog::create([
         'user_id' => $user->id,
         'user_name' => $user->name,
-        'action' => 'Dependent Profile Saved',
-        'description' => 'Dependent saved personal clinic profile information.',
+        'action' => 'Guest Profile Saved',
+        'description' => 'Guest saved personal clinic profile information.',
         'ip_address' => $request->ip(),
         'user_agent' => substr((string) $request->userAgent(), 0, 255),
     ]);
 
     return redirect('/student/account')
-        ->with('success', 'Dependent information saved successfully.');
+        ->with('success', 'Guest information saved successfully.');
 }
 
 public function showEmployeeHealthForm()
 {
     /** @var \App\Models\User|null $user */
     $user = Auth::guard('student')->user() ?: Auth::user();
+    if ($user?->clinicAccountTypeKey() === 'dependent') {
+        return redirect()->route('health.form.dependent');
+    }
+    return $this->renderEmployeeHealthForm($user, false);
+}
+
+public function showDependentHealthForm()
+{
+    $user = Auth::guard('student')->user() ?: Auth::user();
+    abort_unless($user?->clinicAccountTypeKey() === 'dependent', 403);
+
     return $this->renderEmployeeHealthForm($user, false);
 }
 
@@ -5804,7 +5894,9 @@ private function renderEmployeeHealthForm(?User $user, bool $adminForm = false)
         ?: $this->employeeHealthFormRecordCategory($user);
     $employeeConsentPurpose = $this->employeeConsentPurpose($user);
 
-    return view('student.health_form_employee', array_merge(compact(
+    $view = $isDependentAccount ? 'student.dependent_form' : 'student.health_form_employee';
+
+    return view($view, array_merge(compact(
         'user',
         'employeeProfile',
         'employeePrefill',
@@ -5971,6 +6063,7 @@ private function buildEmployeeHealthFormPrefill(User $user, ?EmployeeHealthProfi
         'city_municipality' => trim((string) (optional($employeeProfile)->municipality ?: ($addressParts[2] ?? ''))),
         'province' => trim((string) (optional($employeeProfile)->province ?: ($addressParts[3] ?? ''))),
         'emergency_contact_person' => trim((string) (optional($employeeProfile)->emergency_contact_person ?: optional($linkedAdminProfile)->emergency_contact_person)),
+        'emergency_contact_relationship' => trim((string) optional($employeeProfile)->emergency_contact_relationship),
         'emergency_contact_no' => trim((string) (optional($employeeProfile)->emergency_contact_no ?: optional($linkedAdminProfile)->emergency_contact_no)),
     ];
 }
@@ -6085,6 +6178,11 @@ public function storeAdminEmployeeHealthForm(Request $request)
 
 public function storeEmployeeHealthForm(Request $request, bool $adminForm = false)
 {
+    if (!$adminForm && (Auth::guard('student')->user() ?: Auth::user())?->clinicAccountTypeKey() === 'dependent'
+        && !$request->routeIs('store.health.form.dependent')) {
+        return redirect()->route('health.form.dependent');
+    }
+
     try {
         return $this->processEmployeeHealthForm($request, $adminForm);
     } catch (ValidationException|AuthorizationException|HttpExceptionInterface $exception) {
@@ -6102,6 +6200,14 @@ public function storeEmployeeHealthForm(Request $request, bool $adminForm = fals
     }
 }
 
+public function storeDependentHealthForm(Request $request)
+{
+    $user = Auth::guard('student')->user() ?: Auth::user();
+    abort_unless($user?->clinicAccountTypeKey() === 'dependent', 403);
+
+    return $this->storeEmployeeHealthForm($request);
+}
+
 private function processEmployeeHealthForm(Request $request, bool $adminForm = false)
 {
     /** @var \App\Models\User|null $user */
@@ -6117,6 +6223,8 @@ private function processEmployeeHealthForm(Request $request, bool $adminForm = f
     }
 
     $isDependentAccount = !$adminForm && $user->clinicAccountTypeKey() === 'dependent';
+    $isFacultyAccount = !$isDependentAccount && $user->clinicAccountTypeKey() === 'faculty';
+    $isAdminEmployeeAccount = !$isDependentAccount && !$isFacultyAccount;
 
     if ($adminForm) {
         abort_unless($this->canUseAdminEmployeeHealthForm($user), 403);
@@ -6203,13 +6311,16 @@ private function processEmployeeHealthForm(Request $request, bool $adminForm = f
         'province' => ['required', 'string', 'max:120'],
         'contact_no' => ['required', 'string', 'size:11', 'regex:/^09\d{9}$/'],
         'emergency_contact_person' => ['required', 'string', 'max:255'],
+        'emergency_contact_relationship' => ['required', 'string', 'max:120'],
+        'emergency_contact_relationship_other' => ['nullable', 'string', 'max:120'],
         'emergency_contact_no' => $isDependentAccount
             ? ['required', 'string', 'size:11', 'regex:/^09\d{9}$/']
             : ['required', 'string', 'max:24', new \App\Rules\PhilippinePhoneNumber()],
         'form_date' => ['required', 'date'],
-        'office' => $isDependentAccount
+        'office' => $isDependentAccount || $isFacultyAccount
             ? ['nullable', 'string', 'max:255']
             : ['required', 'string', 'max:255'],
+        'office_other' => ['nullable', 'string', 'max:255'],
         'school_year' => ['nullable', 'string', 'max:40'],
         'school_year_not_applicable' => ['nullable', 'boolean'],
         'school_year_from' => $configuredSchoolYear !== '' ? ['nullable'] : ['nullable', 'integer', 'digits:4', 'between:1950,2100', 'required_with:school_year_to'],
@@ -6288,6 +6399,36 @@ private function processEmployeeHealthForm(Request $request, bool $adminForm = f
         'birthday.before_or_equal' => 'Age must be at least 15 years old.',
         'age.min' => 'Age must be at least 15 years old.',
     ]);
+
+    if ($isFacultyAccount) {
+        $validated['office'] = null;
+    } elseif ($isAdminEmployeeAccount) {
+        $department = trim((string) ($validated['office'] ?? ''));
+        if ($department === 'Other') {
+            $department = trim((string) ($validated['office_other'] ?? ''));
+        } elseif (!in_array($department, config('health_form.employee_departments'), true)) {
+            throw ValidationException::withMessages(['office' => 'Select a department from the list or choose Other.']);
+        }
+        if ($department === '') {
+            throw ValidationException::withMessages(['office_other' => 'Enter your department.']);
+        }
+        $validated['office'] = $department;
+    }
+
+    $relationship = trim((string) $validated['emergency_contact_relationship']);
+    if ($relationship === 'Other') {
+        $relationship = trim((string) ($validated['emergency_contact_relationship_other'] ?? ''));
+    } elseif (!in_array($relationship, config('health_form.emergency_contact_relationships'), true)) {
+        throw ValidationException::withMessages([
+            'emergency_contact_relationship' => 'Select a relationship from the list or choose Other.',
+        ]);
+    }
+    if ($relationship === '') {
+        throw ValidationException::withMessages([
+            'emergency_contact_relationship_other' => 'Enter the emergency contact relationship.',
+        ]);
+    }
+    $validated['emergency_contact_relationship'] = $relationship;
 
     $linkedEmployee = $isDependentAccount ? $existingEmployeeProfile?->linkedEmployee : null;
 
@@ -6452,6 +6593,7 @@ private function processEmployeeHealthForm(Request $request, bool $adminForm = f
         ] : []),
         'contact_no' => $validated['contact_no'],
         'emergency_contact_person' => $validated['emergency_contact_person'],
+        'emergency_contact_relationship' => $validated['emergency_contact_relationship'] ?? $existingEmployeeProfile?->emergency_contact_relationship,
         'emergency_contact_no' => $validated['emergency_contact_no'],
         'form_date' => $validated['form_date'],
         'office' => $validated['office'] ?? null,
@@ -6958,8 +7100,8 @@ public function storeHealthForm(Request $request)
     $isDedicatedTransfereeForm = $request->routeIs('store.health.form.transferee');
     $isDedicatedStudentWorkflow = $isDedicatedStudentForm || $isDedicatedTransfereeForm;
     if ($this->isDependentProfileUser($user)) {
-        return redirect()->route('dependent.profile.form')
-            ->with('info', 'Please complete the Dependent Information Form assigned to your account.');
+        return redirect()->route($user->clinicHealthFormRoute())
+            ->with('info', 'Please complete the form assigned to your account.');
     }
 
     if (!$isDedicatedTransfereeForm
@@ -6969,7 +7111,7 @@ public function storeHealthForm(Request $request)
     }
 
     if ($this->shouldUseEmployeeHealthForm($user)) {
-        return redirect()->route('health.form.employee')
+        return redirect()->route($user->clinicHealthFormRoute())
             ->with('info', 'Please use the Faculty, Administrative Employee, and Dependent Health Examination Record.');
     }
     if ($isDedicatedTransfereeForm && $user?->applicant_type !== 'transferee') {

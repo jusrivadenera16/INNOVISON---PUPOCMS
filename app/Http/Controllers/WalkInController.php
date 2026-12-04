@@ -247,35 +247,7 @@ class WalkInController extends Controller
 
     private function normalizeHeightToDecimalFeet($value): ?string
     {
-        $rawValue = trim((string) $value);
-        if ($rawValue === '') {
-            return null;
-        }
-
-        if (preg_match('/^(\d+)\s*(?:\'|ft|feet)\s*(\d{1,2})?\s*(?:"|in|inch|inches)?\s*$/i', $rawValue, $matches)) {
-            $feet = (int) $matches[1];
-            $inches = isset($matches[2]) ? (int) $matches[2] : 0;
-
-            if ($inches < 0 || $inches > 11) {
-                return null;
-            }
-
-            $decimalFeet = $feet + ($inches / 12);
-
-            return $decimalFeet >= 1 && $decimalFeet <= 10
-                ? number_format($decimalFeet, 2, '.', '')
-                : null;
-        }
-
-        if (preg_match('/^\d+(?:\.\d+)?(?:\s*ft)?$/i', $rawValue)) {
-            $decimalFeet = (float) preg_replace('/\s*ft\s*$/i', '', $rawValue);
-
-            return $decimalFeet >= 1 && $decimalFeet <= 10
-                ? number_format($decimalFeet, 2, '.', '')
-                : null;
-        }
-
-        return null;
+        return \App\Support\HeightMeasurement::decimalFeet($value);
     }
 
     private function consultationAppointmentNumberSessionKey($staffId, $studentId, string $source): string
@@ -2701,6 +2673,7 @@ class WalkInController extends Controller
 
     public function saveConsultationDraft(Request $request)
     {
+        \App\Support\HeightMeasurement::normalizeRequest($request);
         foreach (['item_id', 'issued_quantity'] as $medicineField) {
             $value = $request->input($medicineField);
             if ($value !== null && !is_array($value)) {
@@ -2943,6 +2916,7 @@ class WalkInController extends Controller
         $conditions = \App\Models\MedicalConditions::with('category')
             ->orderByRaw('LOWER(TRIM(name))')
             ->get();
+        $medicalConditionCategories = \App\Models\Category::query()->orderBy('code')->orderBy('name')->get(['id', 'code', 'name']);
         // Creation needs every active parent, including those without a first consultation entry.
         // Keep this separate from the consultation-only selectable certificate catalog below.
         $clearanceParentTypes = $this->consultationClearanceParentTypes();
@@ -3024,6 +2998,7 @@ class WalkInController extends Controller
             'items',
             'supplyItems',
             'conditions',
+            'medicalConditionCategories',
             'clearanceTypes',
             'clearanceParentTypes',
             'referralOptions',
@@ -3798,6 +3773,7 @@ PROMPT;
         }
 
         // Measurements are optional for every consultation service. Blank means not recorded.
+        \App\Support\HeightMeasurement::normalizeRequest($request);
         foreach (['height', 'weight', 'temp', 'bp', 'pulse_rate', 'respiratory_rate'] as $vitalField) {
             $value = $request->input($vitalField);
             if ($value === null || (is_string($value) && trim($value) === '')) {

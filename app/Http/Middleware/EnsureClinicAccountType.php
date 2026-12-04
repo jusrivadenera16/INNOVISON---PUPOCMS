@@ -29,6 +29,8 @@ class EnsureClinicAccountType
             'health.form.transferee', 'store.health.form.transferee' => 'applicant',
             'health.form.student', 'store.health.form.student' => 'student',
             'health.form.employee', 'store.health.form.employee', 'health.form.staff', 'store.health.form.staff' => 'employee',
+            'health.form.dependent', 'store.health.form.dependent' => 'employee',
+            'health.form.guest', 'store.health.form.guest' => 'guest',
             'dependent.profile.form', 'dependent.profile.store' => 'dependent',
             default => null,
         };

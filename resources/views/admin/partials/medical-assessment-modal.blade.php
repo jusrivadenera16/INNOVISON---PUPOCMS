@@ -118,7 +118,7 @@
             ],
             'Vital Signs' => [
                 'Distress status' => ['key' => 'vital_signs_distress_status', 'type' => 'text'],
-                'Height' => ['key' => 'height', 'type' => 'text', 'unit' => 'ft'],
+                'Height' => ['key' => 'height', 'type' => 'text', 'unit' => 'ft / in'],
                 'Weight' => ['key' => 'weight', 'type' => 'number', 'unit' => 'lbs'],
                 'BMI' => ['key' => 'bmi', 'type' => 'number'],
                 'Blood pressure' => ['key' => 'bp', 'type' => 'text'],
@@ -244,7 +244,7 @@
                 'COVID-19 positive date' => ['key' => 'covid_positive_date', 'type' => 'date', 'depends_on' => ['key' => 'covid_positive', 'type' => 'yes-no', 'value' => 'Yes']],
             ],
             'Vitals & Assessment' => [
-                'Height' => ['key' => 'height', 'type' => 'number', 'unit' => 'ft', 'min' => '1', 'max' => '8', 'step' => '0.01'],
+                'Height' => ['key' => 'height', 'type' => 'text', 'unit' => 'ft / in', 'height_max' => '8'],
                 'Weight' => ['key' => 'weight', 'type' => 'number', 'unit' => 'lbs', 'min' => '1', 'max' => '1000', 'step' => '0.1'],
                 'Blood pressure' => ['key' => 'blood_pressure', 'type' => 'text', 'pattern' => '\d{2,3}/\d{2,3}', 'title' => 'Use systolic/diastolic format, for example 120/80.'],
                 'Pulse rate' => ['key' => 'pulse_rate', 'type' => 'number', 'min' => '20', 'max' => '250', 'step' => '1'],
@@ -1250,6 +1250,12 @@
                                                                 }
                                                                 $medicalOtherDisabilityValue = old('medical_information.other_disability_type', $medicalOtherDisabilityValue);
                                                             }
+                                                            if ($medicalEditKey === 'height') {
+                                                                $medicalOldValue = \App\Support\HeightMeasurement::display($medicalOldValue);
+                                                                if (filled($medicalValue) && $medicalValue !== $medicalMissingValueLabel) {
+                                                                    $medicalValue = \App\Support\HeightMeasurement::display($medicalEditRawValue ?? $medicalValue);
+                                                                }
+                                                            }
                                                             if (isset($medicalEditField['unit']) && filled($medicalValue) && $medicalValue !== $medicalMissingValueLabel) {
                                                                 $medicalValue = rtrim((string) $medicalValue) . ' ' . $medicalEditField['unit'];
                                                             }
@@ -1396,6 +1402,11 @@
                                                                         </div>
                                                                     @elseif(in_array($medicalEditField['type'], ['json', 'json-text', 'textarea'], true))
                                                                         <textarea class="medical-information-edit-control" data-medical-edit-control @if($medicalEditField['type'] === 'json-text') data-medical-json-text @endif name="medical_information[{{ $medicalEditKey }}]" aria-label="Edit {{ $medicalLabel }}" disabled>{{ $medicalOldValue }}</textarea>
+                                                                    @elseif($medicalEditKey === 'height')
+                                                                        <div class="medical-information-unit-edit">
+                                                                            <input type="text" class="medical-information-edit-control" data-medical-edit-control data-height-feet data-height-max="{{ $medicalEditField['height_max'] ?? '10' }}" inputmode="numeric" maxlength="7" name="medical_information[height]" value="{{ $medicalOldValue }}" placeholder="e.g. 5'5" aria-label="Edit Height" title="Feet and inches. The apostrophe is added automatically." disabled>
+                                                                            <span>ft / in</span>
+                                                                        </div>
                                                                     @elseif(isset($medicalEditField['unit']))
                                                                         <div class="medical-information-unit-edit">
                                                                             <input class="medical-information-edit-control" data-medical-edit-control type="{{ $medicalEditField['type'] }}" name="medical_information[{{ $medicalEditKey }}]" value="{{ $medicalOldValue }}" @foreach(['min', 'max', 'step'] as $medicalNumberAttribute) @if(isset($medicalEditField[$medicalNumberAttribute])) {{ $medicalNumberAttribute }}="{{ $medicalEditField[$medicalNumberAttribute] }}" @endif @endforeach aria-label="Edit {{ $medicalLabel }}" disabled>

@@ -218,6 +218,8 @@ Route::middleware(['auth:student', 'student.idle', 'account.active', 'idp.sessio
             ->middleware('throttle:6,1')->name('student.health_form.request');
         Route::get('/student/health-form/transferee', [AppointmentController::class, 'showHealthForm'])->name('health.form.transferee');
         Route::get('/student/health-form/employee', [AppointmentController::class, 'showEmployeeHealthForm'])->name('health.form.employee');
+        Route::get('/student/health-form/dependent', [AppointmentController::class, 'showDependentHealthForm'])->name('health.form.dependent');
+        Route::get('/student/health-form/guest', [AppointmentController::class, 'showGuestHealthForm'])->name('health.form.guest');
         Route::get('/student/health-form/staff', [AppointmentController::class, 'showStaffHealthForm'])->name('health.form.staff');
         Route::get('/student/dependent-profile', [AppointmentController::class, 'showDependentProfileForm'])->name('dependent.profile.form');
         Route::redirect('/health-form', '/student/health-form');
@@ -226,6 +228,8 @@ Route::middleware(['auth:student', 'student.idle', 'account.active', 'idp.sessio
         Route::post('/student/health-form', [AppointmentController::class, 'storeHealthForm'])
             ->name('store.health.form.fallback');
         Route::post('/student/health-form/employee', [AppointmentController::class, 'storeEmployeeHealthForm'])->name('store.health.form.employee');
+        Route::post('/student/health-form/dependent', [AppointmentController::class, 'storeDependentHealthForm'])->name('store.health.form.dependent');
+        Route::post('/student/health-form/guest', [AppointmentController::class, 'storeGuestHealthForm'])->name('store.health.form.guest');
         Route::post('/student/health-form/staff', [AppointmentController::class, 'storeStaffHealthForm'])->name('store.health.form.staff');
         Route::post('/student/dependent-profile', [AppointmentController::class, 'storeDependentProfile'])->name('dependent.profile.store');
         Route::get('/student/health-form/reference/validate', [AppointmentController::class, 'validateHealthFormReference'])
@@ -450,6 +454,8 @@ Route::middleware(['admin.guard', 'account.active', 'idp.session', 'audit'])->gr
         Route::post('/admin/appointments/{id}/reschedule', [AdminController::class, 'reschedule'])->middleware('module.permission:appointments.reschedule')->name('admin.appointments.reschedule');
 
         Route::get('/admin/inventory', [AdminController::class, 'inventory'])->middleware('module.permission:inventory.view')->name('admin.inventory');
+        Route::get('/admin/inventory/issuance-appointments', \App\Http\Controllers\InventoryAppointmentLookupController::class)
+            ->middleware('module.permission:inventory.issue_stock')->name('admin.inventory.issuance-appointments');
         Route::get('/admin/inventory/items/{item}/movements', [AdminController::class, 'inventoryItemMovements'])
             ->middleware('module.permission:inventory.view')
             ->name('admin.inventory.item-movements');

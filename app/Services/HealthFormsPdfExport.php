@@ -16,6 +16,43 @@ use setasign\Fpdi\PdfParser\StreamReader;
 
 class HealthFormsPdfExport
 {
+    /** Build in this request using bounded batches, without queue/export database tables. */
+    public function buildDirect(User $actor, array $filters): array
+    {
+        $actor->loadMissing('adminProfile');
+        $name = trim((string) $actor->name) ?: 'CLINIC STAFF';
+        $credentials = trim((string) ($actor->adminProfile?->report_credentials ?: $actor->report_credentials));
+        if ($credentials !== '' && stripos($name, $credentials) === false) $name .= ', '.$credentials;
+        $bounds = app(ReportsController::class)->healthFormsPdfSourceBounds($filters);
+        // This model is request-local state only. It is deliberately never inserted into a table.
+        $export = new HealthPdfExport([
+            'id' => (string) Str::uuid(), 'user_id' => $actor->id, 'status' => 'queued', 'filters' => $filters,
+            'source_max_id' => $bounds['max_id'], 'source_total' => $bounds['total'],
+            'cursor_id' => 0, 'scanned' => 0, 'total' => 0, 'rendered' => 0, 'parts' => 0, 'manifest_offset' => 0,
+            'context' => ['generated_at' => now()->toIso8601String(), 'headings' => [], 'prepared_by' => [
+                'name' => $name, 'position' => trim((string) ($actor->adminProfile?->report_position ?: $actor->report_position)),
+            ]],
+        ]);
+        try {
+            while (!$export->terminal()) {
+                $this->advance($export);
+                gc_collect_cycles();
+            }
+            return ['bytes' => $this->downloadBytes($export), 'rows' => $export->rendered,
+                'pages' => $export->context['pages'], 'peak_bytes' => $export->context['peak_bytes']];
+        } finally {
+            // No six-hour file/link: direct-export artifacts are removed on success and failure.
+            $this->discardFiles($export);
+        }
+    }
+
+    private function persist(HealthPdfExport $export, array $attributes): void
+    {
+        $export->fill($attributes);
+        // Preserve compatibility with already queued exports, without requiring those tables for direct exports.
+        if ($export->exists) $export->save();
+    }
+
     public function directory(HealthPdfExport $export): string
     {
         if (!Str::isUuid($export->id)) throw new RuntimeException('Invalid export identifier.');
@@ -58,7 +95,7 @@ class HealthFormsPdfExport
             || $user->status === 'inactive' || !$user->canAccessPermission('reports.export_reports')) {
             throw new RuntimeException('Export access is no longer available.');
         }
-        if ($export->expires_at->isPast() || $export->terminal()) return;
+        if ($export->expires_at?->isPast() || $export->terminal()) return;
         $request = app('request');
         $cacheKey = HealthRecordSchemaCache::REQUEST_ATTRIBUTE;
         $previousCache = $request->attributes->get($cacheKey);
@@ -103,11 +140,11 @@ class HealthFormsPdfExport
             }
         }
         $context['peak_bytes'] = max($context['peak_bytes'] ?? 0, memory_get_peak_usage(true));
-        $export->fill(['status' => 'preparing', 'cursor_id' => $data['cursor'], 'scanned' => $export->scanned + $data['scanned'],
-            'total' => $export->total + count($entries), 'context' => $context])->save();
+        $this->persist($export, ['status' => 'preparing', 'cursor_id' => $data['cursor'], 'scanned' => $export->scanned + $data['scanned'],
+            'total' => $export->total + count($entries), 'context' => $context]);
         if ($data['done']) {
             $this->sortRuns($export, $sort);
-            $export->update(['status' => 'rendering']);
+            $this->persist($export, ['status' => 'rendering']);
         }
     }
 
@@ -199,7 +236,7 @@ class HealthFormsPdfExport
         $this->write($this->path($export, 'part-'.($export->parts + 1).'.pdf'), app(HealthFileEncryption::class)->encrypt($bytes));
         unset($bytes);
         $context['peak_bytes'] = max($context['peak_bytes'] ?? 0, memory_get_peak_usage(true));
-        $export->update(['rendered' => $export->rendered + count($rows), 'parts' => $export->parts + 1,
+        $this->persist($export, ['rendered' => $export->rendered + count($rows), 'parts' => $export->parts + 1,
             'manifest_offset' => $offset, 'status' => $last ? 'merging' : 'rendering', 'context' => $context]);
     }
 
@@ -232,7 +269,7 @@ class HealthFormsPdfExport
             $context['peak_bytes'] = max($context['peak_bytes'] ?? 0, memory_get_peak_usage(true));
             $context['pages'] = $pdf->PageNo();
             $context['output_bytes'] = strlen($bytes);
-            $export->update(['status' => 'ready', 'filters' => $export->filters, 'context' => $context]);
+            $this->persist($export, ['status' => 'ready', 'filters' => $export->filters, 'context' => $context]);
         } finally { $pdf->cleanUp(true); }
         foreach ($this->disk()->files($this->directory($export)) as $file) {
             if (basename($file) !== 'report.pdf') $this->disk()->delete($file);

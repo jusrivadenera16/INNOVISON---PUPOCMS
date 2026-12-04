@@ -34,6 +34,7 @@ class DependentsProfile extends Model
         'contact_no',
         'landline',
         'emergency_contact_name',
+        'emergency_contact_relationship',
         'emergency_contact_no',
         'submitted_at',
         'privacy_consent_version',

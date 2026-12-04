@@ -6109,6 +6109,7 @@
                         data-view-updated="{{ optional($appt->updated_at)->format('M d, Y g:i A') }}"
                         data-view-approved-at="{{ optional($appt->approved_at_display)->format('M d, Y g:i A') }}"
                         data-view-consultation="{{ $appt->consultation_details_payload ? json_encode($appt->consultation_details_payload, JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_TAG | JSON_HEX_AMP) : '' }}"
+                        data-view-inventory-dispensing="{{ json_encode($appt->inventory_dispensing_payload, JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_TAG | JSON_HEX_AMP) }}"
                         title="{{ $appt->status === 'Completed' ? 'Click to view' : '' }}"
                         class="{{ implode(' ', array_filter([
                             $highlightAppointmentId !== '' && $highlightAppointmentId === (string) $appt->id ? 'appointment-highlight-row' : '',
@@ -6351,6 +6352,7 @@
                                     data-submitted-at="{{ optional($queueAppointment->created_at)->format('M d, Y g:i A') }}"
                                     data-approved-at="{{ optional($queueAppointment->approved_at_display)->format('M d, Y g:i A') }}"
                                     data-consultation="{{ $queueAppointment->consultation_details_payload ? json_encode($queueAppointment->consultation_details_payload, JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_TAG | JSON_HEX_AMP) : '' }}"
+                                    data-inventory-dispensing="{{ json_encode($queueAppointment->inventory_dispensing_payload, JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_TAG | JSON_HEX_AMP) }}"
                                     data-appointment-open-from-queue
                                 >
                                     <span>View Info</span>
@@ -6859,6 +6861,7 @@
             approvedAt: '',
             updatedAt: '',
             consultation: null,
+            inventoryDispensing: null,
             showReviewActions: false,
             showConsultAction: false,
             consultUrl: '',
@@ -6869,6 +6872,10 @@
             const row = triggerOrName.closest?.('[data-appointment-row]') || null;
             const rowData = row?.dataset || {};
             let consultation = null;
+            let inventoryDispensing = null;
+            try {
+                inventoryDispensing = JSON.parse(triggerOrName.dataset.inventoryDispensing || rowData.viewInventoryDispensing || 'null');
+            } catch (error) { /* Keep older rows usable without dispensing metadata. */ }
             try {
                 const rawConsultation = triggerOrName.dataset.consultation || rowData.viewConsultation || '';
                 consultation = rawConsultation ? JSON.parse(rawConsultation) : null;
@@ -6897,6 +6904,7 @@
                 approvedAt: triggerOrName.dataset.approvedAt || rowData.viewApprovedAt || '',
                 updatedAt: triggerOrName.dataset.updated || rowData.viewUpdated || '',
                 consultation,
+                inventoryDispensing,
                 showReviewActions: triggerOrName.dataset.showReviewActions === '1',
                 showConsultAction: triggerOrName.dataset.showConsultAction === '1',
                 consultUrl: triggerOrName.dataset.consultUrl || '',
@@ -7020,6 +7028,12 @@
         const supplies = Array.isArray(consultation?.supplies)
             ? consultation.supplies.map((supply) => ({ label: 'Supply', value: supply }))
             : [];
+        if (Array.isArray(payload.inventoryDispensing?.medicines)) {
+            medicines.push(...payload.inventoryDispensing.medicines.map(value => ({ label: 'Medicine (Inventory)', value })));
+        }
+        if (Array.isArray(payload.inventoryDispensing?.supplies)) {
+            supplies.push(...payload.inventoryDispensing.supplies.map(value => ({ label: 'Supply (Inventory)', value })));
+        }
         document.getElementById('consultationDetailsGroup').hidden = renderRows('mConsultationDetails', details) === 0;
         document.getElementById('consultationVitalsGroup').hidden = renderRows('mConsultationVitals', vitals) === 0;
         document.getElementById('consultationMedicinesGroup').hidden = renderRows('mConsultationMedicines', medicines) === 0;

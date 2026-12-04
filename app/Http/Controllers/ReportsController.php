@@ -21,6 +21,7 @@ use App\Models\MarClearanceType;
 use App\Models\User;
 use App\Services\MarClearanceIssuanceService;
 use App\Services\HealthRecordHistoryService;
+use App\Services\HealthFormsPdfExport;
 use App\Services\EmployeeHealthFormHistoryService;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Carbon\Carbon;
@@ -3285,7 +3286,7 @@ private function exportHealthFormsPreviewRecords(Request $request, Carbon $dateF
 public function exportHealthForms(Request $request)
 {
     if (strtolower(trim((string) $request->query('output', 'csv'))) === 'pdf') {
-        return app(HealthFormsPdfExportController::class)->page($request);
+        return app(HealthFormsPdfExportController::class)->direct($request, app(HealthFormsPdfExport::class));
     }
     $dateFromInput = trim((string) $request->query('date_from', now()->startOfMonth()->toDateString()));
     $dateToInput = trim((string) $request->query('date_to', now()->toDateString()));

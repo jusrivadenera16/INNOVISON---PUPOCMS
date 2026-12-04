@@ -4099,7 +4099,7 @@
         $studentPendingAdmission = $studentUser && $studentUser->hasPendingAdmissionReference();
         $studentClinicAudience = $studentUser?->clinicHealthFormAudience();
         if ($studentClinicAudience !== null) {
-            $studentUsesDependentProfile = $studentClinicAudience === 'dependent';
+            $studentUsesDependentProfile = $studentClinicAudience === 'guest';
             $studentUsesEmployeeHealthForm = $studentClinicAudience === 'employee';
         }
         $studentHealthFormStartRoute = $studentUsesEmployeeHealthForm
@@ -4118,10 +4118,19 @@
             'health.form',
             'health.form.student',
             'health.form.employee',
+            'health.form.dependent',
+            'health.form.guest',
             'health.form.staff',
             'dependent.profile.form'
         );
         $studentHasExistingClinicHealthRecord = $studentUser?->hasExistingClinicHealthRecord() ?? false;
+        if ($studentUser?->clinicAccountTypeKey() === 'dependent') {
+            $studentHasExistingClinicHealthRecord = \Illuminate\Support\Facades\Schema::hasTable('health_profile_emp')
+                && $studentUser->employeeHealthProfile()->exists();
+        } elseif ($studentUser?->clinicAccountTypeKey() === 'guest') {
+            $studentHasExistingClinicHealthRecord = \Illuminate\Support\Facades\Schema::hasTable('guest_profiles')
+                && $studentUser->guestProfile()->exists();
+        }
         $showHealthFormModal = $studentUser
             && !$studentIsClinicHealthFormRoute
             && !$studentHasExistingClinicHealthRecord;

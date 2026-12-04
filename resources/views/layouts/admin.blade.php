@@ -7744,6 +7744,7 @@ html[data-theme="dark"] .medicine-see-more-link:hover {
                 </svg>
             </div>
         </div>
+        <script nonce="{{ request()->attributes->get('csp_nonce') }}" src="{{ asset('js/height-feet-inches.js') }}?v={{ filemtime(public_path('js/height-feet-inches.js')) }}"></script>
         @yield('content')
     </main>
 

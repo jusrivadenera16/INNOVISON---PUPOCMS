@@ -57,6 +57,25 @@ class AppointmentConsultationDetailsTest extends TestCase
         return app(AdminController::class)->appointments()->getData()['appointments']->firstWhere('id', 20);
     }
 
+    public function test_inventory_issuance_displays_on_approved_appointment_without_fabricating_a_consultation(): void
+    {
+        (require database_path('migrations/2026_12_04_000002_create_appointment_inventory_issuances_table.php'))->up();
+        DB::table('appointments')->where('id', 20)->update(['status' => 'Approved', 'consultation_id' => null]);
+        DB::table('appointment_inventory_issuances')->insert([
+            'appointment_id' => 20, 'item_name' => 'Snapshot medicine', 'item_category' => 'Medicine',
+            'quantity' => 2, 'unit' => 'tablet', 'issued_on' => '2026-12-04', 'request_token' => (string) \Illuminate\Support\Str::uuid(),
+        ]);
+        $appointment = $this->appointment();
+        $this->assertNull($appointment->consultation_details_payload);
+        $this->assertSame(['Snapshot medicine - 2 tablet (Issued Dec 04, 2026)'], $appointment->inventory_dispensing_payload['medicines']);
+        $this->assertSame([], $appointment->inventory_dispensing_payload['supplies']);
+        DB::table('appointments')->where('id', 20)->update(['status' => 'Completed', 'consultation_id' => 10]);
+        DB::table('consultation_supplies')->insert(['consultation_id' => 10, 'supply' => 'Consultation supply', 'quantity' => 1, 'unit' => 'pcs']);
+        $appointment = $this->appointment();
+        $this->assertSame(['Consultation supply - 1 pcs'], $appointment->consultation_details_payload['supplies']);
+        $this->assertCount(1, $appointment->inventory_dispensing_payload['medicines']);
+    }
+
     public function test_completed_appointment_includes_saved_medicines_supplies_and_encounter_details(): void
     {
         DB::table('consultation_medicines')->insert([

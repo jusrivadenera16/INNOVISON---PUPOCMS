@@ -13,7 +13,7 @@ class HealthRecordCorrectionController extends Controller
         $correction = $service->request($type, $profile, (int) $data['submission_id'], '', $request->user());
         if ($correction->wasRecentlyCreated) {
             try {
-                $formRoute = $type === 'employee' ? 'health.form.employee'
+                $formRoute = $type === 'employee' ? $correction->user->clinicHealthFormRoute()
                     : ($correction->user->clinicAccountTypeKey() === 'student' ? 'health.form.student'
                         : ($correction->user->applicant_type === 'transferee' ? 'health.form.transferee' : 'health.form'));
                 app(StudentNotificationMailer::class)->sendHealthRecordNotice($correction->user, 'health_form_correction', ['action_url' => route($formRoute)]);

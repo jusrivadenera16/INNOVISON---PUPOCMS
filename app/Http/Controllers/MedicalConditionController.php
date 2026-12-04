@@ -12,6 +12,9 @@ class MedicalConditionController extends Controller
      */
     public function store(Request $request)
     {
+        if (is_string($request->input('name'))) {
+            $request->merge(['name' => trim($request->input('name'))]);
+        }
         $request->validate([
             'name' => 'required|string|max:255',
             'category_id' => 'required|exists:categories,id',
@@ -24,6 +27,10 @@ class MedicalConditionController extends Controller
             ->exists();
 
         if ($duplicateExists) {
+            if ($request->expectsJson()) {
+                return response()->json(['message' => 'This medical condition already exists in the MAR list.',
+                    'errors' => ['name' => ['This medical condition already exists in the MAR list.']]], 422);
+            }
             return redirect()
                 ->back()
                 ->withInput()
@@ -32,10 +39,16 @@ class MedicalConditionController extends Controller
                 ]);
         }
 
-        MedicalConditions::create([
+        $condition = MedicalConditions::create([
             'name' => trim((string) $request->name),
             'category_id' => $request->category_id,
         ]);
+
+        if ($request->expectsJson()) {
+            return response()->json(['message' => 'New condition added to MAR!', 'condition' => [
+                'id' => $condition->id, 'name' => $condition->name, 'category_id' => $condition->category_id,
+            ]], 201);
+        }
 
         return redirect()->back()->with('success', 'New condition added to MAR!');
     }

@@ -32,6 +32,13 @@ if ($mode === 'legacy') {
         $records, Carbon\Carbon::parse($filters['date_from']), Carbon\Carbon::parse($filters['date_to']), '');
     file_put_contents($path, $response->getContent());
     $result = ['mode' => $mode, 'rows' => $count];
+} elseif ($mode === 'direct') {
+    Illuminate\Support\Facades\Schema::drop('health_pdf_jobs');
+    Illuminate\Support\Facades\Schema::drop('health_pdf_exports');
+    $direct = app(App\Services\HealthFormsPdfExport::class)->buildDirect($owner, $filters);
+    file_put_contents($path, $direct['bytes']);
+    $result = ['mode' => $mode, 'rows' => $direct['rows'], 'pages' => $direct['pages']];
+    unset($direct);
 } else {
     $response = app(App\Http\Controllers\HealthFormsPdfExportController::class)->store(
         Illuminate\Http\Request::create('/admin/reports/health-forms/pdf', 'POST', $filters));

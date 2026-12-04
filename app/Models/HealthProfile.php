@@ -23,7 +23,7 @@ class HealthProfile extends Model
         'digital_signature', 'guardian_signature',
         'height', 'weight',
         'age', 'sex', 'civil_status', 'course_college', 'course_code',
-        'blood_type', 'guardian_name', 'landline', 'cellphone',
+        'blood_type', 'guardian_name', 'emergency_contact_relationship', 'landline', 'cellphone',
         'chest_xray_result',
         'xray_date',
         'xray_findings',

@@ -1404,6 +1404,10 @@
         margin: 0;
     }
 
+    .profile-edit-field[hidden] {
+        display: none;
+    }
+
     .profile-edit-field-wide {
         grid-column: 1 / -1;
     }
@@ -8123,7 +8127,8 @@
     $profileEditErrorFields = [
         'student_number', 'contact_no', 'address', 'address_street', 'address_barangay',
         'address_city_municipality', 'address_province', 'emergency_contact_person',
-        'emergency_contact_no', 'civil_status', 'height', 'weight',
+        'emergency_contact_no', 'emergency_contact_relationship', 'emergency_contact_relationship_other',
+        'civil_status', 'height', 'weight',
     ];
     $hasProfileEditErrors = isset($errors)
         && collect($profileEditErrorFields)->contains(fn ($field) => $errors->has($field));
@@ -8137,6 +8142,11 @@
     $profileEditProvince = old('address_province', trim((string) optional($profilePhotoRecord)->province) ?: $profileAddressPieces[3]);
     $profileEditEmergencyPerson = old('emergency_contact_person', $accountProfileData['guardian_name'] ?? optional($linkedAdminProfile)->emergency_contact_person ?? '');
     $profileEditEmergencyNo = old('emergency_contact_no', $accountProfileData['cellphone'] ?? optional($linkedAdminProfile)->emergency_contact_no ?? '');
+    $profileRelationshipOptions = config('health_form.emergency_contact_relationships', []);
+    $profileRelationshipValue = old('emergency_contact_relationship', $accountProfileData['emergency_contact_relationship'] ?? '');
+    $profileRelationshipIsOther = $profileRelationshipValue !== '' && !in_array($profileRelationshipValue, $profileRelationshipOptions, true);
+    $profileRelationshipOther = old('emergency_contact_relationship_other', $profileRelationshipIsOther && $profileRelationshipValue !== 'Other' ? $profileRelationshipValue : '');
+    $profileRelationshipSelected = $profileRelationshipIsOther ? 'Other' : $profileRelationshipValue;
     $profileEditCivilOptions = ['Single', 'Married', 'Widowed', 'Separated'];
     $profileModalFirstName = $guisisValue($accountProfileData['first_name'] ?? optional($linkedAdminProfile)->first_name ?? $user->first_name ?? '');
     $profileModalMiddleName = $localMiddleName;
@@ -8439,6 +8449,10 @@ document.addEventListener('DOMContentLoaded', function () {
                                 <label class="input-label">Emergency Contact Number</label>
                                 <input type="text" name="emergency_contact_no" class="form-control profile-editable-field{{ $guisisPendingClass(old('emergency_contact_no', $accountProfileData['cellphone'] ?? '')) }}" value="{{ old('emergency_contact_no', $accountProfileData['cellphone'] ?? '') }}" placeholder="{{ $guisisPendingText }}" disabled data-profile-editable>
                             </div>
+                            <div class="soft-field">
+                                <label class="input-label">Relationship</label>
+                                <input type="text" class="form-control{{ $guisisPendingClass($profileRelationshipValue) }}" value="{{ $profileRelationshipValue }}" placeholder="{{ $guisisPendingText }}" disabled>
+                            </div>
                         </div>
                     </section>
                 </div>
@@ -8586,6 +8600,10 @@ document.addEventListener('DOMContentLoaded', function () {
                     <div class="soft-field">
                         <label class="input-label">Emergency Contact Number</label>
                         <input type="text" name="emergency_contact_no" class="form-control profile-editable-field{{ $guisisPendingClass(old('emergency_contact_no', $accountProfileData['cellphone'] ?? $linkedAdminProfile->emergency_contact_no)) }}" value="{{ old('emergency_contact_no', $accountProfileData['cellphone'] ?? $linkedAdminProfile->emergency_contact_no) }}" placeholder="{{ $guisisPendingText }}" disabled data-profile-editable>
+                    </div>
+                    <div class="soft-field">
+                        <label class="input-label">Relationship</label>
+                        <input type="text" class="form-control{{ $guisisPendingClass($profileRelationshipValue) }}" value="{{ $profileRelationshipValue }}" placeholder="{{ $guisisPendingText }}" disabled>
                     </div>
                 </div>
                 @if($showOfficeField)
@@ -8801,6 +8819,22 @@ document.addEventListener('DOMContentLoaded', function () {
                                     @if($allowEmployeeLandline)<small class="profile-edit-help">Mobile numbers and Philippine landlines are accepted.</small>@endif
                                     @error('emergency_contact_no')<em>{{ $message }}</em>@enderror
                                 </label>
+                                <label class="profile-edit-field">
+                                    <span>Relationship</span>
+                                    <select name="emergency_contact_relationship" id="profileEmergencyRelationship" {{ $canEditClinicProfileInfo ? '' : 'disabled' }}>
+                                        <option value="">Select relationship</option>
+                                        @foreach($profileRelationshipOptions as $relationshipOption)
+                                            <option value="{{ $relationshipOption }}" {{ $profileRelationshipSelected === $relationshipOption ? 'selected' : '' }}>{{ $relationshipOption }}</option>
+                                        @endforeach
+                                        <option value="Other" {{ $profileRelationshipSelected === 'Other' ? 'selected' : '' }}>Other</option>
+                                    </select>
+                                    @error('emergency_contact_relationship')<em>{{ $message }}</em>@enderror
+                                </label>
+                                <label class="profile-edit-field" id="profileEmergencyRelationshipOtherField" {{ $profileRelationshipSelected === 'Other' ? '' : 'hidden' }}>
+                                    <span>Specify Relationship</span>
+                                    <input type="text" name="emergency_contact_relationship_other" id="profileEmergencyRelationshipOther" maxlength="120" value="{{ $profileRelationshipOther }}" {{ $canEditClinicProfileInfo && $profileRelationshipSelected === 'Other' ? '' : 'disabled' }}>
+                                    @error('emergency_contact_relationship_other')<em>{{ $message }}</em>@enderror
+                                </label>
                                 @if($showOfficeField)
                                     <label class="profile-edit-field">
                                         <span>Office</span>
@@ -8852,7 +8886,7 @@ document.addEventListener('DOMContentLoaded', function () {
                 ->latest('id')
                 ->first()
             : null;
-        $healthFormRoute = $usesEmployeeHealthForm ? route('health.form.employee') : route('health.form');
+        $healthFormRoute = route($user->clinicHealthFormRoute() ?: 'health.form');
         $healthFormSubmitted = $hasSubmittedHealthProfile ?? ($healthProfileRecord !== null);
         $status = $hasCurrentApprovedStudentHealthForm
             ? 'Fully Cleared'
@@ -10482,6 +10516,19 @@ document.addEventListener('DOMContentLoaded', function () {
     }
 
     const profileEditForm = document.getElementById('profileEditForm');
+    const profileRelationship = document.getElementById('profileEmergencyRelationship');
+    const profileRelationshipOtherField = document.getElementById('profileEmergencyRelationshipOtherField');
+    const profileRelationshipOther = document.getElementById('profileEmergencyRelationshipOther');
+    const syncProfileRelationship = () => {
+        const showOther = profileRelationship?.value === 'Other';
+        if (profileRelationshipOtherField) profileRelationshipOtherField.hidden = !showOther;
+        if (profileRelationshipOther) {
+            profileRelationshipOther.disabled = !showOther || profileRelationship.disabled;
+            profileRelationshipOther.required = showOther && !profileRelationship.disabled;
+        }
+    };
+    profileRelationship?.addEventListener('change', syncProfileRelationship);
+    syncProfileRelationship();
 
     function showProfileEditToast(message, titleText = 'Please check your profile details') {
         const stack = document.querySelector('[data-student-toast-stack]');

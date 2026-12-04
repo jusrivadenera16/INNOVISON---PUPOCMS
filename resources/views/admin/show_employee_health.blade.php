@@ -2176,6 +2176,7 @@
                     </div>
                     <div class="profile-grid">
                         <div class="profile-meta"><div class="profile-meta-k">Emergency Contact</div><div class="profile-meta-v">{{ $formatValue($employeeProfile?->emergency_contact_person) }}</div></div>
+                        <div class="profile-meta"><div class="profile-meta-k">Relationship</div><div class="profile-meta-v">{{ $formatValue($employeeProfile?->emergency_contact_relationship) }}</div></div>
                         <div class="profile-meta"><div class="profile-meta-k">Emergency Contact No.</div><div class="profile-meta-v">{{ $formatValue($employeeProfile?->emergency_contact_no) }}</div></div>
                     </div>
                 </section>

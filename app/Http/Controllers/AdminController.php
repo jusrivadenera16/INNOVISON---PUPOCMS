@@ -16,6 +16,8 @@ use App\Models\HealthFormSubmission;
 use App\Models\HealthFormCategory;
 use App\Models\HealthProfileCorrectionRequest;
 use App\Models\InventoryMovement;
+use App\Models\AppointmentInventoryIssuance;
+use App\Services\AppointmentInventoryDispensing;
 use App\Models\Item;
 use App\Models\MedicineType;
 use App\Models\Setting;
@@ -6006,7 +6008,7 @@ class AdminController extends Controller
             'alcohol_drinking' => $booleanChoice,
             'traveled_abroad' => $booleanChoice,
             'vital_signs_distress_status' => ['nullable', 'string', 'max:255'],
-            'height' => ['nullable', 'string', 'max:30'],
+            'height' => \App\Support\HeightMeasurement::rules(),
             'weight' => $numeric,
             'bmi' => $numeric,
             'bp' => ['nullable', 'string', 'max:50'],
@@ -6076,7 +6078,7 @@ class AdminController extends Controller
             'vaccine_history' => $json,
             'covid_positive' => $yesNo,
             'covid_positive_date' => $date,
-            'height' => ['nullable', 'numeric', 'min:1', 'max:8', 'regex:/^\d{1,2}(?:\.\d{1,2})?$/'],
+            'height' => \App\Support\HeightMeasurement::rules(8),
             'weight' => ['nullable', 'numeric', 'min:1', 'max:1000'],
             'blood_pressure' => ['nullable', 'string', 'regex:/^\d{2,3}\/\d{2,3}$/'],
             'pulse_rate' => ['nullable', 'integer', 'min:20', 'max:250'],
@@ -6121,6 +6123,10 @@ class AdminController extends Controller
         $updates = [];
 
         foreach ($submitted as $key => $value) {
+            if ($key === 'height' && filled($value)) {
+                $updates[$key] = rtrim(rtrim(\App\Support\HeightMeasurement::decimalFeet($value, $employee ? 10 : 8), '0'), '.');
+                continue;
+            }
             if (in_array($key, $booleanFields, true)) {
                 $updates[$key] = $value === null || $value === '' ? null : $value === 'Yes';
                 continue;
@@ -8378,7 +8384,20 @@ public function updateClearance(Request $request, $id)
         $referralLabels = $referralCodes->isEmpty() ? collect() : ClinicServiceOption::query()
             ->forGroup(ClinicServiceOption::GROUP_REFERRAL)->whereIn('code', $referralCodes)->pluck('name', 'code');
 
-        $appointments->each(function ($appointment) use ($consultationsByMatchKey, $approvalAuditTimes, $clearanceLabels, $referralLabels) {
+        $inventoryIssuances = Schema::hasTable('appointment_inventory_issuances')
+            ? AppointmentInventoryIssuance::whereIn('appointment_id', $appointments->pluck('id'))
+                ->orderBy('issued_on')->orderBy('id')->get()->groupBy('appointment_id')
+            : collect();
+
+        $appointments->each(function ($appointment) use ($consultationsByMatchKey, $approvalAuditTimes, $clearanceLabels, $referralLabels, $inventoryIssuances) {
+            $issued = $inventoryIssuances->get($appointment->id, collect());
+            $line = fn ($entry) => $entry->item_name.' - '
+                .$this->formatInventoryQuantity((float) $entry->quantity).' '.$entry->unit
+                .' (Issued '.$entry->issued_on->format('M d, Y').')';
+            $appointment->inventory_dispensing_payload = [
+                'medicines' => $issued->filter(fn ($entry) => strtolower($entry->item_category) === 'medicine')->map($line)->values()->all(),
+                'supplies' => $issued->filter(fn ($entry) => strtolower($entry->item_category) !== 'medicine')->map($line)->values()->all(),
+            ];
             $appointment->approved_at_display = $appointment->approved_at
                 ?: $approvalAuditTimes->get((int) $appointment->id);
             $isCompleted = strtolower(trim((string) $appointment->status)) === 'completed';
@@ -9711,6 +9730,7 @@ public function issueStock($id, Request $request)
         'issue_reason' => ['required', Rule::in(['Dispensed to Patient', 'Clinic Usage', 'Damaged/Expired', 'Other'])],
         'issue_remarks' => ['nullable', 'string', 'max:1000'],
         'issue_request_token' => ['required', 'uuid'],
+        'issue_appointment_id' => ['nullable', 'integer', 'min:1', 'prohibited_unless:issue_reason,Dispensed to Patient'],
     ]);
 
     $issueQuantity = (float) $validated['issue_quantity'];
@@ -9724,6 +9744,10 @@ public function issueStock($id, Request $request)
 
     try {
         $issueResult = DB::transaction(function () use ($id, $validated, $issueQuantity) {
+        $appointment = app(AppointmentInventoryDispensing::class)->lockAppointment(
+            isset($validated['issue_appointment_id']) ? (int) $validated['issue_appointment_id'] : null,
+            $validated['issue_request_token']
+        );
         $item = Item::query()->lockForUpdate()->find($id);
 
         if (!$item) {
@@ -9764,10 +9788,23 @@ public function issueStock($id, Request $request)
                 . $this->formatInventoryQuantity($stockDeduction) . " {$stockUnit} from stock."
             : null;
         $movementNotes = implode(' ', array_filter([$remarks !== '' ? $remarks : null, $conversionNote]));
+        if ($appointment) {
+            $movementNotes = trim($movementNotes.' Appointment: '.($appointment->apt_id ?: '#'.$appointment->id).'.');
+        }
 
         $item->quantity = $stockAfter;
         $item->consumed = max(0, (float) ($item->consumed ?? 0)) + $stockDeduction;
         $item->save();
+
+        if ($appointment) {
+            AppointmentInventoryIssuance::create([
+                'appointment_id' => $appointment->id, 'item_id' => $item->id,
+                'issued_by' => auth()->id(), 'item_name' => $item->name,
+                'item_category' => $item->category, 'quantity' => $issueQuantity,
+                'unit' => $issueUnit, 'issued_on' => $validated['date_consumed'],
+                'request_token' => $validated['issue_request_token'],
+            ]);
+        }
 
         $this->recordInventoryMovement(
             $item,

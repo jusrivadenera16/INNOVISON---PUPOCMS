@@ -61,6 +61,23 @@ class HealthFormsPdfExportController extends Controller
         ])->header('Cache-Control', 'no-store, private');
     }
 
+    public function direct(Request $request, HealthFormsPdfExport $builder)
+    {
+        $actor = $this->actor();
+        $filters = $this->filters($request);
+        abort_unless(class_exists(\setasign\Fpdi\Fpdi::class), 503,
+            'PDF dependencies are not installed. Please contact the administrator.');
+        // Request-local only. Do not raise the server's memory limit or require a queue worker.
+        @set_time_limit(120);
+        $result = $builder->buildDirect($actor, $filters);
+        $filename = 'health-forms-'.str_replace('-', '', $filters['date_from']).'-'.str_replace('-', '', $filters['date_to']).'.pdf';
+        return response($result['bytes'], 200, [
+            'Content-Type' => 'application/pdf', 'Content-Disposition' => 'attachment; filename="'.$filename.'"',
+            'Cache-Control' => 'no-store, no-cache, private, must-revalidate', 'Pragma' => 'no-cache',
+            'X-Content-Type-Options' => 'nosniff',
+        ]);
+    }
+
     public function store(Request $request)
     {
         $actor = $this->actor();

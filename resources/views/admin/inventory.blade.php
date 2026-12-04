@@ -8207,6 +8207,7 @@
                                 </div>
                             </div>
                         </div>
+                        @include('admin.partials.inventory-appointment-lookup')
                         <div class="form-group">
                             <label>Remarks</label>
                             <x-inventory-field icon="document-text">
@@ -9761,12 +9762,14 @@
             issueQuantityNote.textContent = 'Edit this item and configure its dispensing conversion first.';
             issueQuantityNote.style.color = '#b91c1c';
         }
+        document.dispatchEvent(new Event('inventory:issue-open'));
     }
 
     function closeIssueModal() {
         if (!issueModal) return;
         setIssueReasonOpenState(false);
         issueModal.style.display = 'none';
+        document.dispatchEvent(new Event('inventory:issue-close'));
     }
 
     const MOVEMENT_TYPE_META = {
@@ -10995,9 +10998,12 @@
         if (/\/inventory\/\d+\/issue$/.test(path)) {
             const quantity = document.getElementById('issueQuantity')?.value || 'the entered quantity';
             const item = document.getElementById('issueItemReadonly')?.value || 'this item';
+            const selectedAppointment = document.getElementById('issueAppointmentId')?.value
+                ? document.getElementById('issuePatientSelectedName')?.textContent : '';
             return {
                 title: 'Confirm Stock Issue?',
-                message: `Record ${quantity} ${document.getElementById('issueUnitLabel')?.textContent || ''} issued from ${item}? This will reduce its recorded stock.`,
+                message: `Record ${quantity} ${document.getElementById('issueUnitLabel')?.textContent || ''} issued from ${item}? This will reduce its recorded stock.`
+                    + (selectedAppointment ? ` Save to appointment: ${selectedAppointment}.` : ''),
                 confirm: 'Record Issue',
             };
         }
@@ -11074,5 +11080,6 @@
         }, 0);
     });
 </script>
+<script nonce="{{ request()->attributes->get('csp_nonce') }}" src="{{ asset('js/inventory-appointment-lookup.js') }}?v={{ filemtime(public_path('js/inventory-appointment-lookup.js')) }}"></script>
 @endpush
 

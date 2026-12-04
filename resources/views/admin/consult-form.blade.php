@@ -2747,7 +2747,7 @@
         font-size: .8rem;
         font-weight: 800;
     }
-    .physical-assessment-card > .form-grid-2 > .form-group:nth-child(1)::after { content: 'ft'; }
+    .physical-assessment-card > .form-grid-2 > .form-group:nth-child(1)::after { content: 'ft / in'; }
     .physical-assessment-card > .form-grid-2 > .form-group:nth-child(2)::after { content: 'lbs'; }
     .physical-assessment-card > .form-grid-2 > .form-group:nth-child(3)::after { content: '\00b0C'; }
     .physical-assessment-card > .form-grid-2 > .form-group:nth-child(4)::after { content: 'mmHg'; }
@@ -3909,62 +3909,9 @@
         box-shadow: 0 10px 22px rgba(112, 19, 27, .28);
     }
     .consultation-main .btn-draft {
-        position: relative;
-        display: inline-flex;
         grid-column: 2;
         grid-row: 1;
-        width: 100%;
-        min-width: 122px;
-        min-height: 46px;
-        align-items: center;
-        justify-content: center;
-        gap: 8px;
-        overflow: hidden;
-        padding: 12px 18px;
-        border: 1px solid rgba(250, 204, 21, .28) !important;
-        border-radius: 8px;
-        background: #273145 !important;
-        color: #ffffff !important;
-        font-weight: 900;
-        box-shadow: 0 7px 16px rgba(0, 0, 0, .16);
         cursor: pointer;
-        transition: background .18s ease, border-color .18s ease, color .18s ease, transform .18s ease, box-shadow .18s ease;
-    }
-    .consultation-main .btn-draft svg {
-        position: relative;
-        z-index: 1;
-        width: 18px;
-        height: 18px;
-    }
-    .consultation-main .btn-draft > span {
-        position: relative;
-        z-index: 1;
-    }
-    .consultation-main .btn-draft::before {
-        content: "";
-        position: absolute;
-        z-index: 0;
-        top: -40%;
-        bottom: -40%;
-        left: -135%;
-        width: 34%;
-        opacity: 0;
-        background: linear-gradient(105deg, rgba(255, 255, 255, 0) 0%, rgba(255, 248, 196, .72) 48%, rgba(255, 255, 255, 0) 100%);
-        transform: translateX(0) skewX(-18deg);
-        pointer-events: none;
-    }
-    .consultation-main .btn-draft:hover,
-    .consultation-main .btn-draft:focus-visible {
-        border-color: #facc15 !important;
-        background: #facc15 !important;
-        color: #70131B !important;
-        box-shadow: 0 0 0 3px rgba(250, 204, 21, .12), 0 12px 22px rgba(112, 19, 27, .2);
-        outline: none;
-        transform: translateY(-1px);
-    }
-    .consultation-main .btn-draft:hover::before,
-    .consultation-main .btn-draft:focus-visible::before {
-        animation: consultationControlSweep .85s ease both;
     }
     .consultation-main .btn-draft.is-saving {
         opacity: .74;
@@ -4042,12 +3989,6 @@
     html:not([data-theme="dark"]) .consultation-main .btn-cancel {
         border-color: rgba(112, 19, 27, .24) !important;
         background: #f8fafc !important;
-        color: #70131B !important;
-        box-shadow: 0 7px 16px rgba(112, 19, 27, .08);
-    }
-    html:not([data-theme="dark"]) .consultation-main .btn-draft {
-        border-color: rgba(112, 19, 27, .24) !important;
-        background: #ffffff !important;
         color: #70131B !important;
         box-shadow: 0 7px 16px rgba(112, 19, 27, .08);
     }
@@ -4888,19 +4829,19 @@
         background: rgba(250, 204, 21, .12);
         color: #facc15;
     }
-    #consultationMarSubcategoryModal {
+    #consultationMarSubcategoryModal, #consultationConditionModal {
         --mar-select-surface: #ffffff;
         --mar-select-text: #70131b;
         --mar-select-border: #e4cdd1;
         --mar-select-choice: #fffafb;
     }
-    html[data-theme="dark"] #consultationMarSubcategoryModal {
+    html[data-theme="dark"] #consultationMarSubcategoryModal, html[data-theme="dark"] #consultationConditionModal {
         --mar-select-surface: #172234;
         --mar-select-text: #f8fafc;
         --mar-select-border: #475569;
         --mar-select-choice: #202d42;
     }
-    #consultationMarSubcategoryModal .clinic-select-display {
+    #consultationMarSubcategoryModal .clinic-select-display, #consultationConditionModal .clinic-select-display {
         min-height: 46px;
         padding: 11px 44px 11px 14px;
         border: 1px solid var(--mar-select-border) !important;
@@ -4912,9 +4853,9 @@
         box-shadow: none;
         transform: none;
     }
-    #consultationMarSubcategoryModal .clinic-select-display::before { display: none; }
-    #consultationMarSubcategoryModal .clinic-select-display::after { right: 17px; border-color: currentColor; }
-    #consultationMarSubcategoryModal .clinic-select-menu {
+    #consultationMarSubcategoryModal .clinic-select-display::before, #consultationConditionModal .clinic-select-display::before { display: none; }
+    #consultationMarSubcategoryModal .clinic-select-display::after, #consultationConditionModal .clinic-select-display::after { right: 17px; border-color: currentColor; }
+    #consultationMarSubcategoryModal .clinic-select-menu, #consultationConditionModal .clinic-select-menu {
         z-index: 110;
         top: calc(100% + 6px);
         gap: 5px;
@@ -4927,7 +4868,7 @@
         backdrop-filter: none;
         scrollbar-width: thin;
     }
-    #consultationMarSubcategoryModal .clinic-select-option {
+    #consultationMarSubcategoryModal .clinic-select-option, #consultationConditionModal .clinic-select-option {
         position: relative;
         overflow: hidden;
         min-height: 36px;
@@ -4941,12 +4882,12 @@
         white-space: normal;
         transform: none;
     }
-    #consultationMarSubcategoryModal .clinic-select-option.is-selected {
+    #consultationMarSubcategoryModal .clinic-select-option.is-selected, #consultationConditionModal .clinic-select-option.is-selected {
         border-color: #9f3343 !important;
         background: #7f1d2d !important;
         color: #ffffff !important;
     }
-    #consultationMarSubcategoryModal .clinic-select-option::after {
+    #consultationMarSubcategoryModal .clinic-select-option::after, #consultationConditionModal .clinic-select-option::after {
         content: "";
         position: absolute;
         inset: -40% auto -40% -55%;
@@ -4958,7 +4899,11 @@
     #consultationMarSubcategoryModal .clinic-select-display:hover,
     #consultationMarSubcategoryModal .clinic-select-display:focus-visible,
     #consultationMarSubcategoryModal .clinic-select-option:hover,
-    #consultationMarSubcategoryModal .clinic-select-option:focus-visible {
+    #consultationMarSubcategoryModal .clinic-select-option:focus-visible,
+    #consultationConditionModal .clinic-select-display:hover,
+    #consultationConditionModal .clinic-select-display:focus-visible,
+    #consultationConditionModal .clinic-select-option:hover,
+    #consultationConditionModal .clinic-select-option:focus-visible {
         border-color: #e5bb28 !important;
         background: #fff3b0 !important;
         color: #70131b !important;
@@ -4967,7 +4912,9 @@
         transform: none;
     }
     #consultationMarSubcategoryModal .clinic-select-option:hover::after,
-    #consultationMarSubcategoryModal .clinic-select-option:focus-visible::after {
+    #consultationMarSubcategoryModal .clinic-select-option:focus-visible::after,
+    #consultationConditionModal .clinic-select-option:hover::after,
+    #consultationConditionModal .clinic-select-option:focus-visible::after {
         animation: consultationMarSelectSweep .7s ease both;
     }
     @keyframes consultationMarSelectSweep {
@@ -4977,11 +4924,21 @@
         to { opacity: 0; transform: translateX(480%) skewX(-18deg); }
     }
     @media (prefers-reduced-motion: reduce) {
-        #consultationMarSubcategoryModal .clinic-select-option::after { animation: none !important; }
+        #consultationMarSubcategoryModal .clinic-select-option::after, #consultationConditionModal .clinic-select-option::after { animation: none !important; }
     }
     /* Readable native fallback before enhancement or when JavaScript is unavailable. */
     #consultationMarSubcategoryModal select option { background: var(--mar-select-surface); color: var(--mar-select-text); }
+    #consultationConditionModal select option { background: var(--mar-select-surface); color: var(--mar-select-text); }
     html[data-theme="dark"] #consultationMarSubcategoryModal select { color-scheme: dark; }
+    html[data-theme="dark"] #consultationConditionModal select { color-scheme: dark; }
+    #consultationConditionModal .clinic-select-menu { max-height: min(170px, 25vh); }
+    .consultation-condition-search-row { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
+    .consultation-condition-search-row .clinic-select-search { flex: 1 1 0; min-width: 0; margin-bottom: 0 !important; }
+    .consultation-condition-search-row .consult-add-subcategory-button { flex: 0 0 auto; white-space: nowrap; }
+    @media (max-width: 380px) {
+        .consultation-condition-search-row { gap: 5px; }
+        .consultation-condition-search-row .consult-add-subcategory-button { padding: 8px 6px; font-size: 10px; }
+    }
     @media (max-width: 600px) {
         .consult-certificate-label-row {
             align-items: flex-start;
@@ -5471,14 +5428,14 @@
                 <div class="form-grid-2 physical-vitals-grid" data-document-service-hide>
                     <div class="form-group">
                         <div class="physical-vital-heading">
-                            <label for="consultHeight">Height (ft)</label>
+                            <label for="consultHeight">Height (ft / in)</label>
                             <span class="form-error" id="heightError" aria-live="polite"></span>
                             <span class="form-success" id="heightSuccess" title="Valid height">✓ Valid</span>
                             @error('height')
                                 <span class="form-error form-error-server">{{ $message }}</span>
                             @enderror
                         </div>
-                        <input type="number" id="consultHeight" step="0.01" name="height" class="form-control @error('height') is-invalid @enderror" placeholder="5.6" value="{{ $draftValue('height', $consultationHeight ?? '') }}" data-vital="height" data-vital-min="1" data-vital-max="10" data-vital-name="Height">
+                        <input type="text" id="consultHeight" name="height" inputmode="numeric" maxlength="7" data-height-feet class="form-control @error('height') is-invalid @enderror" placeholder="e.g. 5'5" value="{{ \App\Support\HeightMeasurement::display($draftValue('height', $consultationHeight ?? '')) }}" data-vital="height" data-vital-min="1" data-vital-max="10" data-vital-name="Height" title="Feet and inches, e.g. 5'5. The apostrophe is added automatically.">
                     </div>
                     <div class="form-group">
                         <div class="physical-vital-heading">
@@ -5865,7 +5822,7 @@
                         <x-outline-icon name="x-mark" />
                         <span>Cancel</span>
                     </a>
-                    <button type="button" class="btn-draft" id="saveConsultationDraftButton">
+                    <button type="button" class="btn-cancel btn-draft" id="saveConsultationDraftButton">
                         <x-outline-icon name="document-text" />
                         <span>Save Draft</span>
                     </button>
@@ -5879,6 +5836,7 @@
 </div>
 
 @if($canManageMarConfiguration)
+    @include('admin.partials.consultation-add-condition')
     <div class="consultation-mar-modal" id="consultationMarSubcategoryModal" aria-hidden="true" hidden>
         <div class="consultation-mar-dialog" role="dialog" aria-modal="true" aria-labelledby="consultationMarDialogTitle">
             <div class="consultation-mar-dialog-header">
@@ -6750,9 +6708,9 @@
                 isValid = /^\d{2,3}\/\d{2,3}$/.test(value);
                 errorMsg = 'Format: 120/80';
             } else if (vital === 'height') {
-                const num = parseFloat(value);
-                isValid = num >= 1 && num <= 10;
-                errorMsg = 'Height must be 1-10 ft';
+                const num = window.ClinicHeight.parse(value);
+                isValid = num !== null && num >= 1 && num <= 10;
+                errorMsg = "Use feet and inches, e.g. 5'5. Inches must be 0-11.";
             } else if (vital === 'weight') {
                 const num = parseFloat(value);
                 isValid = num >= 1 && num <= 1100;
@@ -7184,15 +7142,16 @@
             const menu = document.createElement('div');
             menu.className = 'clinic-select-menu';
             menu.setAttribute('role', 'listbox');
-            const isMarParentSelect = select.id === 'consultationMarParentSelect';
+            const isMarParentSelect = ['consultationMarParentSelect', 'consultationConditionCategorySelect'].includes(select.id);
             if (isMarParentSelect) {
+                const prefix = select.id === 'consultationMarParentSelect' ? 'consultationMarParent' : 'consultationConditionCategory';
                 select.tabIndex = -1;
-                display.id = 'consultationMarParentTrigger';
-                display.setAttribute('aria-labelledby', 'consultationMarParentLabel consultationMarParentTrigger');
-                menu.id = 'consultationMarParentMenu';
+                display.id = prefix + 'Trigger';
+                display.setAttribute('aria-labelledby', prefix + 'Label ' + display.id);
+                menu.id = prefix + 'Menu';
                 display.setAttribute('aria-controls', menu.id);
-                menu.setAttribute('aria-labelledby', 'consultationMarParentLabel');
-                document.getElementById('consultationMarParentLabel')?.setAttribute('for', display.id);
+                menu.setAttribute('aria-labelledby', prefix + 'Label');
+                document.getElementById(prefix + 'Label')?.setAttribute('for', display.id);
                 select.addEventListener('invalid', function (event) {
                     event.preventDefault(); display.setAttribute('aria-invalid', 'true'); display.focus();
                 });
@@ -7598,4 +7557,7 @@
         }
     })();
 </script>
+@if($canManageMarConfiguration)
+    <script nonce="{{ request()->attributes->get('csp_nonce') }}" src="{{ asset('js/consultation-add-condition.js') }}?v={{ filemtime(public_path('js/consultation-add-condition.js')) }}"></script>
+@endif
 @endsection

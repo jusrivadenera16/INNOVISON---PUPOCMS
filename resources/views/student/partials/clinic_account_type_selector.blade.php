@@ -21,6 +21,7 @@
                     'faculty' => 'user-circle',
                     'non_teaching_staff' => 'briefcase',
                     'dependent' => 'users',
+                    'guest' => 'user-circle',
                     default => 'users',
                 };
                 $accountTypeDescription = match ($accountType) {
@@ -29,6 +30,7 @@
                     'faculty' => 'For teaching personnel and academic staff.',
                     'non_teaching_staff' => 'For administrative and support personnel.',
                     'dependent' => 'For dependents linked to a PUP employee.',
+                    'guest' => 'For visitors using clinic services.',
                     default => '',
                 };
                 $accountTypeDisabled = true;

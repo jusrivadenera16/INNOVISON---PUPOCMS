@@ -252,6 +252,14 @@ class LoginController extends Controller
             return;
         }
 
+        if ($user->clinicAccountTypeKey() === 'guest') {
+            if (!Schema::hasTable('guest_profiles') || !$user->guestProfile()->exists()) {
+                $request->session()->flash('show_health_profile_prompt', true);
+            }
+
+            return;
+        }
+
         if ($user->clinicHealthFormAudience() === 'employee') {
             if (!$user->employeeHealthProfile()->exists()) {
                 $request->session()->flash('show_health_profile_prompt', true);

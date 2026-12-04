@@ -59,6 +59,7 @@ class User extends Authenticatable
         'faculty' => 'Faculty',
         'non_teaching_staff' => 'Non-teaching Staff / Admins',
         'dependent' => 'Dependent',
+        'guest' => 'Guest',
     ];
 
     public const STUDENT_TYPES = [
@@ -94,7 +95,12 @@ class User extends Authenticatable
                 ? $this->dependentProfile !== null
                 : $this->dependentProfile()->exists());
 
-        return $hasStudentProfile || $hasEmployeeProfile || $hasDependentProfile;
+        $hasGuestProfile = Schema::hasTable('guest_profiles')
+            && ($this->relationLoaded('guestProfile')
+                ? $this->guestProfile !== null
+                : $this->guestProfile()->exists());
+
+        return $hasStudentProfile || $hasEmployeeProfile || $hasDependentProfile || $hasGuestProfile;
     }
 
     public function needsClinicAccountTypeSelection(): bool
@@ -124,6 +130,7 @@ class User extends Authenticatable
             'faculty' => 'Faculty',
             'non_teaching_staff' => 'Admin',
             'dependent' => 'Dependent',
+            'guest' => 'Guest',
             default => null,
         };
     }
@@ -146,6 +153,7 @@ class User extends Authenticatable
             'faculty' => 'faculty',
             'admin', 'staff', 'employee', 'non-teaching staff', 'non-teaching staff / admins' => 'non_teaching_staff',
             'dependent' => 'dependent',
+            'guest' => 'guest',
             default => null,
         };
 
@@ -198,7 +206,7 @@ class User extends Authenticatable
 
         $role = str_replace(['-', ' '], '_', strtolower(trim((string) $this->idp_role)));
         if ($role === 'guest') {
-            return [];
+            return ['guest'];
         }
 
         $type = match ($role) {
@@ -208,7 +216,7 @@ class User extends Authenticatable
             'admin', 'staff', 'employee', 'designee', 'admin_designee',
             'non_teaching', 'non_teaching_staff' => 'non_teaching_staff',
             'dependent', 'dependents' => 'dependent',
-            'guest' => null,
+            'guest' => 'guest',
             default => null,
         };
 
@@ -273,6 +281,7 @@ class User extends Authenticatable
             'student' => 'student',
             'applicant' => 'applicant',
             'dependent' => 'employee',
+            'guest' => 'guest',
             default => 'unselected',
         };
     }
@@ -304,7 +313,8 @@ class User extends Authenticatable
         return match ($this->clinicHealthFormAudience()) {
             'applicant' => 'health.form',
             'student' => 'health.form.student',
-            'employee' => 'health.form.employee',
+            'employee' => $this->clinicAccountTypeKey() === 'dependent' ? 'health.form.dependent' : 'health.form.employee',
+            'guest' => 'health.form.guest',
             'dependent' => 'dependent.profile.form',
             default => null,
         };
@@ -566,6 +576,11 @@ class User extends Authenticatable
     public function dependentProfile()
     {
         return $this->hasOne(DependentsProfile::class, 'user_id');
+    }
+
+    public function guestProfile()
+    {
+        return $this->hasOne(GuestProfile::class, 'user_id');
     }
 
     public function linkedDependents()

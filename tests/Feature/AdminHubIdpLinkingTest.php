@@ -509,7 +509,8 @@ class AdminHubIdpLinkingTest extends TestCase
             ['student', 'Student', 'health.form.student'],
             ['faculty', 'Faculty', 'health.form.employee'],
             ['non_teaching_staff', 'Admin', 'health.form.employee'],
-            ['dependent', 'Dependent', 'health.form.employee'],
+            ['dependent', 'Dependent', 'health.form.dependent'],
+            ['guest', 'Guest', 'health.form.guest'],
         ];
         foreach ($cases as $index => [$type, $label, $route]) {
             $user = $this->upsertFromIdp(['id' => 'choice-' . $index, 'email' => 'choice-' . $index . '@example.test', 'roles' => 'superadmin']);
@@ -605,7 +606,7 @@ class AdminHubIdpLinkingTest extends TestCase
         $user->refresh();
         $this->assertSame('applicant', $user->clinicHealthFormAudience());
 
-        foreach (['health.form.student', 'store.health.form.student', 'health.form.employee', 'store.health.form.employee', 'dependent.profile.form', 'dependent.profile.store'] as $route) {
+        foreach (['health.form.student', 'store.health.form.student', 'health.form.employee', 'store.health.form.employee', 'health.form.dependent', 'store.health.form.dependent', 'health.form.guest', 'store.health.form.guest', 'dependent.profile.form', 'dependent.profile.store'] as $route) {
             $response = $this->checkFormRoute($user, $route);
             $this->assertSame(route('health.form'), $response->getTargetUrl());
         }
@@ -716,9 +717,26 @@ class AdminHubIdpLinkingTest extends TestCase
     public function test_unselected_users_cannot_open_or_submit_any_health_form_directly(): void
     {
         $user = $this->upsertFromIdp(['id' => 'unselected', 'email' => 'unselected@example.test', 'roles' => 'faculty']);
-        foreach (['health.form', 'store.health.form', 'health.form.student', 'store.health.form.student', 'health.form.employee', 'store.health.form.employee', 'dependent.profile.form', 'dependent.profile.store'] as $route) {
+        foreach (['health.form', 'store.health.form', 'health.form.student', 'store.health.form.student', 'health.form.employee', 'store.health.form.employee', 'health.form.dependent', 'store.health.form.dependent', 'health.form.guest', 'store.health.form.guest', 'dependent.profile.form', 'dependent.profile.store'] as $route) {
             $this->assertSame(route('student.home'), $this->checkFormRoute($user, $route)->getTargetUrl());
         }
+    }
+
+    public function test_guest_and_dependent_forms_reject_the_other_account_type(): void
+    {
+        $guest = $this->upsertFromIdp(['id' => 'separate-guest', 'email' => 'separate-guest@example.test', 'roles' => 'guest']);
+        $this->saveClinicType($guest, 'guest');
+        $this->assertSame(
+            route('health.form.guest'),
+            $this->checkFormRoute($guest->fresh(), 'health.form.dependent')->getTargetUrl()
+        );
+
+        $dependent = $this->upsertFromIdp(['id' => 'separate-dependent', 'email' => 'separate-dependent@example.test', 'roles' => 'dependent']);
+        $this->saveClinicType($dependent, 'dependent');
+        $this->assertSame(
+            route('health.form.dependent'),
+            $this->checkFormRoute($dependent->fresh(), 'health.form.guest')->getTargetUrl()
+        );
     }
 
     public function test_callback_with_blank_roles_logs_in_and_prompts_for_local_selection(): void
@@ -750,10 +768,10 @@ class AdminHubIdpLinkingTest extends TestCase
         Http::assertSentCount(2);
     }
 
-    public function test_selector_renders_five_choices_and_loads_available_options(): void
+    public function test_selector_renders_six_choices_and_loads_available_options(): void
     {
         $html = view('student.partials.clinic_account_type_selector', ['studentPendingAdmission' => false])->render();
-        $this->assertSame(5, preg_match_all('/<input[^>]+name="clinic_account_type"/', $html));
+        $this->assertSame(6, preg_match_all('/<input[^>]+name="clinic_account_type"/', $html));
         $this->assertStringContainsString('Returnee', $html);
         $this->assertStringContainsString('id="healthRoleApplicantTypeNew"', $html);
         $this->assertStringContainsString('Incoming Freshman (ARN)', $html);
@@ -761,11 +779,12 @@ class AdminHubIdpLinkingTest extends TestCase
         $this->assertStringNotContainsString('id="healthRoleStudentTypeTransferee"', $html);
         $this->assertStringContainsString('Non-teaching Staff / Admins', $html);
         $this->assertStringContainsString('For dependents linked to a PUP employee.', $html);
+        $this->assertStringContainsString('For visitors using clinic services.', $html);
         $this->assertStringNotContainsString('For guest users needing clinic access.', $html);
         $this->assertStringContainsString('Confirm your account type', $html);
         $this->assertStringContainsString('Proceeding...', $html);
         $locked = view('student.partials.clinic_account_type_selector', ['studentPendingAdmission' => true])->render();
-        $this->assertSame(12, preg_match_all('/<input[^>]+type="radio"[^>]+disabled[^>]*>/', $locked));
+        $this->assertSame(13, preg_match_all('/<input[^>]+type="radio"[^>]+disabled[^>]*>/', $locked));
         $this->assertStringContainsString(route('student.account_type.options'), $html);
     }
 
@@ -1026,7 +1045,7 @@ class AdminHubIdpLinkingTest extends TestCase
             'faculty' => ['faculty'],
             'student' => ['student'],
             'applicant' => ['applicant'],
-            'guest' => [],
+            'guest' => ['guest'],
             'dependent' => ['dependent'],
             'admin' => ['non_teaching_staff'],
             'non-teaching staff' => ['non_teaching_staff'],

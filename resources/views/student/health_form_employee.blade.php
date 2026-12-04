@@ -1694,6 +1694,34 @@
             box-shadow: 0 14px 26px rgba(127, 29, 45, 0.24);
         }
 
+        .health-shell:has(.compact-select.is-open) {
+            overflow: visible;
+        }
+
+        .employee-category-section:has(.compact-select.is-open) {
+            position: relative;
+            z-index: 91;
+        }
+
+        .compact-select .clinic-select-menu {
+            max-height: 170px;
+            gap: 4px;
+            padding: 6px;
+        }
+
+        .compact-select .clinic-select-option {
+            padding: 8px 10px;
+            font-size: 0.78rem;
+        }
+
+        .other-detail-field {
+            margin-top: 12px;
+        }
+
+        .other-detail-field.is-hidden {
+            display: none;
+        }
+
         .btn-row {
             margin-top: 22px;
             display: flex;
@@ -3076,6 +3104,14 @@
                 $employeeCheckedValues = fn (string $field) => collect(old($field, data_get($employeeProfile ?? null, $field, [])))->filter()->values()->all();
                 $schoolYearValue = trim((string) ($currentSchoolYear ?? data_get($employeePrefill, 'school_year', '')));
                 $isDependentAccount = (bool) ($isDependentAccount ?? false);
+                $isFacultyAccount = !$isDependentAccount && $user->clinicAccountTypeKey() === 'faculty';
+                $isAdminEmployeeAccount = !$isDependentAccount && !$isFacultyAccount;
+                $departmentOptions = config('health_form.employee_departments');
+                $relationshipOptions = config('health_form.emergency_contact_relationships');
+                $officeValue = trim((string) $employeeValue('office'));
+                $officeSelection = $officeValue === '' || in_array($officeValue, $departmentOptions, true) ? $officeValue : 'Other';
+                $relationshipValue = trim((string) $employeeValue('emergency_contact_relationship'));
+                $relationshipSelection = $relationshipValue === '' || in_array($relationshipValue, $relationshipOptions, true) ? $relationshipValue : 'Other';
                 $employeeName = trim((string) data_get($employeePrefill ?? [], 'first_name') . ' ' . (string) data_get($employeePrefill ?? [], 'middle_name') . ' ' . (string) data_get($employeePrefill ?? [], 'last_name') . ' ' . (string) data_get($employeePrefill ?? [], 'suffix_name'));
                 $employeeName = trim(preg_replace('/\s+/', ' ', $employeeName));
                 if ($employeeName === '') {
@@ -3090,7 +3126,7 @@
                     ])));
                 }
                 $employeeErrorGroups = [
-                    1 => ['first_name', 'last_name', 'street_address', 'barangay', 'city_municipality', 'province', 'contact_no', 'emergency_contact_person', 'emergency_contact_no', 'form_date', 'office', 'id_number', 'age', 'sex', 'civil_status', 'birthday'],
+                    1 => ['first_name', 'last_name', 'street_address', 'barangay', 'city_municipality', 'province', 'contact_no', 'emergency_contact_person', 'emergency_contact_relationship', 'emergency_contact_relationship_other', 'emergency_contact_no', 'form_date', 'office', 'office_other', 'id_number', 'age', 'sex', 'civil_status', 'birthday'],
                     2 => ['past_medical_history', 'past_medical_history_others', 'previous_hospitalization', 'previous_hospitalization_details', 'operation_surgery', 'operation_surgery_details', 'allergies'],
                     3 => ['family_history', 'family_history_others'],
                     4 => ['cigarette_smoking', 'alcohol_drinking', 'traveled_abroad', 'has_disability', 'disability_type'],
@@ -3254,7 +3290,7 @@
                                     <h3 class="section-title address-section-title">{{ $isDependentAccount ? 'Dependent Information' : 'Employment Information' }}</h3>
                                 </div>
                                 <span class="address-section-divider" aria-hidden="true"></span>
-                                <p class="address-section-note">{{ $isDependentAccount ? 'Enter your ID Number and department, if applicable.' : 'Provide your clinic employment and department details.' }}</p>
+                                <p class="address-section-note">{{ $isDependentAccount ? 'Enter your ID Number and department, if applicable.' : ($isFacultyAccount ? 'Provide your employee number.' : 'Provide your clinic employment and department details.') }}</p>
                             </div>
                         <div class="employee-personal-row">
                             @if($isDependentAccount)
@@ -3289,16 +3325,43 @@
                                 </div>
                                 <small class="field-hint">Enter the 5-digit employee number.</small>
                             </div>
+                            @unless($isFacultyAccount)
                             <div class="form-field">
                                 <label class="form-label" for="office">College / Department <span class="required">*</span></label>
+                                @if($isAdminEmployeeAccount)
+                                <div class="clinic-select-wrap compact-select" data-clinic-select data-select-placeholder="Select department">
+                                    <select id="office" name="office" class="form-select clinic-select-native" required>
+                                        <option value="" disabled {{ $officeSelection === '' ? 'selected' : '' }}>Select department</option>
+                                        @foreach($departmentOptions as $department)
+                                            <option value="{{ $department }}" {{ $officeSelection === $department ? 'selected' : '' }}>{{ $department }}</option>
+                                        @endforeach
+                                        <option value="Other" {{ $officeSelection === 'Other' ? 'selected' : '' }}>Other</option>
+                                    </select>
+                                    <button type="button" class="clinic-select-display" aria-haspopup="listbox" aria-expanded="false">
+                                        <span class="address-field-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 21h16M6 21V5h8v16M14 9h4v12M9 8h2M9 12h2M9 16h2M16 12h1M16 16h1"></path></svg></span>
+                                        <span class="clinic-select-value">Select department</span>
+                                    </button>
+                                    <div class="clinic-select-menu" role="listbox" aria-label="Department options">
+                                        @foreach($departmentOptions as $department)
+                                            <button type="button" class="clinic-select-option" data-select-value="{{ $department }}">{{ $department }}</button>
+                                        @endforeach
+                                        <button type="button" class="clinic-select-option" data-select-value="Other">Other</button>
+                                    </div>
+                                </div>
+                                <div class="other-detail-field{{ $officeSelection === 'Other' ? '' : ' is-hidden' }}" id="officeOtherWrap">
+                                    <label class="form-label" for="office_other">Specify Department</label>
+                                    <input id="office_other" type="text" name="office_other" class="form-control" value="{{ old('office_other', $officeSelection === 'Other' ? $officeValue : '') }}" maxlength="255" {{ $officeSelection === 'Other' ? 'required' : 'disabled' }}>
+                                </div>
+                                @else
                                 <div class="address-field-control">
                                     <span class="address-field-icon" aria-hidden="true">
                                         <svg viewBox="0 0 24 24"><path d="M4 21h16M6 21V5h8v16M14 9h4v12M9 8h2M9 12h2M9 16h2M16 12h1M16 16h1"></path></svg>
                                     </span>
                                     <input id="office" type="text" name="office" class="form-control" value="{{ $employeeValue('office') }}" required>
                                 </div>
-                                <small class="field-hint">Example: Medical Services Department</small>
+                                @endif
                             </div>
+                            @endunless
                             @endif
                         </div>
                         </div>
@@ -3558,6 +3621,36 @@
                                 <small class="field-hint mobile-contact-error" data-mobile-contact-error>{{ $isDependentAccount ? 'Please put an 11-digit mobile number starting with 09.' : 'Enter an 11-digit mobile number or a valid Philippine landline.' }}</small>
                             </div>
                         </div>
+                        @unless($isDependentAccount)
+                        <div class="employee-personal-row">
+                            <div class="form-field">
+                                <label class="form-label" for="emergency_contact_relationship">Relationship to Emergency Contact <span class="required">*</span></label>
+                                <div class="clinic-select-wrap compact-select" data-clinic-select data-select-placeholder="Select relationship">
+                                    <select id="emergency_contact_relationship" name="emergency_contact_relationship" class="form-select clinic-select-native" required>
+                                        <option value="" disabled {{ $relationshipSelection === '' ? 'selected' : '' }}>Select relationship</option>
+                                        @foreach($relationshipOptions as $relationship)
+                                            <option value="{{ $relationship }}" {{ $relationshipSelection === $relationship ? 'selected' : '' }}>{{ $relationship }}</option>
+                                        @endforeach
+                                        <option value="Other" {{ $relationshipSelection === 'Other' ? 'selected' : '' }}>Other</option>
+                                    </select>
+                                    <button type="button" class="clinic-select-display" aria-haspopup="listbox" aria-expanded="false">
+                                        <span class="address-field-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="7" r="4"></circle><path d="M4 21a8 8 0 0 1 16 0"></path></svg></span>
+                                        <span class="clinic-select-value">Select relationship</span>
+                                    </button>
+                                    <div class="clinic-select-menu" role="listbox" aria-label="Emergency contact relationship options">
+                                        @foreach($relationshipOptions as $relationship)
+                                            <button type="button" class="clinic-select-option" data-select-value="{{ $relationship }}">{{ $relationship }}</button>
+                                        @endforeach
+                                        <button type="button" class="clinic-select-option" data-select-value="Other">Other</button>
+                                    </div>
+                                </div>
+                                <div class="other-detail-field{{ $relationshipSelection === 'Other' ? '' : ' is-hidden' }}" id="relationshipOtherWrap">
+                                    <label class="form-label" for="emergency_contact_relationship_other">Specify Relationship</label>
+                                    <input id="emergency_contact_relationship_other" type="text" name="emergency_contact_relationship_other" class="form-control" value="{{ old('emergency_contact_relationship_other', $relationshipSelection === 'Other' ? $relationshipValue : '') }}" maxlength="120" {{ $relationshipSelection === 'Other' ? 'required' : 'disabled' }}>
+                                </div>
+                            </div>
+                        </div>
+                        @endunless
                         </div>
                     </div>
                     <div class="btn-row">
@@ -4000,6 +4093,8 @@
             const birthdayInput = document.getElementById('birthday');
             const ageInput = document.getElementById('age');
             const clinicSelects = Array.from(document.querySelectorAll('[data-clinic-select]'));
+            const officeSelect = document.getElementById('office');
+            const relationshipSelect = document.getElementById('emergency_contact_relationship');
             const pastMedicalOthersToggle = document.getElementById('employeePastMedicalOthersToggle');
             const pastMedicalOthersWrap = document.getElementById('employeePastMedicalOthersWrap');
             const pastMedicalOthersInput = document.getElementById('past_medical_history_others');
@@ -4095,6 +4190,21 @@
                 select.addEventListener('change', () => syncClinicSelect(wrap));
                 wrap.dataset.clinicSelectInitialized = 'true';
             }
+
+            function syncOtherDetail(select, wrapId, inputId) {
+                const wrap = document.getElementById(wrapId);
+                const input = document.getElementById(inputId);
+                if (!select || !wrap || !input) return;
+                const isOther = select.value === 'Other';
+                wrap.classList.toggle('is-hidden', !isOther);
+                input.disabled = !isOther;
+                input.required = isOther;
+            }
+
+            officeSelect?.addEventListener('change', () => syncOtherDetail(officeSelect, 'officeOtherWrap', 'office_other'));
+            relationshipSelect?.addEventListener('change', () => syncOtherDetail(relationshipSelect, 'relationshipOtherWrap', 'emergency_contact_relationship_other'));
+            syncOtherDetail(officeSelect, 'officeOtherWrap', 'office_other');
+            syncOtherDetail(relationshipSelect, 'relationshipOtherWrap', 'emergency_contact_relationship_other');
 
             const employeeAddressLookupStatus = document.getElementById('employeeAddressLookupStatus');
             const addressLocationDataUrl = @json(asset('data/philippines-addresses-psgc-2026-10-12-flat.json'));

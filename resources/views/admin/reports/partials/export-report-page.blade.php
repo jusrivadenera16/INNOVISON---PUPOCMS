@@ -1284,9 +1284,9 @@
             </button>
 
             @if(($reportType ?? '') === 'health-forms')
-                <details class="export-action-card is-export health-forms-export-card">
+                <details class="export-action-card is-export health-forms-export-card" id="healthFormsExportCard">
                     <summary aria-label="Choose a Health Forms export format">
-                        <span class="export-card-icon"><x-outline-icon name="document-text" /></span>
+                        <span class="export-card-icon"><x-outline-icon name="document-text" /><span class="health-export-spinner" aria-hidden="true"></span></span>
                         <span>
                             <span class="export-card-label">Export Report</span>
                             <span class="export-card-value">{{ $exportLabel }}</span>
@@ -1296,7 +1296,7 @@
                     </summary>
                     <div class="health-forms-export-options">
                         @foreach($exportLinks as $link)
-                            <a href="{{ $link['url'] }}" target="_blank" class="health-forms-export-option">{{ $link['label'] }}</a>
+                            <a href="{{ $link['url'] }}" class="health-forms-export-option" data-health-export-download="{{ str_contains($link['url'], 'output=pdf') ? 'pdf' : 'xlsx' }}">{{ $link['label'] }}</a>
                         @endforeach
                     </div>
                 </details>
@@ -1522,7 +1522,14 @@
     </section>
 </div>
 
+@if(($reportType ?? '') === 'health-forms')
+    @include('admin.reports.partials.health-pdf-download-modal')
+@endif
+
 @push('scripts')
+@if(($reportType ?? '') === 'health-forms')
+    <script nonce="{{ request()->attributes->get('csp_nonce') }}" src="{{ asset('js/health-pdf-direct-download.js') }}?v={{ filemtime(public_path('js/health-pdf-direct-download.js')) }}" defer></script>
+@endif
 <script nonce="{{ request()->attributes->get('csp_nonce') }}">
     document.querySelectorAll('[data-open-export-filter]').forEach(function(button) {
         button.addEventListener('click', openExportFilterModal);
