@@ -68,6 +68,29 @@ class InventoryExpirationWorkflowTest extends TestCase
         $this->assertSame(15.0, (float) $item->fresh()->quantity);
     }
 
+    public function test_matching_dispensing_unit_is_saved_as_a_direct_one_to_one_unit(): void
+    {
+        $controller = app(AdminController::class);
+        $controller->storeItem($this->itemRequest([
+            'unit' => 'Sachet',
+            'dispensing_unit' => 'sachet',
+            'units_per_stock_unit' => 12,
+        ]));
+
+        $item = Item::firstOrFail();
+        $this->assertSame('sachet', $item->dispensing_unit);
+        $this->assertSame(1, (int) $item->units_per_stock_unit);
+        $this->assertTrue($item->hasDispensingSetup());
+        $this->assertSame(12.0, $item->availableDispensingQuantity());
+
+        $controller->updateItem($item->id, $this->itemRequest([
+            'unit' => ' Sachet ',
+            'dispensing_unit' => 'SACHET',
+            'units_per_stock_unit' => 24,
+        ]));
+        $this->assertSame(1, (int) $item->fresh()->units_per_stock_unit);
+    }
+
     public function test_distinct_items_can_share_a_stock_number_when_added_and_edited(): void
     {
         $controller = app(AdminController::class);

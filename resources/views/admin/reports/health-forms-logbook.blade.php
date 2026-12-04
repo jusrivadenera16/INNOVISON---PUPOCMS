@@ -533,7 +533,7 @@
         <div class="logbook-toolbar-actions">
             <div class="logbook-total-card">Total:<span>{{ number_format($logbookRecords->total()) }}</span></div>
             @if($isSuperAdmin)
-                <a href="{{ route($logbookExportRouteName, request()->query()) }}" class="logbook-export-btn">Export</a>
+                <a href="{{ route($logbookExportRouteName, request()->query()) }}" class="logbook-export-btn" data-report-export="csv" data-report-export-card data-loader-scope="none"><span class="health-export-spinner" aria-hidden="true"></span><span data-export-copy>Export</span></a>
             @endif
         </div>
     </div>
@@ -764,6 +764,10 @@
     @endif
 </div>
 
+@include('admin.reports.partials.health-pdf-download-modal')
+@push('scripts')
+<script nonce="{{ request()->attributes->get('csp_nonce') }}" src="{{ asset('js/health-pdf-direct-download.js') }}?v={{ filemtime(public_path('js/health-pdf-direct-download.js')) }}" defer></script>
+@endpush
 <script nonce="{{ request()->attributes->get('csp_nonce') }}">
 document.querySelector('[data-open-logbook-filter]')?.addEventListener('click', openFilterModal);
 document.querySelector('[data-close-logbook-filter]')?.addEventListener('click', function() { closeFilterModal(); });

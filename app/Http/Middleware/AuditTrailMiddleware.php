@@ -40,6 +40,12 @@ class AuditTrailMiddleware
             return false;
         }
 
+        // Only verified, permission-checked progress responses are passive polls.
+        // Do not let a query parameter alone suppress audit entries for real exports.
+        if ($request->attributes->get(\App\Support\ReportExportProgress::STATUS_ATTRIBUTE) === true) {
+            return true;
+        }
+
         $routeName = strtolower((string) optional($request->route())->getName());
         $path = '/' . ltrim(strtolower((string) $request->path()), '/');
 

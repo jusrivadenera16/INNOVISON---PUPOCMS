@@ -34,6 +34,36 @@ class ItemInventoryConversionTest extends TestCase
         $this->assertSame(0.25, $item->convertDispensingQuantityToStockQuantity(25));
     }
 
+    public function test_matching_stock_and_dispensing_units_use_direct_one_to_one_dispensing(): void
+    {
+        $item = new Item([
+            'quantity' => 12,
+            'unit' => 'Sachet',
+            'dispensing_unit' => ' sachet ',
+            'units_per_stock_unit' => 12,
+        ]);
+
+        $this->assertTrue($item->hasDirectDispensingUnitMatch());
+        $this->assertTrue($item->hasDispensingSetup());
+        $this->assertFalse($item->hasDispensingConversion());
+        $this->assertSame(12.0, $item->availableDispensingQuantity());
+        $this->assertSame(3.0, $item->convertDispensingQuantityToStockQuantity(3));
+    }
+
+    public function test_different_units_with_factor_one_are_not_a_dispensing_setup(): void
+    {
+        $item = new Item([
+            'quantity' => 12,
+            'unit' => 'sachet',
+            'dispensing_unit' => 'piece',
+            'units_per_stock_unit' => 1,
+        ]);
+
+        $this->assertFalse($item->hasDirectDispensingUnitMatch());
+        $this->assertFalse($item->hasDispensingSetup());
+        $this->assertFalse($item->hasDispensingConversion());
+    }
+
     public function test_packaged_item_requires_conversion_configuration(): void
     {
         $item = new Item([

@@ -7416,9 +7416,14 @@
                         </td>
                         <td class="inventory-unit-cell">
                             <span class="inventory-unit-pill">{{ $item->unit ?: 'pcs' }}</span>
-                            @if($item->category == 'Medicine' && $item->hasDispensingConversion())
+                            @if($item->category == 'Medicine' && $item->hasDispensingSetup())
                                 <small class="inventory-unit-note">
-                                    Dispense as: {{ $item->dispensing_unit }} ({{ $item->units_per_stock_unit }} per {{ $item->unit }})
+                                    Dispense as: {{ $item->dispensing_unit }}
+                                    @if($item->hasDispensingConversion())
+                                        ({{ $item->units_per_stock_unit }} per {{ $item->unit }})
+                                    @else
+                                        (1:1 with stock unit)
+                                    @endif
                                 </small>
                             @endif
                         </td>
@@ -7432,7 +7437,7 @@
                         <td>
                             @php
                                 $stockDisplay = rtrim(rtrim(number_format((float) $item->quantity, 2, '.', ''), '0'), '.');
-                                $availableDispensing = $item->hasDispensingConversion()
+                                $availableDispensing = $item->hasDispensingSetup()
                                     ? rtrim(rtrim(number_format($item->availableDispensingQuantity(), 2, '.', ''), '0'), '.')
                                     : null;
                             @endphp
@@ -7440,7 +7445,7 @@
                             <small class="inventory-cell-note">
                                 Minimum stock: {{ rtrim(rtrim(number_format((float) ($item->minimum_stock ?: 10), 2, '.', ''), '0'), '.') }} {{ $effectiveMinUnit }}
                             </small>
-                            @if($item->category == 'Medicine' && $item->hasDispensingConversion())
+                            @if($item->category == 'Medicine' && $item->hasDispensingSetup())
                                 <small class="inventory-cell-note">
                                     Available to dispense: {{ $availableDispensing }} {{ $item->dispensing_unit }}
                                 </small>
@@ -8447,6 +8452,7 @@
     const medicineDispensingFields = document.getElementById('medicineDispensingFields');
     const medicineExpiryField = document.getElementById('medicineExpiryField');
     const medicineSelect = document.getElementById('iMedicineType');
+    const unitInput = document.getElementById('iUnit');
     const dispensingUnitInput = document.getElementById('iDispensingUnit');
     const itemsPerUnitField = document.getElementById('itemsPerUnitField');
     const unitsPerStockUnitInput = document.getElementById('iUnitsPerStockUnit');
@@ -9232,10 +9238,23 @@
             return;
         }
 
+        syncDirectDispensingUnit();
         const category = categorySelect.value;
         medicineDispensingFields.style.display = category === 'Medicine' || category === 'Supplies' ? 'block' : 'none';
         if (itemsPerUnitField) {
             itemsPerUnitField.style.display = category === 'Medicine' || category === 'Supplies' ? 'flex' : 'none';
+        }
+    }
+
+    function syncDirectDispensingUnit() {
+        if (!unitInput || !dispensingUnitInput || !unitsPerStockUnitInput) return;
+
+        const stockUnit = unitInput.value.trim().toLowerCase();
+        const dispensingUnit = dispensingUnitInput.value.trim().toLowerCase();
+        const directMatch = dispensingUnit !== '' && dispensingUnit === stockUnit;
+        unitsPerStockUnitInput.readOnly = directMatch;
+        if (directMatch) {
+            unitsPerStockUnitInput.value = '1';
         }
     }
 
@@ -9713,14 +9732,20 @@
         const stockQuantity = Number(item.quantity || 0);
         const unitsPerStockUnit = Math.max(1, Number.parseInt(item.units_per_stock_unit, 10) || 1);
         const dispensingUnit = String(item.dispensing_unit || '').trim();
-        const hasDispensingConversion = dispensingUnit !== '' && unitsPerStockUnit > 1;
+        const stockUnit = String(item.unit || 'pcs').trim();
+        const hasDirectDispensingUnitMatch = dispensingUnit !== ''
+            && dispensingUnit.toLowerCase() === stockUnit.toLowerCase();
+        const hasDispensingConversion = dispensingUnit !== ''
+            && !hasDirectDispensingUnitMatch
+            && unitsPerStockUnit > 1;
+        const hasDispensingSetup = hasDirectDispensingUnitMatch || hasDispensingConversion;
         const packagedStockUnits = ['box', 'boxes', 'pack', 'packs', 'bottle', 'vial', 'ampule', 'ampoule', 'tube', 'sachet'];
         issueConversionReady = !packagedStockUnits.includes(String(item.unit || '').trim().toLowerCase())
-            || hasDispensingConversion;
+            || hasDispensingSetup;
         issueCurrentQuantity = hasDispensingConversion
             ? stockQuantity * unitsPerStockUnit
             : stockQuantity;
-        issueCurrentUnit = hasDispensingConversion ? dispensingUnit : (item.unit || 'pcs');
+        issueCurrentUnit = hasDispensingSetup ? dispensingUnit : (item.unit || 'pcs');
         issueFormSubmitting = false;
 
         const itemNameInput = document.getElementById('issueItemReadonly');
@@ -9736,6 +9761,8 @@
                 ? `Set the dispensing unit and units per ${item.unit || 'stock unit'} before issuing ${item.name || 'this item'}.`
                 : hasDispensingConversion
                 ? `Issue ${item.name || 'this item'} in ${issueCurrentUnit}; stock is tracked in ${item.unit || 'pcs'}.`
+                : hasDirectDispensingUnitMatch
+                ? `Issue ${item.name || 'this item'} in ${issueCurrentUnit}; stock is tracked in ${item.unit || 'pcs'} (1:1).`
                 : `Record consumed stock for ${item.name || 'this item'}.`;
         }
         if (unitLabel) unitLabel.textContent = issueCurrentUnit;
@@ -9962,7 +9989,11 @@
         const minimumStock = Number(item.minimum_stock) || 10;
         const unitsPerStockUnit = Number(item.units_per_stock_unit) || 1;
         const dispensingUnit = String(item.dispensing_unit || '').trim();
-        const hasDispensingConversion = dispensingUnit !== '' && unitsPerStockUnit > 1;
+        const hasDirectDispensingUnitMatch = dispensingUnit !== ''
+            && dispensingUnit.toLowerCase() === String(unit).trim().toLowerCase();
+        const hasDispensingConversion = dispensingUnit !== ''
+            && !hasDirectDispensingUnitMatch
+            && unitsPerStockUnit > 1;
         const number = function(value) {
             return Number(value || 0).toLocaleString(undefined, { maximumFractionDigits: 6 });
         };
@@ -10010,9 +10041,11 @@
         setValue('viewItemUnit', unit);
         setValue('viewItemDispensing', hasDispensingConversion
             ? `${dispensingUnit} (${number(unitsPerStockUnit)} per ${unit})`
+            : hasDirectDispensingUnitMatch
+            ? `${dispensingUnit} (1:1 with stock unit)`
             : 'Not applicable');
-        setValue('viewItemAvailableDispense', hasDispensingConversion
-            ? `${number(quantity * unitsPerStockUnit)} ${dispensingUnit}`
+        setValue('viewItemAvailableDispense', hasDispensingConversion || hasDirectDispensingUnitMatch
+            ? `${number(quantity * (hasDispensingConversion ? unitsPerStockUnit : 1))} ${dispensingUnit}`
             : 'Not applicable');
         setValue('viewItemBatchNumber', displayValue(item.batch_number));
         setValue('viewItemExpiration', formatExpirationDate(item.expiration_date));
@@ -10911,7 +10944,6 @@
         inventorySearchShell.classList.add('is-open');
     }
 
-    const unitInput = document.getElementById('iUnit');
     const minStockUnitLabel = document.getElementById('iMinStockUnitLabel');
 
     function syncMinStockUnitLabel() {
@@ -10921,7 +10953,8 @@
         const unitsPerInput   = document.getElementById('iUnitsPerStockUnit');
         const dispensingUnit  = (dispensingInput ? dispensingInput.value.trim() : '');
         const unitsPerStock   = parseInt(unitsPerInput ? unitsPerInput.value : '0', 10) || 0;
-        const hasConversion   = dispensingUnit !== '' && unitsPerStock > 1;
+        const hasDirectMatch  = dispensingUnit !== '' && dispensingUnit.toLowerCase() === stockUnit.toLowerCase();
+        const hasConversion   = dispensingUnit !== '' && !hasDirectMatch && unitsPerStock > 1;
 
         // Show dispensing unit in the label when conversion is active
         minStockUnitLabel.textContent = hasConversion ? dispensingUnit : stockUnit;
@@ -10941,8 +10974,8 @@
     const dispensingUnitWatcher   = document.getElementById('iDispensingUnit');
     const unitsPerStockUnitWatcher = document.getElementById('iUnitsPerStockUnit');
     if (dispensingUnitWatcher) {
-        dispensingUnitWatcher.addEventListener('input',  () => { syncDispensingUnitDisplay(); syncMinStockUnitLabel(); });
-        dispensingUnitWatcher.addEventListener('change', () => { syncDispensingUnitDisplay(); syncMinStockUnitLabel(); });
+        dispensingUnitWatcher.addEventListener('input',  () => { syncDispensingUnitDisplay(); syncDirectDispensingUnit(); syncMinStockUnitLabel(); });
+        dispensingUnitWatcher.addEventListener('change', () => { syncDispensingUnitDisplay(); syncDirectDispensingUnit(); syncMinStockUnitLabel(); });
     }
     if (unitsPerStockUnitWatcher) unitsPerStockUnitWatcher.addEventListener('input', syncMinStockUnitLabel);
 

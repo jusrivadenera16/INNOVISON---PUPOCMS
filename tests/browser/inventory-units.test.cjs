@@ -175,6 +175,22 @@ test('Inventory units: 18 choices, Add-only dialog, save, duplicate errors and h
             await page.locator('#issueQuantity').fill('3');
             assert.match(await page.locator('#issueCurrentStock').textContent(), /24 nebule/);
             assert.match(await page.locator('#issuePreviewLine').textContent(), /21 nebule/);
+            await page.evaluate(() => openIssueModal({id: 2, name: 'Sachet stock', quantity: 2,
+                unit: 'Sachet', dispensing_unit: 'sachet', units_per_stock_unit: 1}));
+            assert.equal(await page.locator('#issueQuantity').isDisabled(), false);
+            assert.equal(await page.locator('#issueQuantity').getAttribute('max'), '2');
+            await page.locator('#issueQuantity').fill('1');
+            assert.match(await page.locator('#issueCurrentStock').textContent(), /2 sachet/i);
+            assert.match(await page.locator('#issuePreviewLine').textContent(), /1 sachet/i);
+            await page.evaluate(() => {
+                for (const [id, value] of [['iCategory', 'Supplies'], ['iUnit', 'sachet'], ['iDispensingUnit', 'sachet']]) {
+                    const select = document.getElementById(id);
+                    select.value = value;
+                    select.dispatchEvent(new Event('change', {bubbles: true}));
+                }
+            });
+            assert.equal(await page.locator('#iUnitsPerStockUnit').inputValue(), '1');
+            assert.equal(await page.locator('#iUnitsPerStockUnit').evaluate(input => input.readOnly), true);
             assert.equal(await page.locator('#issueRemarks').evaluate(el => el.closest('.inventory-field-control').querySelectorAll('svg').length), 1);
             await page.locator('#issueReasonDisplay').click();
             await page.locator('[data-issue-reason-value="Clinic Usage"]').click();

@@ -2295,6 +2295,7 @@ class ReportsController extends Controller
 
     public function exportHealthFormsLogbook(Request $request)
     {
+        \App\Support\ReportExportProgress::report(5, 'Reading logbook records');
         [$query, , , , , $conditionFilter] = $this->healthFormsLogbookQuery($request);
 
         $records = $query->orderByDesc('created_at')->get();
@@ -2305,6 +2306,7 @@ class ReportsController extends Controller
         }
 
         $filename = 'health-forms-approval-logbook-' . now()->format('Ymd-His') . '.csv';
+        \App\Support\ReportExportProgress::report(70, 'Preparing CSV file');
 
         return response()->streamDownload(function () use ($records) {
             echo "\xEF\xBB\xBF";
@@ -3285,6 +3287,7 @@ private function exportHealthFormsPreviewRecords(Request $request, Carbon $dateF
 
 public function exportHealthForms(Request $request)
 {
+    \App\Support\ReportExportProgress::report(5, 'Reading health form records');
     if (strtolower(trim((string) $request->query('output', 'csv'))) === 'pdf') {
         return app(HealthFormsPdfExportController::class)->direct($request, app(HealthFormsPdfExport::class));
     }
@@ -3423,6 +3426,8 @@ public function exportHealthForms(Request $request)
     }
 
     $records = $this->sortHealthFormsExportRecords($records, $sortMode);
+
+    \App\Support\ReportExportProgress::report(30, 'Preparing spreadsheet');
 
     if ($request->boolean('course_sheets')) {
         return $this->exportHealthFormsCourseSheets($records, $dateFrom, $dateTo, $sortMode);
@@ -3641,6 +3646,7 @@ private function streamHealthFormsXlsx(Collection $records, Carbon $dateFrom, Ca
 
 private function healthFormsCourseSheetsXlsx(Collection $sheets, array $headers): string
 {
+    \App\Support\ReportExportProgress::report(35, 'Generating Excel sheets');
     $usedSheetNames = [];
     $files = [];
     $sheetMeta = [];
@@ -3663,6 +3669,7 @@ private function healthFormsCourseSheetsXlsx(Collection $sheets, array $headers)
         ];
 
         $sheetIndex++;
+        \App\Support\ReportExportProgress::report(35 + (int) (40 * count($sheetMeta) / max(1, $sheets->count())), 'Generating Excel sheets');
     }
 
     $files = array_merge([
@@ -3673,6 +3680,7 @@ private function healthFormsCourseSheetsXlsx(Collection $sheets, array $headers)
         'xl/styles.xml' => $this->xlsxStylesXml(),
     ], $files);
 
+    \App\Support\ReportExportProgress::report(80, 'Packaging Excel file');
     return $this->buildStoredZip($files);
 }
 
@@ -4089,6 +4097,7 @@ private function excelXml($value): string
 // Para sa Universal Printing System
 public function printReport(Request $request)
 {
+    \App\Support\ReportExportProgress::report(5, 'Reading report records');
     $type = $request->query('type'); // mar, inventory, or appointment
     $output = trim((string) $request->query('output', 'html'));
     $inventoryScope = trim((string) $request->query('inventory_scope', 'all'));
@@ -4220,6 +4229,7 @@ public function printReport(Request $request)
             ->values();
     }
 
+    \App\Support\ReportExportProgress::report(35, 'Generating PDF pages');
     if ($output === 'pdf' && class_exists(\Barryvdh\DomPDF\Facade\Pdf::class)) {
         $pdf = Pdf::loadView('admin.reports.print-reports', [
             'data' => $data,

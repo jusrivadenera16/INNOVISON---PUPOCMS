@@ -125,6 +125,42 @@ class InventoryAppointmentIssuanceTest extends TestCase
         $this->assertSame(-0.03, (float) InventoryMovement::first()->quantity);
     }
 
+    public function test_matching_packaged_units_can_be_issued_one_to_one(): void
+    {
+        DB::table('items')->where('id', 30)->update([
+            'unit' => 'Sachet',
+            'dispensing_unit' => 'sachet',
+            'units_per_stock_unit' => 1,
+        ]);
+
+        $this->issue(['issue_quantity' => 3]);
+
+        $this->assertSame(17.0, (float) Item::find(30)->quantity);
+        $this->assertSame(3.0, (float) Item::find(30)->consumed);
+        $this->assertSame('3.000000', AppointmentInventoryIssuance::first()->quantity);
+        $this->assertSame('sachet', AppointmentInventoryIssuance::first()->unit);
+        $this->assertSame(-3.0, (float) InventoryMovement::first()->quantity);
+    }
+
+    public function test_packaged_units_that_differ_are_still_blocked_without_a_real_conversion(): void
+    {
+        DB::table('items')->where('id', 30)->update([
+            'unit' => 'sachet',
+            'dispensing_unit' => 'piece',
+            'units_per_stock_unit' => 1,
+        ]);
+
+        try {
+            $this->issue();
+            $this->fail('Different units with a 1:1 factor must not be treated as equivalent.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('issue_quantity', $exception->errors());
+        }
+
+        $this->assertSame(20.0, (float) Item::find(30)->quantity);
+        $this->assertSame(0, InventoryMovement::count());
+    }
+
     public function test_durable_duplicate_protection_survives_cache_expiry(): void
     {
         $token = (string) Str::uuid();

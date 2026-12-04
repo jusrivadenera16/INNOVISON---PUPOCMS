@@ -3966,7 +3966,7 @@ PROMPT;
                 return redirect()->back()->withInput()->with('error', 'Selected medicine was not found in inventory.');
             }
 
-            if ($dispensedItem->requiresDispensingConversion() && !$dispensedItem->hasDispensingConversion()) {
+            if ($dispensedItem->requiresDispensingConversion() && !$dispensedItem->hasDispensingSetup()) {
                 return redirect()->back()->withInput()->with(
                     'error',
                     'This medicine uses a stock unit like box or bottle. Please edit the inventory item first and set the dispensing unit plus units per stock unit.'
@@ -4199,7 +4199,7 @@ PROMPT;
                         'supply_item_id' => ['One of the selected supplies is no longer available.'],
                     ]);
                 }
-                if ($item->requiresDispensingConversion() && !$item->hasDispensingConversion()) {
+                if ($item->requiresDispensingConversion() && !$item->hasDispensingSetup()) {
                     throw \Illuminate\Validation\ValidationException::withMessages([
                         'supply_item_id' => ['Set the dispensing unit and units per stock unit for packaged supplies before issuing them.'],
                     ]);
@@ -4237,7 +4237,7 @@ PROMPT;
                     'item_id' => $item->id,
                     'supply' => $item->name,
                     'quantity' => $issuedQuantity,
-                    'unit' => $item->hasDispensingConversion() ? $item->dispensing_unit : ($item->unit ?: 'pcs'),
+                    'unit' => $item->hasDispensingSetup() ? $item->dispensing_unit : ($item->unit ?: 'pcs'),
                 ]);
             }
 

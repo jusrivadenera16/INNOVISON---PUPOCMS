@@ -36,6 +36,14 @@ class HealthFormsPdfExport
         try {
             while (!$export->terminal()) {
                 $this->advance($export);
+                [$percent, $label] = match ($export->status) {
+                    'preparing' => [(int) (25 * min(1, $export->scanned / max(1, $export->source_total))), 'Checking and sorting records'],
+                    'rendering' => [25 + (int) (50 * min(1, $export->rendered / max(1, $export->total))), 'Generating PDF pages'],
+                    'merging' => [80, 'Combining PDF pages'],
+                    'ready' => [85, 'Receiving file'],
+                    default => [2, 'Preparing document'],
+                };
+                \App\Support\ReportExportProgress::report($percent, $label);
                 gc_collect_cycles();
             }
             return ['bytes' => $this->downloadBytes($export), 'rows' => $export->rendered,

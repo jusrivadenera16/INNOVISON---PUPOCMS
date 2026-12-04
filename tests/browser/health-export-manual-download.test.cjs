@@ -48,7 +48,8 @@ test('PDF and Excel share a compact closable modal and only download after an ex
                 assert.equal(await page.locator('#healthPdfDownloadHeading').textContent(), `${format.label} Export`);
                 assert.equal(await page.locator('#healthExportFormatBadge').textContent(), format.key === 'pdf' ? 'PDF' : 'XLS');
                 assert.match(await page.locator('#healthPdfDownloadTitle').textContent(), new RegExp(`Preparing your ${format.label}`));
-                assert.equal(await progress.getAttribute('aria-valuenow'), null);
+                assert.equal(await progress.getAttribute('aria-valuenow'), '0');
+                assert.equal(await page.locator('#healthPdfProgressPercent').textContent(), '0%');
                 assert.equal(await summary.getAttribute('aria-busy'), 'true');
                 assert.equal(await spinner.isVisible(), true);
                 assert.equal(await spinner.evaluate(el => getComputedStyle(el).animationName), 'healthExportSpin');
@@ -71,6 +72,7 @@ test('PDF and Excel share a compact closable modal and only download after an ex
                 assert.equal(await modal.isVisible(), false, 'completion must not reopen a dismissed dialog');
                 assert.equal(await spinner.isVisible(), false);
                 assert.equal(await progress.getAttribute('aria-valuenow'), '100');
+                assert.equal(await page.locator('#healthPdfProgressPercent').textContent(), '100%');
                 await summary.click();
                 await page.getByRole('link', {name: `${format.label} Export`, exact: true}).click();
                 assert.equal(await modal.isVisible(), true);

@@ -92,6 +92,13 @@ class Item extends Model
         return Str::lower(trim((string) ($this->dispensing_unit ?: '')));
     }
 
+    public function hasDirectDispensingUnitMatch(): bool
+    {
+        $dispensingUnit = $this->normalizedDispensingUnit();
+
+        return $dispensingUnit !== '' && $dispensingUnit === $this->normalizedUnit();
+    }
+
     public function unitsPerStockUnit(): int
     {
         return max(1, (int) ($this->units_per_stock_unit ?: 1));
@@ -100,7 +107,13 @@ class Item extends Model
     public function hasDispensingConversion(): bool
     {
         return $this->normalizedDispensingUnit() !== ''
+            && !$this->hasDirectDispensingUnitMatch()
             && $this->unitsPerStockUnit() > 1;
+    }
+
+    public function hasDispensingSetup(): bool
+    {
+        return $this->hasDirectDispensingUnitMatch() || $this->hasDispensingConversion();
     }
 
     public function requiresDispensingConversion(): bool

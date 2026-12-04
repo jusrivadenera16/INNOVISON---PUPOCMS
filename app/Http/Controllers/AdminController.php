@@ -9407,6 +9407,24 @@ public function updateClearance(Request $request, $id)
     }
 
     // --- 2. INVENTORY ACTIONS ---
+private function inventoryDispensingConfiguration(Request $request): array
+{
+    $stockUnit = trim((string) $request->input('unit', 'pcs')) ?: 'pcs';
+    $dispensingUnit = trim((string) $request->input('dispensing_unit', '')) ?: null;
+    $unitsPerStockUnit = $request->filled('units_per_stock_unit')
+        ? max(1, (int) $request->input('units_per_stock_unit'))
+        : null;
+
+    if ($dispensingUnit !== null && mb_strtolower($dispensingUnit) === mb_strtolower($stockUnit)) {
+        $unitsPerStockUnit = 1;
+    }
+
+    return [
+        'dispensing_unit' => $dispensingUnit,
+        'units_per_stock_unit' => $unitsPerStockUnit,
+    ];
+}
+
 public function storeItem(Request $request)
 {
     $normalizer = new InventoryDataNormalizer();
@@ -9454,10 +9472,7 @@ public function storeItem(Request $request)
     $data['quantity'] = $totalStock - $consumedStock;
     $data['starting_stock'] = $totalStock;
     $data['minimum_stock'] = $request->filled('minimum_stock') ? (int) $request->input('minimum_stock') : 10;
-    $data['dispensing_unit'] = trim((string) $request->input('dispensing_unit', '')) ?: null;
-    $data['units_per_stock_unit'] = $request->filled('units_per_stock_unit')
-        ? max(1, (int) $request->input('units_per_stock_unit'))
-        : null;
+    $data = array_replace($data, $this->inventoryDispensingConfiguration($request));
     $selectedMedicineType = null;
     $medicineTypeValue = trim((string) $request->input('medicine_type_id', ''));
     $medicineTypeCustom = trim((string) $request->input('medicine_type_custom', ''));
@@ -9578,10 +9593,7 @@ public function updateItem($id, Request $request)
         $data['quantity'] = $totalStock - $consumedStock;
         $data['starting_stock'] = $totalStock;
         $data['minimum_stock'] = $request->filled('minimum_stock') ? (int) $request->input('minimum_stock') : (int) ($item->minimum_stock ?: 10);
-        $data['dispensing_unit'] = trim((string) $request->input('dispensing_unit', '')) ?: null;
-        $data['units_per_stock_unit'] = $request->filled('units_per_stock_unit')
-            ? max(1, (int) $request->input('units_per_stock_unit'))
-            : null;
+        $data = array_replace($data, $this->inventoryDispensingConfiguration($request));
         $selectedMedicineType = null;
         $medicineTypeValue = trim((string) $request->input('medicine_type_id', ''));
         $medicineTypeCustom = trim((string) $request->input('medicine_type_custom', ''));
@@ -9760,7 +9772,7 @@ public function issueStock($id, Request $request)
             ]);
         }
 
-        if ($item->requiresDispensingConversion() && !$item->hasDispensingConversion()) {
+        if ($item->requiresDispensingConversion() && !$item->hasDispensingSetup()) {
             throw ValidationException::withMessages([
                 'issue_quantity' => ['Set the dispensing unit and units per stock unit before issuing this item.'],
             ]);
@@ -9768,7 +9780,7 @@ public function issueStock($id, Request $request)
 
         $availableIssueQuantity = $item->availableDispensingQuantity();
         if ($issueQuantity - $availableIssueQuantity > 0.00001) {
-            $issueUnit = $item->hasDispensingConversion()
+            $issueUnit = $item->hasDispensingSetup()
                 ? ($item->dispensing_unit ?: $item->unit)
                 : ($item->unit ?: 'pcs');
 
@@ -9782,7 +9794,7 @@ public function issueStock($id, Request $request)
         $stockBefore = (float) $item->quantity;
         $stockDeduction = $item->convertDispensingQuantityToStockQuantity($issueQuantity);
         $stockAfter = max(0, $stockBefore - $stockDeduction);
-        $issueUnit = $item->hasDispensingConversion()
+        $issueUnit = $item->hasDispensingSetup()
             ? ($item->dispensing_unit ?: $item->unit)
             : ($item->unit ?: 'pcs');
         $stockUnit = $item->unit ?: 'pcs';

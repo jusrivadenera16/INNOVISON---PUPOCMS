@@ -1186,8 +1186,8 @@
                 </button>
 
                 @foreach($exportLinks as $link)
-                    <a href="{{ $link['url'] }}" target="_blank" class="export-action-card is-export">
-                        <span class="export-card-icon"><x-outline-icon name="document-text" /></span>
+                    <a href="{{ $link['url'] }}" class="export-action-card is-export" data-report-export="pdf" data-report-export-card data-loader-scope="none">
+                        <span class="export-card-icon"><x-outline-icon name="document-text" /><span class="health-export-spinner" aria-hidden="true"></span></span>
                         <span>
                             <span class="export-card-label">Export Inventory</span>
                             <span class="export-card-value">{{ $link['label'] === 'Inventory of Medicines' ? 'Medicines' : 'Supplies' }}</span>
@@ -1284,7 +1284,7 @@
             </button>
 
             @if(($reportType ?? '') === 'health-forms')
-                <details class="export-action-card is-export health-forms-export-card" id="healthFormsExportCard">
+                <details class="export-action-card is-export health-forms-export-card" id="healthFormsExportCard" data-report-export-card>
                     <summary aria-label="Choose a Health Forms export format">
                         <span class="export-card-icon"><x-outline-icon name="document-text" /><span class="health-export-spinner" aria-hidden="true"></span></span>
                         <span>
@@ -1301,8 +1301,8 @@
                     </div>
                 </details>
             @else
-                <a href="{{ $exportUrl }}" target="_blank" class="export-action-card is-export">
-                    <span class="export-card-icon"><x-outline-icon name="document-text" /></span>
+                <a href="{{ $exportUrl }}" class="export-action-card is-export" data-report-export="pdf" data-report-export-card data-loader-scope="none">
+                    <span class="export-card-icon"><x-outline-icon name="document-text" /><span class="health-export-spinner" aria-hidden="true"></span></span>
                     <span>
                         <span class="export-card-label">Export Report</span>
                         <span class="export-card-value">{{ $exportLabel }}</span>
@@ -1522,14 +1522,10 @@
     </section>
 </div>
 
-@if(($reportType ?? '') === 'health-forms')
-    @include('admin.reports.partials.health-pdf-download-modal')
-@endif
+@include('admin.reports.partials.health-pdf-download-modal')
 
 @push('scripts')
-@if(($reportType ?? '') === 'health-forms')
     <script nonce="{{ request()->attributes->get('csp_nonce') }}" src="{{ asset('js/health-pdf-direct-download.js') }}?v={{ filemtime(public_path('js/health-pdf-direct-download.js')) }}" defer></script>
-@endif
 <script nonce="{{ request()->attributes->get('csp_nonce') }}">
     document.querySelectorAll('[data-open-export-filter]').forEach(function(button) {
         button.addEventListener('click', openExportFilterModal);

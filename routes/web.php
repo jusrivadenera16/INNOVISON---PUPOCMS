@@ -506,7 +506,7 @@ Route::middleware(['admin.guard', 'account.active', 'idp.session', 'audit'])->gr
         Route::get('/admin/reports/health-forms', [ReportsController::class, 'healthFormsReport'])->middleware('module.permission:reports.health_forms')->name('reports.health-forms');
         Route::get('/admin/reports/health-forms/applicants-list', [ReportsController::class, 'healthFormsApplicantsList'])->middleware('module.permission:reports.health_forms')->name('reports.health-forms.applicants-list');
         Route::get('/admin/reports/health-forms/export', [ReportsController::class, 'exportHealthForms'])
-            ->middleware(['module.permission:reports.export_reports', 'superadmin.export'])
+            ->middleware(['module.permission:reports.export_reports', 'superadmin.export', \App\Http\Middleware\TrackReportExportProgress::class])
             ->name('reports.health-forms.export');
         Route::middleware(['module.permission:reports.export_reports', 'superadmin.export', 'throttle:60,1,health-pdf'])->group(function () {
             Route::post('/admin/reports/health-forms/pdf', [\App\Http\Controllers\HealthFormsPdfExportController::class, 'store'])->name('reports.health-forms.pdf.store');
@@ -515,7 +515,7 @@ Route::middleware(['admin.guard', 'account.active', 'idp.session', 'audit'])->gr
         });
         Route::get('/admin/reports/health-forms-logbook', [ReportsController::class, 'healthFormsLogbook'])->middleware('module.permission:reports.health_forms')->name('reports.health-forms-logbook');
         Route::get('/admin/reports/health-forms-logbook/export', [ReportsController::class, 'exportHealthFormsLogbook'])
-            ->middleware(['module.permission:reports.export_reports', 'superadmin.export'])
+            ->middleware(['module.permission:reports.export_reports', 'superadmin.export', \App\Http\Middleware\TrackReportExportProgress::class])
             ->name('reports.health-forms-logbook.export');
         Route::get('/admin/reports/evaluation-reports', [ReportsController::class, 'serviceEvaluationReport'])->middleware('module.permission:reports.service_evaluation')->name('reports.evaluation-reports');
         Route::get('/admin/reports/digital-logbook/pulled-out-records', [ReportsController::class, 'pulledOutRecords'])
@@ -531,7 +531,7 @@ Route::middleware(['admin.guard', 'account.active', 'idp.session', 'audit'])->gr
             Route::get('/admin/reports/export-hub/appointments', [ReportsController::class, 'exportReportsAppointments'])->name('reports.exportHub.appointments');
             Route::get('/admin/reports/export-hub/audit-trail', [ReportsController::class, 'exportReportsAuditTrail'])->middleware('role:superadmin')->name('reports.exportHub.audit-trail');
             Route::get('/admin/reports/export-hub/health-forms', [ReportsController::class, 'exportReportsHealthForms'])->name('reports.exportHub.health-forms');
-            Route::get('/admin/reports/print-reports', [ReportsController::class, 'printReport'])->name('reports.print');
+            Route::get('/admin/reports/print-reports', [ReportsController::class, 'printReport'])->middleware(\App\Http\Middleware\TrackReportExportProgress::class)->name('reports.print');
         });
         Route::get('/admin/notifications/feed', [AdminController::class, 'notificationsFeed'])->name('admin.notifications.feed');
         Route::post('/admin/notifications/mark-all-read', [AdminController::class, 'markAllAdminNotificationsRead'])->name('admin.notifications.read_all');
@@ -741,7 +741,7 @@ Route::middleware(['admin.guard', 'account.active', 'idp.session', 'audit'])->gr
         Route::get('/reports/health-forms', [ReportsController::class, 'healthFormsReport'])->middleware('module.permission:reports.health_forms')->name('reports.health-forms');
         Route::get('/reports/health-forms/applicants-list', [ReportsController::class, 'healthFormsApplicantsList'])->middleware('module.permission:reports.health_forms')->name('reports.health-forms.applicants-list');
         Route::get('/reports/health-forms/export', [ReportsController::class, 'exportHealthForms'])
-            ->middleware(['module.permission:reports.export_reports', 'superadmin.export'])
+            ->middleware(['module.permission:reports.export_reports', 'superadmin.export', \App\Http\Middleware\TrackReportExportProgress::class])
             ->name('reports.health-forms.export');
         Route::middleware(['module.permission:reports.export_reports', 'superadmin.export', 'throttle:60,1,health-pdf'])->group(function () {
             Route::post('/reports/health-forms/pdf', [\App\Http\Controllers\HealthFormsPdfExportController::class, 'store'])->name('reports.health-forms.pdf.store');
@@ -750,7 +750,7 @@ Route::middleware(['admin.guard', 'account.active', 'idp.session', 'audit'])->gr
         });
         Route::get('/reports/health-forms-logbook', [ReportsController::class, 'healthFormsLogbook'])->middleware('module.permission:reports.health_forms')->name('reports.health-forms-logbook');
         Route::get('/reports/health-forms-logbook/export', [ReportsController::class, 'exportHealthFormsLogbook'])
-            ->middleware(['module.permission:reports.export_reports', 'superadmin.export'])
+            ->middleware(['module.permission:reports.export_reports', 'superadmin.export', \App\Http\Middleware\TrackReportExportProgress::class])
             ->name('reports.health-forms-logbook.export');
         Route::get('/reports/evaluation-reports', [ReportsController::class, 'serviceEvaluationReport'])->middleware('module.permission:reports.service_evaluation')->name('reports.evaluation-reports');
         Route::middleware(['module.permission:reports.export_reports', 'superadmin.export'])->group(function () {
@@ -760,7 +760,7 @@ Route::middleware(['admin.guard', 'account.active', 'idp.session', 'audit'])->gr
             Route::get('/reports/export-hub/appointments', [ReportsController::class, 'exportReportsAppointments'])->name('reports.exportHub.appointments');
             Route::get('/reports/export-hub/audit-trail', [ReportsController::class, 'exportReportsAuditTrail'])->middleware('role:superadmin')->name('reports.exportHub.audit-trail');
             Route::get('/reports/export-hub/health-forms', [ReportsController::class, 'exportReportsHealthForms'])->name('reports.exportHub.health-forms');
-            Route::get('/reports/print-reports', [ReportsController::class, 'printReport'])->name('reports.print');
+            Route::get('/reports/print-reports', [ReportsController::class, 'printReport'])->middleware(\App\Http\Middleware\TrackReportExportProgress::class)->name('reports.print');
         });
         Route::get('/notifications/feed', [AdminController::class, 'notificationsFeed'])->name('notifications.feed');
         Route::post('/notifications/mark-all-read', [AdminController::class, 'markAllAdminNotificationsRead'])->name('notifications.read_all');
