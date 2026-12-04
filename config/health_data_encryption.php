@@ -104,6 +104,8 @@ return [
             'cigarette_smoking' => 'cigarette_smoking_encrypted',
             'alcohol_drinking' => 'alcohol_drinking_encrypted',
             'traveled_abroad' => 'traveled_abroad_encrypted',
+            'latest_travel_date' => 'latest_travel_date_encrypted',
+            'latest_travel_destination' => 'latest_travel_destination_encrypted',
             'has_disability' => 'has_disability_encrypted',
             'disability_type' => 'disability_type_encrypted',
             'vital_signs_distress_status' => 'vital_signs_distress_status_encrypted',

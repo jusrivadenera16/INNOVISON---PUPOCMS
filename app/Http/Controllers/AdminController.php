@@ -3403,6 +3403,10 @@ class AdminController extends Controller
                 'Cigarette smoking' => $profile->cigarette_smoking,
                 'Alcohol drinking' => $profile->alcohol_drinking,
                 'Traveled abroad' => $profile->traveled_abroad,
+                ...($profile->traveled_abroad ? [
+                    'Latest travel date' => $profile->latest_travel_date,
+                    'Latest travel destination' => $profile->latest_travel_destination,
+                ] : []),
             ],
             'Vital Signs' => [
                 'Distress status' => $profile->vital_signs_distress_status,
@@ -4178,7 +4182,7 @@ class AdminController extends Controller
             'other_illness', 'food_allergies', 'medicine_allergies', 'other_med_allergies',
             'past_medical_history', 'family_history', 'previous_hospitalization', 'operation_surgery',
             'cigarette_smoking', 'alcohol_drinking', 'traveled_abroad', 'past_medical_history_others',
-            'family_history_others', 'current_medications', 'allergies', 'disability_type',
+            'family_history_others', 'current_medications', 'allergies', 'disability_type', 'latest_travel_date', 'latest_travel_destination',
             'student_photo', 'employee_photo', 'health_declaration', 'medical_certificate', 'chest_xray_result',
             'chest_xray_document', 'medical_assessment_upload', 'pwd_id_proof', 'staff_health_form_pdf_path',
         ];
@@ -4742,7 +4746,7 @@ class AdminController extends Controller
                 'past_medical_history', 'past_medical_history_others', 'family_history', 'family_history_others',
                 'has_disability', 'disability_type', 'previous_hospitalization', 'previous_hospitalization_details',
                 'operation_surgery', 'operation_surgery_details', 'current_medications', 'allergies',
-                'cigarette_smoking', 'alcohol_drinking', 'traveled_abroad', 'vital_signs_distress_status',
+                'cigarette_smoking', 'alcohol_drinking', 'traveled_abroad', 'latest_travel_date', 'latest_travel_destination', 'vital_signs_distress_status',
                 'height', 'weight', 'bmi', 'bp', 'hr', 'rr', 'temperature', 'head_findings', 'eyes_findings',
                 'ears_findings', 'throat_findings', 'chest_lungs_findings', 'chest_xray_result', 'breast_findings',
                 'heart_murmur', 'heart_rhythm', 'abdomen_findings', 'genito_urinary_date_lmp',

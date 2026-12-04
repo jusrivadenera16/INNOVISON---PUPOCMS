@@ -3129,7 +3129,7 @@
                     1 => ['first_name', 'last_name', 'street_address', 'barangay', 'city_municipality', 'province', 'contact_no', 'emergency_contact_person', 'emergency_contact_relationship', 'emergency_contact_relationship_other', 'emergency_contact_no', 'form_date', 'office', 'office_other', 'id_number', 'age', 'sex', 'civil_status', 'birthday'],
                     2 => ['past_medical_history', 'past_medical_history_others', 'previous_hospitalization', 'previous_hospitalization_details', 'operation_surgery', 'operation_surgery_details', 'allergies'],
                     3 => ['family_history', 'family_history_others'],
-                    4 => ['cigarette_smoking', 'alcohol_drinking', 'traveled_abroad', 'has_disability', 'disability_type'],
+            4 => ['cigarette_smoking', 'alcohol_drinking', 'traveled_abroad', 'latest_travel_date', 'latest_travel_destination', 'latest_travel_other_country', 'has_disability', 'disability_type', 'disability_type_other'],
                     5 => ['working_impression', 'fit_status', 'student_photo'],
                     6 => ['employee_signature', 'uploaded_signature', 'employee_health_profile_certified'],
                 ];
@@ -3147,10 +3147,15 @@
                 $selectedPastMedicalHistory = $employeeCheckedValues('past_medical_history');
                 $selectedPreviousHospitalization = old('previous_hospitalization', data_get($employeeProfile ?? null, 'previous_hospitalization') ? '1' : '0');
                 $selectedOperationSurgery = old('operation_surgery', data_get($employeeProfile ?? null, 'operation_surgery') ? '1' : '0');
-                $selectedCigaretteSmoking = old('cigarette_smoking', data_get($employeeProfile ?? null, 'cigarette_smoking') ? '1' : '0');
-                $selectedAlcoholDrinking = old('alcohol_drinking', data_get($employeeProfile ?? null, 'alcohol_drinking') ? '1' : '0');
-                $selectedTraveledAbroad = old('traveled_abroad', data_get($employeeProfile ?? null, 'traveled_abroad') ? '1' : '0');
-                $selectedEmployeePwd = old('has_disability', data_get($employeeProfile ?? null, 'has_disability') ? '1' : '0');
+                $personalHistoryAnswer = fn (string $field) => match ($employeeValue($field, null)) {
+                    true, 1, '1' => '1',
+                    false, 0, '0' => '0',
+                    default => '',
+                };
+                $selectedCigaretteSmoking = $personalHistoryAnswer('cigarette_smoking');
+                $selectedAlcoholDrinking = $personalHistoryAnswer('alcohol_drinking');
+                $selectedTraveledAbroad = $personalHistoryAnswer('traveled_abroad');
+                $selectedEmployeePwd = $personalHistoryAnswer('has_disability');
             @endphp
             <div class="stepper-shell">
                 <div class="step-progress-top">
@@ -3713,8 +3718,15 @@
                     <h3 class="section-title mt-4 student-health-form-employee-csp-1">Current Medications</h3>
                     <div class="form-grid personal-form-grid">
                         <div class="form-field">
+                            <label class="form-label" for="current_medications">Current Medications</label>
+                            <textarea id="current_medications" name="current_medications" class="form-control" rows="3" maxlength="1000" placeholder="List current medications, or enter None">{{ $employeeValue('current_medications') }}</textarea>
+                        </div>
+                    </div>
+                    <h3 class="section-title mt-4 student-health-form-employee-csp-1">Allergies</h3>
+                    <div class="form-grid personal-form-grid">
+                        <div class="form-field">
                             <label class="form-label" for="allergies">Allergies</label>
-                            <textarea id="allergies" name="allergies" class="form-control" rows="3">{{ $employeeValue('allergies') }}</textarea>
+                            <textarea id="allergies" name="allergies" class="form-control" rows="3" maxlength="1000" placeholder="List known allergies, or enter None">{{ $employeeValue('allergies') }}</textarea>
                         </div>
                     </div>
                     <div class="btn-row">
@@ -3784,7 +3796,7 @@
                         <div class="form-field">
                             <label class="form-label">Cigarette Smoking <span class="required">*</span></label>
                             <div class="pwd-toggle">
-                                <input class="pwd-radio" type="radio" name="cigarette_smoking" id="employee_smoking_no" value="0" required {{ (string) $selectedCigaretteSmoking !== '1' ? 'checked' : '' }}>
+                                <input class="pwd-radio" type="radio" name="cigarette_smoking" id="employee_smoking_no" value="0" required {{ (string) $selectedCigaretteSmoking === '0' ? 'checked' : '' }}>
                                 <label class="pwd-option" for="employee_smoking_no">No</label>
                                 <input class="pwd-radio" type="radio" name="cigarette_smoking" id="employee_smoking_yes" value="1" {{ (string) $selectedCigaretteSmoking === '1' ? 'checked' : '' }}>
                                 <label class="pwd-option" for="employee_smoking_yes">Yes</label>
@@ -3793,7 +3805,7 @@
                         <div class="form-field">
                             <label class="form-label">Alcohol Drinking <span class="required">*</span></label>
                             <div class="pwd-toggle">
-                                <input class="pwd-radio" type="radio" name="alcohol_drinking" id="employee_alcohol_no" value="0" required {{ (string) $selectedAlcoholDrinking !== '1' ? 'checked' : '' }}>
+                                <input class="pwd-radio" type="radio" name="alcohol_drinking" id="employee_alcohol_no" value="0" required {{ (string) $selectedAlcoholDrinking === '0' ? 'checked' : '' }}>
                                 <label class="pwd-option" for="employee_alcohol_no">No</label>
                                 <input class="pwd-radio" type="radio" name="alcohol_drinking" id="employee_alcohol_yes" value="1" {{ (string) $selectedAlcoholDrinking === '1' ? 'checked' : '' }}>
                                 <label class="pwd-option" for="employee_alcohol_yes">Yes</label>
@@ -3802,11 +3814,12 @@
                         <div class="form-field">
                             <label class="form-label">Traveled Abroad <span class="required">*</span></label>
                             <div class="pwd-toggle">
-                                <input class="pwd-radio" type="radio" name="traveled_abroad" id="employee_traveled_no" value="0" required {{ (string) $selectedTraveledAbroad !== '1' ? 'checked' : '' }}>
+                                <input class="pwd-radio" type="radio" name="traveled_abroad" id="employee_traveled_no" value="0" required {{ (string) $selectedTraveledAbroad === '0' ? 'checked' : '' }}>
                                 <label class="pwd-option" for="employee_traveled_no">No</label>
                                 <input class="pwd-radio" type="radio" name="traveled_abroad" id="employee_traveled_yes" value="1" {{ (string) $selectedTraveledAbroad === '1' ? 'checked' : '' }}>
                                 <label class="pwd-option" for="employee_traveled_yes">Yes</label>
                             </div>
+                            @include('student.partials.employee-latest-travel')
                         </div>
                     </div>
                     <h3 class="section-title mt-4 student-health-form-employee-csp-1">PWD</h3>
@@ -3814,16 +3827,13 @@
                         <div class="form-field">
                             <label class="form-label">Do you have a disability? <span class="required">*</span></label>
                             <div class="pwd-toggle">
-                                <input class="pwd-radio" type="radio" name="has_disability" id="employee_pwd_no" value="0" required {{ (string) $selectedEmployeePwd !== '1' ? 'checked' : '' }}>
+                                <input class="pwd-radio" type="radio" name="has_disability" id="employee_pwd_no" value="0" required {{ (string) $selectedEmployeePwd === '0' ? 'checked' : '' }}>
                                 <label class="pwd-option" for="employee_pwd_no">No</label>
                                 <input class="pwd-radio" type="radio" name="has_disability" id="employee_pwd_yes" value="1" {{ (string) $selectedEmployeePwd === '1' ? 'checked' : '' }}>
                                 <label class="pwd-option" for="employee_pwd_yes">Yes</label>
                             </div>
                         </div>
-                        <div class="form-field {{ (string) $selectedEmployeePwd === '1' ? '' : 'is-hidden' }}" id="employeeDisabilityTypeWrap">
-                            <label class="form-label" for="disability_type">Type of Disability <span class="required">*</span></label>
-                            <input id="disability_type" type="text" name="disability_type" class="form-control" value="{{ $employeeValue('disability_type') }}">
-                        </div>
+                        @include('student.partials.employee-disability-type')
                     </div>
                     <div class="btn-row">
                         <button type="button" class="btn btn-health btn-health-back" data-step-back="3"><span>Back</span></button>
@@ -4104,10 +4114,6 @@
             const surgeryRadios = Array.from(document.querySelectorAll('input[name="operation_surgery"]'));
             const surgeryDetailsWrap = document.getElementById('employeeSurgeryDetailsWrap');
             const surgeryDetailsInput = document.getElementById('operation_surgery_details');
-            const employeePwdRadios = Array.from(document.querySelectorAll('input[name="has_disability"]'));
-            const employeeDisabilityTypeWrap = document.getElementById('employeeDisabilityTypeWrap');
-            const employeeDisabilityTypeInput = document.getElementById('disability_type');
-            const employeePwdRequirementCard = document.getElementById('employeePwdRequirementCard');
             const uploadInputs = Array.from(document.querySelectorAll('[data-upload-input]'));
             const mobileContactInputs = Array.from(document.querySelectorAll('[data-mobile-contact], [data-landline-contact]'));
             const submitButton = document.getElementById('employeeHealthSubmit');
@@ -4741,25 +4747,6 @@
                 radio.addEventListener('change', () => syncEmployeeConditionalDetails(surgeryRadios, surgeryDetailsWrap, surgeryDetailsInput));
             });
 
-            function syncEmployeePwd() {
-                const selected = employeePwdRadios.find((radio) => radio.checked);
-                const isPwd = selected?.value === '1';
-                employeeDisabilityTypeWrap?.classList.toggle('is-hidden', !isPwd);
-                employeePwdRequirementCard?.classList.toggle('is-hidden', !isPwd);
-                if (employeeDisabilityTypeInput) {
-                    employeeDisabilityTypeInput.required = isPwd;
-                    employeeDisabilityTypeInput.disabled = !isPwd;
-                    if (!isPwd) {
-                        employeeDisabilityTypeInput.value = '';
-                        employeeDisabilityTypeInput.setCustomValidity('');
-                    }
-                }
-            }
-
-            employeePwdRadios.forEach((radio) => {
-                radio.addEventListener('change', syncEmployeePwd);
-            });
-
             function formatFileSize(bytes) {
                 if (!Number.isFinite(bytes) || bytes <= 0) return 'Selected file';
                 if (bytes < 1024 * 1024) return Math.max(1, Math.round(bytes / 1024)) + ' KB';
@@ -5184,7 +5171,6 @@
             syncPastMedicalOthers();
             syncEmployeeConditionalDetails(hospitalizationRadios, hospitalizationDetailsWrap, hospitalizationDetailsInput);
             syncEmployeeConditionalDetails(surgeryRadios, surgeryDetailsWrap, surgeryDetailsInput);
-            syncEmployeePwd();
             setupEmployeeSignaturePad();
             syncSignatureMethod();
             calculateAgeFromBirthday();

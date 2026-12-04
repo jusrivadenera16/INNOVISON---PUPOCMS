@@ -34,6 +34,7 @@
         .record-grid strong { text-decoration: none !important; }
         .record-grid .left-col,
         .record-grid .right-col { width: 50%; }
+        .record-grid td.latest-travel-details { white-space: normal; overflow-wrap: break-word; word-wrap: break-word; font-size: 10px; line-height: 1.1; }
         .record-grid .top-info .label { font-weight: 400; }
         .section-cell { font-family: Arial, Helvetica, sans-serif; font-size: 14.6px; font-weight: bold; font-style: italic; text-transform: uppercase; background: #fff; }
         .top-cell { vertical-align: top !important; }
@@ -193,7 +194,7 @@
             <tr><td>Cigarette Smoking: <span class="box">{{ $mark(!$profile->cigarette_smoking) }}</span> No <span class="box">{{ $mark($profile->cigarette_smoking) }}</span> Yes</td><td>Scars: <span class="box">{{ $mark($valueIs($profile->scars_findings ?? '', ['absent'])) }}</span> Absent <span class="box">{{ $mark($valueIs($profile->scars_findings ?? '', ['present'])) }}</span> Present</td></tr>
             <tr><td>Alcohol Drinking: <span class="box">{{ $mark(!$profile->alcohol_drinking) }}</span> No <span class="box">{{ $mark($profile->alcohol_drinking) }}</span> Yes</td><td>&nbsp;</td></tr>
             <tr><td>Traveled Abroad: <span class="box">{{ $mark(!$profile->traveled_abroad) }}</span> No <span class="box">{{ $mark($profile->traveled_abroad) }}</span> Yes</td><td class="section-cell">Working Impression:</td></tr>
-            <tr><td>&nbsp;</td><td>&nbsp;</td></tr>
+            <tr><td class="latest-travel-details">@if($profile->traveled_abroad && (filled($profile->latest_travel_date) || filled($profile->latest_travel_destination)))<strong>When:</strong> {{ $formatDate($profile->latest_travel_date) }}<br><strong>Where:</strong> {{ $profile->latest_travel_destination }}@else&nbsp;@endif</td><td>&nbsp;</td></tr>
             <tr><td class="section-cell">IV. Physical Examination</td><td><span class="label">Fit:</span> <span class="line wide">{{ $profile->fit_status }}</span></td></tr>
             <tr><td><span class="label">Vital Signs:</span> <span class="box">{{ $mark($valueIs($profile->vital_signs_distress_status, ['not in distress'])) }}</span> Not in Distress <span class="box">{{ $mark($valueIs($profile->vital_signs_distress_status, ['in distress'])) }}</span> In Distress</td><td>&nbsp;</td></tr>
             <tr><td>Ht: <span class="line short">{{ $profile->height }}</span> ft. Wt: <span class="line short">{{ $profile->weight }}</span> lbs. BMI: <span class="line short">{{ $profile->bmi }}</span></td><td><span class="label">For Work-Up:</span> <span class="line wide">{{ $profile->for_work_up }}</span></td></tr>

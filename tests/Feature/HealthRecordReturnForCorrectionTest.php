@@ -199,13 +199,20 @@ class HealthRecordReturnForCorrectionTest extends TestCase
         $data = ['first_name' => 'Patient', 'middle_name' => '', 'last_name' => 'Corrected', 'suffix_name' => '',
             'street_address' => 'Corrected Street', 'barangay' => 'Central', 'city_municipality' => 'Taguig', 'province' => 'Metro Manila',
             'contact_no' => '09123456789', 'emergency_contact_person' => 'Guardian', 'emergency_contact_no' => '09123456789',
-            'form_date' => now()->toDateString(), 'office' => 'Office', 'age' => 26, 'sex' => 'Male', 'civil_status' => 'Single',
+            'emergency_contact_relationship' => 'Guardian',
+            'cigarette_smoking' => '0', 'alcohol_drinking' => '0', 'traveled_abroad' => '0', 'has_disability' => '0',
+            'form_date' => now()->toDateString(), 'office' => 'Medical Clinic', 'age' => 26, 'sex' => 'Male', 'civil_status' => 'Single',
             'birthday' => '2000-01-01', 'employee_signature_method' => 'draw',
             'employee_signature' => 'data:image/png;base64,' . base64_encode('new signature'),
             'employee_consent_acknowledged' => 1, 'employee_health_profile_certified' => 1];
         if ($account === 'Dependent') $data['id_number'] = 'DEP-' . $profile->id;
         else $data['employee_number'] = (string) (10000 + $profile->id);
-        return \Illuminate\Http\Request::create('/', 'POST', $data);
+        $request = \Illuminate\Http\Request::create('/', 'POST', $data);
+        if ($account === 'Dependent') {
+            $route = app('router')->getRoutes()->getByName('store.health.form.dependent');
+            $request->setRouteResolver(fn () => $route);
+        }
+        return $request;
     }
 
     public function test_actual_employee_and_dependent_controller_resubmits_without_duplicate_or_photo_reupload(): void
@@ -221,12 +228,27 @@ class HealthRecordReturnForCorrectionTest extends TestCase
             $this->actingAs($profile->user, 'student');
             $count = HealthFormSubmission::count();
             $payload = $this->employeeCorrectionPayload($profile, $account);
+            $traveled = $account !== 'Admin';
+            $payload->merge(['traveled_abroad' => $traveled ? '1' : '0',
+                'latest_travel_date' => $traveled ? '2025-01-02' : 'invalid stale date',
+                'latest_travel_destination' => $account === 'Dependent' ? '__other__' : 'Japan',
+                'latest_travel_other_country' => 'Example country']);
+            $payload->merge(['has_disability' => $account === 'Admin' ? '0' : '1',
+                'disability_type' => $account === 'Faculty' ? 'Physical' : '__other__',
+                'disability_type_other' => 'Custom disability']);
             if ($account !== 'Dependent') $payload->merge(['emergency_contact_no' => '02-8123-4567']);
             $response = app(\App\Http\Controllers\AppointmentController::class)->storeEmployeeHealthForm($payload);
             $this->assertSame(302, $response->getStatusCode());
             $this->assertFalse(session()->has('error'), (string) session('error'));
             $this->assertSame($count, HealthFormSubmission::count());
-            $this->assertSame('submitted', $latest->fresh()->status);
+            $this->assertSame('submitted', $latest->fresh()->status, $account);
+            $this->assertSame($traveled ? '2025-01-02' : null, $profile->fresh()->latest_travel_date);
+            $expectedDestination = $traveled ? ($account === 'Dependent' ? 'Example country' : 'Japan') : null;
+            $this->assertSame($expectedDestination, $profile->fresh()->latest_travel_destination);
+            $this->assertSame($expectedDestination, $latest->fresh()->snapshotProfile()['latest_travel_destination']);
+            $expectedDisability = match ($account) { 'Faculty' => 'Physical', 'Dependent' => 'Custom disability', default => null };
+            $this->assertSame($expectedDisability, $profile->fresh()->disability_type);
+            $this->assertSame($expectedDisability, $latest->fresh()->snapshotProfile()['disability_type']);
             $this->assertSame($account === 'Dependent' ? '09123456789' : '02-8123-4567', $profile->fresh()->emergency_contact_no);
             $this->assertSame('For Verification', $profile->fresh()->clearance_status);
             $this->assertSame('submitted', $correction->fresh()->status);

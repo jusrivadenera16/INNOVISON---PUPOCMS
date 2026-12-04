@@ -55,6 +55,8 @@ class EmployeeHealthProfile extends Model
         'cigarette_smoking',
         'alcohol_drinking',
         'traveled_abroad',
+        'latest_travel_date',
+        'latest_travel_destination',
         'has_disability',
         'disability_type',
         'student_photo',
