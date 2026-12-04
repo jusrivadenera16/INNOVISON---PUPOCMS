@@ -1365,7 +1365,6 @@
     $inventorySummaryUrl = $role === \App\Models\User::ROLE_ADMIN ? url('/assistant/reports/inventory-summary') : url('/admin/reports/inventory-summary');
     $digitalLogbookUrl = $role === \App\Models\User::ROLE_ADMIN ? url('/assistant/reports/digital-logbook') : url('/admin/reports/digital-logbook');
     $appointmentStatisticsUrl = $role === \App\Models\User::ROLE_ADMIN ? url('/assistant/reports/appointment-statistics') : url('/admin/reports/appointment-statistics');
-    $healthFormsUrl = $role === \App\Models\User::ROLE_ADMIN ? url('/assistant/reports/health-forms') : url('/admin/reports/health-forms');
     $evaluationReportsUrl = $role === \App\Models\User::ROLE_ADMIN ? url('/assistant/reports/evaluation-reports') : url('/admin/reports/evaluation-reports');
     $exportHubUrl = $role === \App\Models\User::ROLE_ADMIN ? url('/assistant/reports/export-hub') : url('/admin/reports/export-hub');
     $canAccessReport = fn (string $permission): bool => optional(auth()->user())->canAccessPermission($permission) ?? false;
@@ -1402,17 +1401,6 @@
         </a>
         @endif
 
-        @if($canAccessReport('reports.health_forms'))
-        <a href="{{ $healthFormsUrl }}" class="report-card">
-            <span class="report-card-chip" aria-hidden="true"><x-outline-icon name="chevron-right" /></span>
-            <span class="report-card-icon"><x-outline-icon name="document-text" /></span>
-            <div>
-                <div class="report-main-title">Health Forms</div>
-                <p class="report-card-copy">View issued health forms summarized by course and selected date range.</p>
-            </div>
-        </a>
-        @endif
-
         @if($canAccessReport('reports.appointment_statistics'))
         <a href="{{ $appointmentStatisticsUrl }}" class="report-card report-card-primary">
             <span class="report-card-chip" aria-hidden="true"><x-outline-icon name="chevron-right" /></span>
@@ -1424,7 +1412,7 @@
         </a>
         @endif
 
-        @if($canAccessReport('reports.digital_logbook'))
+        @if($canAccessReport('reports.digital_logbook') || $canAccessReport('reports.health_forms'))
         <a href="{{ $digitalLogbookUrl }}" class="report-card report-card-primary">
             <span class="report-card-chip" aria-hidden="true"><x-outline-icon name="chevron-right" /></span>
             <span class="report-card-icon"><x-outline-icon name="clipboard-document-list" /></span>

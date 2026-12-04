@@ -194,6 +194,169 @@ class HealthRecordReturnForCorrectionTest extends TestCase
         $this->mock(\App\Services\AcademicYearService::class)->shouldReceive('label')->andReturn('2026-2027');
     }
 
+    private function adminSelfFormUser(string $role = 'superadmin'): User
+    {
+        $user = User::forceCreate(['name' => 'Clinic Employee', 'user_type' => 'Admin', 'user_role' => $role]);
+        DB::table('admins')->insert(['user_id' => $user->id, 'access_level' => 'clinic_staff']);
+        $this->actingAs($user, 'admin');
+        return $user;
+    }
+
+    private function adminSelfFormPayload(): \Illuminate\Http\Request
+    {
+        $request = $this->employeeCorrectionPayload(new EmployeeHealthProfile(), 'Admin');
+        $request->files->set('student_photo', \Illuminate\Http\UploadedFile::fake()->image('photo.jpg'));
+        $request->files->set('health_declaration', \Illuminate\Http\UploadedFile::fake()
+            ->createWithContent('declaration.pdf', "%PDF-1.4\nTest declaration"));
+        return $request;
+    }
+
+    private function mockEmployeePdf(int $times = 1): void
+    {
+        $this->mock(\App\Services\EmployeeHealthFormPdfService::class)->shouldReceive('generate')
+            ->times($times)->andReturnUsing(function ($profile) {
+                $profile->staff_health_form_pdf_path = 'submitted-form-' . uniqid() . '.pdf';
+                $profile->save();
+                return $profile->staff_health_form_pdf_path;
+            });
+    }
+
+    public function test_superadmin_and_clinic_staff_self_forms_go_to_pending_approval_not_auto_approval(): void
+    {
+        $this->employeeControllerSchema();
+        $this->mockEmployeePdf(2);
+        foreach (['superadmin', 'admin'] as $role) {
+            $user = $this->adminSelfFormUser($role);
+            $payload = $this->adminSelfFormPayload();
+            $payload->merge(['employee_number' => $role === 'superadmin' ? '10001' : '10002',
+                'submission_status' => 'approved', 'clearance_status' => 'Approved', 'approved_by_user_id' => $user->id]);
+            $response = app(\App\Http\Controllers\AppointmentController::class)->storeAdminEmployeeHealthForm($payload);
+            $this->assertSame(route('admin.settings.health-profile'), $response->getTargetUrl());
+            $this->assertFalse(session()->has('error'), (string) session('error'));
+            $profile = EmployeeHealthProfile::where('user_id', $user->id)->firstOrFail();
+            $this->assertSame('submitted', $profile->submission_status);
+            $this->assertSame('For Verification', $profile->clearance_status);
+            $this->assertNull($profile->verified_at);
+            $this->assertNull($profile->approved_by_user_id);
+            $this->assertNull($profile->documents_valid);
+            $this->assertFalse((bool) $user->fresh()->is_health_profile_completed);
+            $submission = $profile->healthFormSubmissions()->sole();
+            $this->assertSame('submitted', $submission->status);
+            $this->assertNotNull($submission->submitted_at);
+            $this->assertNull($submission->approved_at);
+            $this->assertNull($submission->approved_by_user_id);
+            $this->assertSame('For Verification', $submission->snapshotProfile()['clearance_status']);
+            $this->assertSame('Patient Corrected', data_get($submission->profile_snapshot, 'user.name'));
+            $this->assertSame('09123456789', data_get($submission->profile_snapshot, 'user.contact_no'));
+            $this->assertTrue($profile->isAwaitingHealthFormReview());
+            app(\App\Services\HealthRecordApprovalQueue::class)->markEligibility(collect([$profile]));
+            $this->assertTrue($profile->pending_approval_eligible);
+            $this->assertSame($submission->id, $profile->pending_approval_submission_id);
+            $this->assertSame('Employee Health Examination Submitted', ActivityLog::latest('id')->value('action'));
+
+            $view = app(\App\Http\Controllers\AdminController::class)->myHealthProfile();
+            $this->assertTrue($view->getData()['awaitingHealthFormReview']);
+            $this->assertSame('Pending Approval', $view->getData()['healthFormVersions'][0]['status']);
+            $source = str_replace("@extends('layouts.admin')", '', file_get_contents(resource_path('views/admin/my_health_profile.blade.php')));
+            $html = \Illuminate\Support\Facades\Blade::render($source . '@yield("content")', $view->getData());
+            $this->assertStringContainsString('Pending Approval', $html);
+            $this->assertStringNotContainsString('Fill Out New Form', $html);
+
+            // The GET form and a repeated POST both leave the submitted version untouched.
+            $get = app(\App\Http\Controllers\AppointmentController::class)->showAdminEmployeeHealthForm();
+            $this->assertSame(route('admin.settings.health-profile'), $get->getTargetUrl());
+            app(\App\Http\Controllers\AppointmentController::class)->storeAdminEmployeeHealthForm($this->adminSelfFormPayload());
+            $this->assertSame(1, $profile->healthFormSubmissions()->count());
+            $this->assertSame('submitted', $submission->fresh()->status);
+        }
+    }
+
+    public function test_admin_self_form_correction_reuses_submitted_version_and_returns_to_pending(): void
+    {
+        $this->employeeControllerSchema();
+        $this->mockEmployeePdf(2);
+        $user = $this->adminSelfFormUser();
+        app(\App\Http\Controllers\AppointmentController::class)->storeAdminEmployeeHealthForm($this->adminSelfFormPayload());
+        $profile = $user->fresh()->employeeHealthProfile;
+        $submission = $profile->healthFormSubmissions()->sole();
+        $reviewer = User::forceCreate(['name' => 'Reviewer', 'user_role' => 'superadmin']);
+        $correction = app(HealthRecordCorrectionService::class)->request('employee', $profile->id, $submission->id, 'Correct your address.', $reviewer);
+        $view = app(\App\Http\Controllers\AdminController::class)->myHealthProfile();
+        $this->assertSame('Correction Requested', $view->getData()['healthFormVersions'][0]['status']);
+        $this->assertSame($correction->id, $view->getData()['activeHealthFormRequest']->id);
+        $payload = $this->employeeCorrectionPayload($profile, 'Admin');
+        $payload->merge(['street_address' => 'Resubmitted address']);
+        app(\App\Http\Controllers\AppointmentController::class)->storeAdminEmployeeHealthForm($payload);
+        $this->assertFalse(session()->has('error'), (string) session('error'));
+        $this->assertSame(1, $profile->healthFormSubmissions()->count());
+        $this->assertSame('submitted', $submission->fresh()->status);
+        $this->assertStringContainsString('Resubmitted address', $submission->fresh()->snapshotProfile()['home_address']);
+        $this->assertSame('submitted', $correction->fresh()->status);
+        $this->assertSame($submission->id, $correction->fresh()->health_form_submission_id);
+        $this->assertSame('For Verification', $profile->fresh()->clearance_status);
+        $this->assertNull($profile->fresh()->approved_by_user_id);
+    }
+
+    public function test_next_admin_self_form_preserves_prior_approved_snapshot_and_requires_review_again(): void
+    {
+        $this->employeeControllerSchema();
+        $this->mockEmployeePdf(2);
+        $user = $this->adminSelfFormUser();
+        app(\App\Http\Controllers\AppointmentController::class)->storeAdminEmployeeHealthForm($this->adminSelfFormPayload());
+        $profile = $user->fresh()->employeeHealthProfile;
+        $profile->forceFill(['submission_status' => 'approved', 'clearance_status' => 'Approved',
+            'verified_at' => now(), 'approved_by_user_id' => $user->id])->save();
+        $approved = app(EmployeeHealthFormHistoryService::class)->finalizeLatestSubmission($profile);
+        $snapshot = $approved->profile_snapshot;
+        $pdf = $approved->pdf_path;
+        $this->assertFalse($profile->fresh()->isAwaitingHealthFormReview());
+        $payload = $this->adminSelfFormPayload();
+        $payload->merge(['street_address' => 'Next year address']);
+        app(\App\Http\Controllers\AppointmentController::class)->storeAdminEmployeeHealthForm($payload);
+        $this->assertFalse(session()->has('error'), (string) session('error'));
+        $this->assertSame(2, $profile->healthFormSubmissions()->count());
+        $this->assertSame('approved', $approved->fresh()->status);
+        $this->assertSame($snapshot, $approved->fresh()->profile_snapshot);
+        $this->assertSame($pdf, $approved->fresh()->pdf_path);
+        $this->assertSame('For Verification', $profile->fresh()->clearance_status);
+        $this->assertSame('submitted', $profile->healthFormSubmissions()->latest('id')->first()->status);
+        $this->assertNull($profile->fresh()->verified_at);
+    }
+
+    public function test_failed_admin_self_submission_rolls_back_profile_history_and_user_changes(): void
+    {
+        $this->employeeControllerSchema();
+        $user = $this->adminSelfFormUser();
+        $this->mock(\App\Services\EmployeeHealthFormPdfService::class)->shouldReceive('generate')->once()
+            ->andThrow(new \RuntimeException('PDF unavailable'));
+        app(\App\Http\Controllers\AppointmentController::class)->storeAdminEmployeeHealthForm($this->adminSelfFormPayload());
+        $this->assertTrue(session()->has('error'));
+        $this->assertSame(0, EmployeeHealthProfile::count());
+        $this->assertSame(0, HealthFormSubmission::count());
+        $this->assertSame('Clinic Employee', $user->fresh()->name);
+    }
+
+    public function test_empty_admin_profile_can_be_submitted_but_a_legacy_pending_form_is_protected(): void
+    {
+        $this->employeeControllerSchema();
+        $this->mockEmployeePdf();
+        $user = $this->adminSelfFormUser();
+        $profile = EmployeeHealthProfile::forceCreate(['user_id' => $user->id, 'clearance_status' => 'For Verification']);
+        $this->assertFalse($profile->isAwaitingHealthFormReview(), 'A blank lookup placeholder is not a submitted form.');
+        app(\App\Http\Controllers\AppointmentController::class)->storeAdminEmployeeHealthForm($this->adminSelfFormPayload());
+        $this->assertFalse(session()->has('error'), (string) session('error'));
+        $this->assertSame(1, EmployeeHealthProfile::count());
+        $this->assertSame(1, $profile->healthFormSubmissions()->count());
+
+        $legacyUser = $this->adminSelfFormUser('admin');
+        $legacy = EmployeeHealthProfile::forceCreate(['user_id' => $legacyUser->id,
+            'clearance_status' => 'For Verification', 'student_photo' => 'legacy/photo.jpg']);
+        $this->assertTrue($legacy->isAwaitingHealthFormReview());
+        app(\App\Http\Controllers\AppointmentController::class)->storeAdminEmployeeHealthForm($this->adminSelfFormPayload());
+        $this->assertSame(0, $legacy->healthFormSubmissions()->count());
+        $this->assertSame('legacy/photo.jpg', $legacy->fresh()->student_photo);
+    }
+
     private function employeeCorrectionPayload(EmployeeHealthProfile $profile, string $account): \Illuminate\Http\Request
     {
         $data = ['first_name' => 'Patient', 'middle_name' => '', 'last_name' => 'Corrected', 'suffix_name' => '',

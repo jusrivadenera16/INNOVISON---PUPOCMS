@@ -21,6 +21,7 @@ use App\Models\MarClearanceType;
 use App\Models\User;
 use App\Services\MarClearanceIssuanceService;
 use App\Services\HealthRecordHistoryService;
+use App\Services\HealthRecordSchemaCache;
 use App\Services\HealthFormsPdfExport;
 use App\Services\EmployeeHealthFormHistoryService;
 use Barryvdh\DomPDF\Facade\Pdf;
@@ -1424,34 +1425,13 @@ class ReportsController extends Controller
 
     public function healthFormsReport(Request $request)
     {
-        $search = trim((string) $request->query('q', ''));
-        $hasDateFilter = $request->filled('date_from') || $request->filled('date_to');
+        $request->attributes->set(HealthRecordSchemaCache::REQUEST_ATTRIBUTE, new HealthRecordSchemaCache());
         $dateFrom = $this->parseReportDate((string) $request->query('date_from', ''), now()->startOfMonth())->startOfDay();
         $dateTo = $this->parseReportDate((string) $request->query('date_to', ''), now())->endOfDay();
 
         if ($dateFrom->gt($dateTo)) {
             [$dateFrom, $dateTo] = [$dateTo->copy()->startOfDay(), $dateFrom->copy()->endOfDay()];
         }
-
-        $records = $this->healthFormsApplicantsListRecords();
-        $normalizedTypeFilter = strtolower($search);
-        $records = $records->filter(function ($record) use ($hasDateFilter, $dateFrom, $dateTo, $normalizedTypeFilter): bool {
-            if ($normalizedTypeFilter !== '' && strtolower($record->report_type) !== $normalizedTypeFilter) {
-                return false;
-            }
-
-            if ($hasDateFilter) {
-                $recordDate = $record->report_is_approved
-                    ? ($record->report_approved_at ?: $record->report_submitted_at)
-                    : $record->report_submitted_at;
-
-                if (!$recordDate || !Carbon::parse($recordDate)->betweenIncluded($dateFrom, $dateTo)) {
-                    return false;
-                }
-            }
-
-            return true;
-        })->values();
 
         $userTypeLabels = [
             'Applicant' => 'Applicants',
@@ -1460,38 +1440,148 @@ class ReportsController extends Controller
             'Admin' => 'Admins',
             'Dependent' => 'Dependents',
         ];
-        $userTypeRows = collect($userTypeLabels)
-            ->map(function (string $label, string $type) use ($records) {
-                $typeRecords = $records->where('report_type', $type);
-
-                return (object) [
-                    'user_type' => $type,
-                    'user_type_label' => $label,
-                    'total_count' => $typeRecords->count(),
-                    'issued_count' => $this->healthFormsUniqueApprovedUserCount($typeRecords),
-                    'pending_count' => $typeRecords->where('report_status', 'Pending')->count(),
-                    'with_condition_count' => $typeRecords->where('report_has_condition', true)->count(),
-                ];
-            })
-            ->values();
-
-        $totalList = $records->count();
-        $totalIssued = $this->healthFormsUniqueApprovedUserCount($records);
-        $totalPending = $records->where('report_status', 'Pending')->count();
-        $withConditions = $records->where('report_has_condition', true)->count();
-        $allUserTypes = array_keys($userTypeLabels);
+        [$countsByType, $totalList, $totalIssued, $totalPending, $withConditions] = $this->healthFormsReportCounts($dateFrom, $dateTo);
+        $userTypeRows = collect($userTypeLabels)->map(fn (string $label, string $type) => (object) [
+            'user_type' => $type,
+            'user_type_label' => $label,
+            'total_count' => $countsByType[$type]['total'] ?? 0,
+            'issued_count' => $countsByType[$type]['issued'] ?? 0,
+            'pending_count' => $countsByType[$type]['pending'] ?? 0,
+        ])->values();
 
         return view('admin.reports.health-forms', compact(
             'userTypeRows',
-            'allUserTypes',
             'totalList',
             'totalIssued',
             'totalPending',
             'withConditions',
-            'search',
             'dateFrom',
             'dateTo'
         ));
+    }
+
+    private function healthFormsReportCounts(Carbon $dateFrom, Carbon $dateTo): array
+    {
+        $countsByType = [];
+        $totalList = 0;
+        $totalPending = 0;
+        $withConditions = 0;
+        $approvedQueries = [];
+
+        $hasSubmissionHistory = Schema::hasTable('health_form_submissions');
+        foreach ([
+            ['model' => HealthProfile::class, 'table' => 'health_profiles', 'source' => 'health', 'key_offset' => 1],
+            ['model' => EmployeeHealthProfile::class, 'table' => 'health_profile_emp', 'source' => 'employee', 'key_offset' => 2],
+            ['model' => DependentsProfile::class, 'table' => 'dependents_profiles', 'source' => 'dependent', 'key_offset' => 3],
+        ] as $source) {
+            ['model' => $model, 'table' => $table, 'source' => $sourceName, 'key_offset' => $keyOffset] = $source;
+            if (!Schema::hasTable($table)) {
+                continue;
+            }
+
+            $typeSql = $this->healthFormsReportTypeSql($sourceName);
+            $approvedSql = '0 = 1';
+            $submittedSql = $sourceName === 'dependent' && Schema::hasColumn($table, 'submitted_at')
+                ? "COALESCE({$table}.submitted_at, {$table}.created_at)"
+                : "{$table}.created_at";
+            $approvedAtSql = 'NULL';
+
+            if ($sourceName !== 'dependent') {
+                $foreignKey = $sourceName === 'health' ? 'health_profile_id' : 'employee_health_profile_id';
+                if ($hasSubmissionHistory) {
+                    $historySql = "SELECT MAX(submissions.approved_at) FROM health_form_submissions submissions WHERE submissions.{$foreignKey} = {$table}.id AND submissions.status IN ('approved', 'Approved') AND submissions.approved_at IS NOT NULL";
+                    $approvedAtSql = "({$historySql})";
+                    $historyApprovedSql = "EXISTS (SELECT 1 FROM health_form_submissions submissions WHERE submissions.{$foreignKey} = {$table}.id AND submissions.status IN ('approved', 'Approved') AND submissions.approved_at IS NOT NULL)";
+                } else {
+                    $historyApprovedSql = '0 = 1';
+                }
+                $approvedSql = "({$table}.clearance_status IN ('Issued', 'Fully Cleared') OR {$historyApprovedSql})";
+                if ($sourceName === 'health') {
+                    $approvedSql = "({$table}.clearance_revoked_at IS NULL AND ({$table}.pullout_status IS NULL OR {$table}.pullout_status NOT IN ('pending', 'pulled_out')) AND LOWER(COALESCE({$table}.clearance_status, '')) <> 'withdrawn' AND {$approvedSql})";
+                }
+            }
+
+            $recordDateSql = $sourceName === 'dependent'
+                ? $submittedSql
+                : "CASE WHEN {$approvedSql} THEN COALESCE({$table}.verified_at, {$approvedAtSql}, {$submittedSql}) ELSE {$submittedSql} END";
+            $base = $model::query()
+                ->leftJoin('users as report_users', 'report_users.id', '=', "{$table}.user_id")
+                ->whereRaw("{$recordDateSql} BETWEEN ? AND ?", [$dateFrom->toDateTimeString(), $dateTo->toDateTimeString()]);
+
+            $pendingSql = $sourceName === 'dependent'
+                ? 'COUNT(*)'
+                : "SUM(CASE WHEN NOT {$approvedSql} AND LOWER(COALESCE({$table}.clearance_status, '')) <> 'rejected' THEN 1 ELSE 0 END)";
+            $rows = (clone $base)
+                ->selectRaw("{$typeSql} AS report_type, COUNT(*) AS total_count, {$pendingSql} AS pending_count")
+                ->groupBy('report_users.user_type', 'report_users.idp_role', 'report_users.user_role')
+                ->get();
+            foreach ($rows as $row) {
+                $type = $row->report_type;
+                $countsByType[$type]['total'] = ($countsByType[$type]['total'] ?? 0) + (int) $row->total_count;
+                $countsByType[$type]['pending'] = ($countsByType[$type]['pending'] ?? 0) + (int) $row->pending_count;
+                $totalList += (int) $row->total_count;
+                $totalPending += (int) $row->pending_count;
+            }
+
+            if ($sourceName !== 'dependent') {
+                $approvedQueries[] = (clone $base)
+                    ->whereRaw($approvedSql)
+                    ->selectRaw("{$typeSql} AS report_type, COALESCE({$table}.user_id, -({$table}.id * 3 + {$keyOffset})) AS user_key");
+
+                // Medical fields can be encrypted; read only the fields needed for this exact count.
+                $conditionFields = $sourceName === 'health'
+                    ? ['has_disability', 'has_illness', 'medical_history', 'other_illness', 'food_allergies', 'medicine_allergies', 'other_med_allergies', 'medical_condition_remarks']
+                    : ['past_medical_history', 'family_history', 'previous_hospitalization', 'operation_surgery', 'cigarette_smoking', 'alcohol_drinking', 'traveled_abroad', 'has_disability', 'past_medical_history_others', 'family_history_others', 'current_medications', 'allergies', 'disability_type'];
+                $encryptedFields = (array) config("health_data_encryption.fields.{$table}", []);
+                $availableColumns = Schema::getColumnListing($table);
+                $selectedColumns = array_values(array_intersect(array_unique(array_merge(
+                    ['id'],
+                    $conditionFields,
+                    array_filter(array_map(fn (string $field) => $encryptedFields[$field] ?? null, $conditionFields))
+                )), $availableColumns));
+                foreach ((clone $base)->select(array_map(fn (string $column) => "{$table}.{$column}", $selectedColumns))->cursor() as $record) {
+                    if ($record->hasMedicalCondition()) {
+                        $withConditions++;
+                    }
+                }
+            }
+        }
+
+        $totalIssued = 0;
+        if ($approvedQueries !== []) {
+            $union = array_shift($approvedQueries);
+            foreach ($approvedQueries as $query) {
+                $union->unionAll($query);
+            }
+            $issuedRows = DB::query()->fromSub($union, 'approved_records')
+                ->selectRaw('report_type, COUNT(DISTINCT user_key) AS issued_count')
+                ->groupBy('report_type')
+                ->get();
+            foreach ($issuedRows as $row) {
+                $countsByType[$row->report_type]['issued'] = (int) $row->issued_count;
+            }
+            $totalIssued = (int) DB::query()->fromSub($union, 'approved_records')->distinct()->count('user_key');
+        }
+
+        return [$countsByType, $totalList, $totalIssued, $totalPending, $withConditions];
+    }
+
+    private function healthFormsReportTypeSql(string $source): string
+    {
+        $fallback = match ($source) {
+            'employee' => 'Employee',
+            'dependent' => 'Dependent',
+            default => 'Student',
+        };
+        $defaultType = "LOWER(TRIM(COALESCE(report_users.user_type, ''))) IN ('', 'regular', 'user')";
+        $matches = static fn (string $value): string => "(({$defaultType} AND (LOWER(COALESCE(report_users.idp_role, '')) LIKE '%{$value}%' OR LOWER(COALESCE(report_users.user_role, '')) LIKE '%{$value}%')) OR (NOT ({$defaultType}) AND LOWER(COALESCE(report_users.user_type, '')) LIKE '%{$value}%'))";
+
+        return "CASE WHEN {$matches('applicant')} THEN 'Applicant' "
+            . "WHEN {$matches('student')} OR {$matches('ojt')} THEN 'Student' "
+            . "WHEN {$matches('faculty')} THEN 'Faculty' "
+            . "WHEN {$matches('admin')} OR {$matches('staff')} OR {$matches('employee')} THEN 'Admin' "
+            . "WHEN {$matches('dependent')} OR {$matches('guest')} THEN 'Dependent' "
+            . "ELSE '{$fallback}' END";
     }
 
     private function healthFormsCourseSummaryRows(Collection $issuedRecords, Collection $pendingRecords): Collection

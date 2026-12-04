@@ -494,7 +494,7 @@ Route::middleware(['admin.guard', 'account.active', 'idp.session', 'audit'])->gr
         Route::post('/admin/walkin/employee-draft', [WalkInController::class, 'saveEmployeeDraft'])->middleware(['module.permission:walkin.final_review', 'role:superadmin'])->name('admin.walkin.employee_draft');
 
         Route::get('/admin/reports', [AdminController::class, 'reports'])->middleware('module.permission:reports.view')->name('admin.reports');
-        Route::get('/admin/reports/digital-logbook', [ReportsController::class, 'digitalLogbook'])->middleware('module.permission:reports.digital_logbook')->name('reports.digital-logbook');
+        Route::get('/admin/reports/digital-logbook', [ReportsController::class, 'digitalLogbook'])->middleware('module.permission:reports.digital_logbook|reports.health_forms')->name('reports.digital-logbook');
         Route::get('/admin/reports/mar', [ReportsController::class, 'marReport'])->middleware('module.permission:reports.mar')->name('reports.mar');
         Route::get('/admin/reports/inventory-summary', [AdminController::class, 'inventorySummary'])->middleware('module.permission:reports.inventory_summary')->name('reports.inventory-summary');
         Route::get('/admin/reports/daily-treatment-record', [ReportsController::class, 'dailyTreatmentRecord'])->middleware('module.permission:reports.digital_logbook')->name('reports.daily-treatment-record');
@@ -732,7 +732,7 @@ Route::middleware(['admin.guard', 'account.active', 'idp.session', 'audit'])->gr
         Route::post('/walkin/applicant-final-review-draft', [WalkInController::class, 'saveApplicantFinalReviewDraft'])->middleware(['module.permission:walkin.final_review', 'role:superadmin'])->name('walkin.applicant_final_review_draft');
 
         Route::get('/reports', [AdminController::class, 'reports'])->middleware('module.permission:reports.view')->name('reports');
-        Route::get('/reports/digital-logbook', [ReportsController::class, 'digitalLogbook'])->middleware('module.permission:reports.digital_logbook')->name('reports.digital-logbook');
+        Route::get('/reports/digital-logbook', [ReportsController::class, 'digitalLogbook'])->middleware('module.permission:reports.digital_logbook|reports.health_forms')->name('reports.digital-logbook');
         Route::get('/reports/mar', [ReportsController::class, 'marReport'])->middleware('module.permission:reports.mar')->name('reports.mar');
         Route::get('/reports/inventory-summary', [AdminController::class, 'inventorySummary'])->middleware('module.permission:reports.inventory_summary')->name('reports.inventory-summary');
         Route::get('/reports/daily-treatment-record', [ReportsController::class, 'dailyTreatmentRecord'])->middleware('module.permission:reports.digital_logbook')->name('reports.daily-treatment-record');

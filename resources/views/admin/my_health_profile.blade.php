@@ -17,6 +17,9 @@
     $employeeNumber = trim((string) ($employeeProfile?->employee_number ?: $admin?->employee_number ?: ''));
     $office = trim((string) ($employeeProfile?->office ?: $admin?->adminProfile?->office ?: ''));
     $contactNumber = trim((string) ($employeeProfile?->contact_no ?: $admin?->contact_no ?: ''));
+    $activeHealthFormRequest = $activeHealthFormRequest ?? null;
+    $awaitingHealthFormReview = $awaitingHealthFormReview ?? false;
+    $formSubmissionLocked = $awaitingHealthFormReview && !$activeHealthFormRequest;
 @endphp
 
 @push('styles')
@@ -453,6 +456,11 @@
         padding: 3px 6px;
         color: #166534;
         background: #dcfce7;
+    }
+
+    .mhp-current-badge.is-pending {
+        color: #7f0010;
+        background: #fef3c7;
     }
 
     .mhp-version-meta {
@@ -966,7 +974,7 @@
                                     <span class="mhp-version-title">
                                         {{ $version['label'] }}
                                         @if($versionCount === 1 && ($version['is_current'] ?? false))
-                                            <span class="mhp-current-badge">Active</span>
+                                            <span class="mhp-current-badge {{ ($awaitingHealthFormReview || $activeHealthFormRequest) ? 'is-pending' : '' }}">{{ $version['status'] }}</span>
                                         @endif
                                     </span>
                                     <span class="mhp-version-meta">
@@ -1004,18 +1012,22 @@
 
         <aside class="mhp-panel mhp-update-card" aria-labelledby="mhpUpdateHeading">
             <span class="mhp-update-card-icon"><x-outline-icon name="document-check" /></span>
-            <h2 id="mhpUpdateHeading">Update Your Health Information</h2>
-            <p>Submit a new version of your employee health form to keep your records up to date.</p>
+            <h2 id="mhpUpdateHeading">{{ $formSubmissionLocked ? 'Pending Approval' : ($activeHealthFormRequest ? 'Health Form Requested' : 'Update Your Health Information') }}</h2>
+            <p>{{ $formSubmissionLocked
+                ? 'Your submitted health form is awaiting clinic review in Health Records. You do not need to submit it again.'
+                : 'Submit your employee health form for clinic review and approval.' }}</p>
             <ul class="mhp-check-list">
-                <li><x-outline-icon name="check" /><strong>Your latest form will become the current version.</strong></li>
-                <li><x-outline-icon name="check" /><strong>Previous versions will remain accessible.</strong></li>
-                <li><x-outline-icon name="check" /><strong>Make sure all information is accurate.</strong></li>
+                <li><x-outline-icon name="check" /><strong>Submission does not automatically approve your record.</strong></li>
+                <li><x-outline-icon name="check" /><strong>The clinic will review your information and documents.</strong></li>
+                <li><x-outline-icon name="check" /><strong>{{ $formSubmissionLocked ? 'You can resubmit if the clinic requests corrections.' : 'Make sure all information is accurate.' }}</strong></li>
             </ul>
+            @if(!$formSubmissionLocked)
             <a href="{{ route('admin.settings.health-profile.form') }}" class="mhp-button">
                 <x-outline-icon name="document-text" />
-                <span>Fill Out New Form</span>
+                <span>{{ $activeHealthFormRequest ? 'Complete Requested Form' : 'Fill Out New Form' }}</span>
                 <x-outline-icon name="arrow-long-right" />
             </a>
+            @endif
         </aside>
     </div>
 

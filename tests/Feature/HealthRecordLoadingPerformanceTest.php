@@ -254,6 +254,70 @@ class HealthRecordLoadingPerformanceTest extends TestCase
         $this->assertSame(2, $studentRow->issued_count);
     }
 
+    public function test_health_form_submission_summary_counts_date_filtered_statuses_without_loading_the_list(): void
+    {
+        $student = User::forceCreate(['name' => 'Current Student', 'user_type' => 'student']);
+        HealthProfile::create([
+            'user_id' => $student->id,
+            'clearance_status' => 'For Verification',
+            'has_illness' => 'Yes',
+            'created_at' => now(),
+        ]);
+        HealthProfile::create([
+            'user_id' => $student->id,
+            'clearance_status' => 'Rejected',
+            'created_at' => now(),
+        ]);
+        HealthProfile::forceCreate([
+            'user_id' => $student->id,
+            'clearance_status' => 'For Verification',
+            'created_at' => now()->subMonths(2),
+        ]);
+
+        $response = app(ReportsController::class)->healthFormsReport(Request::create(
+            '/admin/reports/health-forms', 'GET', [
+                'date_from' => now()->startOfDay()->format('Y-m-d'),
+                'date_to' => now()->endOfDay()->format('Y-m-d'),
+            ]
+        ));
+        $data = $response->getData();
+        $this->assertSame(2, $data['totalList']);
+        $this->assertSame(1, $data['totalPending']);
+        $this->assertSame(1, $data['withConditions']);
+        $studentRow = $data['userTypeRows']->firstWhere('user_type', 'Student');
+        $this->assertSame(2, $studentRow->total_count);
+        $this->assertSame(1, $studentRow->pending_count);
+    }
+
+    public function test_health_form_submission_summary_uses_bounded_queries_for_1500_profiles(): void
+    {
+        $student = User::forceCreate(['name' => 'Scale Student', 'user_type' => 'student']);
+        $now = now()->toDateTimeString();
+        $rows = array_fill(0, 1500, [
+            'user_id' => $student->id,
+            'clearance_status' => 'For Verification',
+            'created_at' => $now,
+            'updated_at' => $now,
+        ]);
+        foreach (array_chunk($rows, 100) as $chunk) {
+            DB::table('health_profiles')->insert($chunk);
+        }
+
+        $profileQueries = [];
+        DB::listen(function ($query) use (&$profileQueries): void {
+            if (str_contains(strtolower($query->sql), 'from "health_profiles"')) {
+                $profileQueries[] = $query->sql;
+            }
+        });
+        $request = Request::create('/admin/reports/health-forms');
+        app()->instance('request', $request);
+        $data = app(ReportsController::class)->healthFormsReport($request)->getData();
+
+        $this->assertSame(1500, $data['totalList']);
+        $this->assertSame(1500, $data['totalPending']);
+        $this->assertLessThanOrEqual(6, count($profileQueries));
+    }
+
     public function test_pending_list_and_uncached_stats_exclude_the_blank_employee_shadow_without_deleting_either_profile(): void
     {
         $user = User::forceCreate(['name' => 'Faculty Queue', 'user_type' => 'faculty', 'employee_number' => '08114']);

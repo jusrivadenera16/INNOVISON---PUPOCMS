@@ -57,6 +57,48 @@ class AppointmentConsultationDetailsTest extends TestCase
         return app(AdminController::class)->appointments()->getData()['appointments']->firstWhere('id', 20);
     }
 
+    public function test_appointment_summary_paginates_recent_history_and_keeps_active_queue(): void
+    {
+        $today = now()->toDateString();
+        $oldDate = now()->subYears(2)->toDateString();
+        $rows = [];
+        for ($id = 30; $id < 55; $id++) {
+            $rows[] = ['id' => $id, 'status' => 'Completed', 'type' => 'online',
+                'service' => 'General Consultation', 'date' => $today, 'time' => '10:00:00'];
+        }
+        $rows[] = ['id' => 70, 'status' => 'Completed', 'type' => 'online',
+            'service' => 'General Consultation', 'date' => $oldDate, 'time' => '10:00:00'];
+        $rows[] = ['id' => 71, 'status' => 'Approved', 'type' => 'online',
+            'service' => 'General Consultation', 'date' => now()->addDay()->toDateString(), 'time' => '10:00:00'];
+        DB::table('appointments')->insert($rows);
+
+        $data = app(AdminController::class)->appointments()->getData();
+        $this->assertSame(26, $data['summaryPage']->total());
+        $this->assertCount(20, $data['summaryPage']->items());
+        $this->assertNotNull($data['appointments']->firstWhere('id', 71));
+        $this->assertNull($data['appointments']->firstWhere('id', 70));
+
+        app()->instance('request', \Illuminate\Http\Request::create('/admin/appointments', 'GET', ['page' => 2]));
+        $secondPage = app(AdminController::class)->appointments()->getData();
+        $this->assertSame(26, $secondPage['summaryPage']->total());
+        $this->assertCount(6, $secondPage['summaryPage']->items());
+
+        app()->instance('request', \Illuminate\Http\Request::create('/admin/appointments', 'GET', [
+            'date_from' => $oldDate, 'date_to' => $oldDate, 'type' => 'online',
+            'service' => 'General Consultation', 'status' => 'Completed',
+        ]));
+        $filtered = app(AdminController::class)->appointments()->getData();
+        $this->assertSame(1, $filtered['summaryPage']->total());
+        $this->assertSame(70, $filtered['summaryPage']->first()->id);
+        $this->assertNotNull($filtered['appointments']->firstWhere('id', 71));
+
+        app()->instance('request', \Illuminate\Http\Request::create('/admin/appointments', 'GET', [
+            'date_from' => $oldDate, 'date_to' => $oldDate, 'type' => 'walkin',
+            'service' => 'General Consultation', 'status' => 'Completed',
+        ]));
+        $this->assertSame(0, app(AdminController::class)->appointments()->getData()['summaryPage']->total());
+    }
+
     public function test_inventory_issuance_displays_on_approved_appointment_without_fabricating_a_consultation(): void
     {
         (require database_path('migrations/2026_12_04_000002_create_appointment_inventory_issuances_table.php'))->up();

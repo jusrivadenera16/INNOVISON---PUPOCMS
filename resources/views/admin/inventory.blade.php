@@ -1772,6 +1772,9 @@
     #itemModal .inventory-subgroup .form-group {
         background: rgba(255, 255, 255, 0.52);
     }
+    #itemModal #iDispensingQuantityEquation[hidden] { display: none !important; }
+    #itemModal :is(#iDispensingQuantityEquation, #iDispensingQuantityHelp) { color: var(--inventory-field-label, #334155); }
+    #itemModal #iDispensingQuantityEquation { font-weight: 800; }
     .inventory-inline-grid {
         display: grid;
         grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -8029,10 +8032,12 @@
                                         </div>
 
                                         <div id="itemsPerUnitField" class="form-group inventory-initially-hidden">
-                                            <label>Items Per Unit</label>
+                                            <label for="iUnitsPerStockUnit">Quantity per Stock Unit</label>
                                             <x-inventory-field icon="cube">
-                                                <input type="number" name="units_per_stock_unit" id="iUnitsPerStockUnit" class="form-control" min="1" step="1" placeholder="e.g. 10 tablets in 1 box">
+                                                <input type="number" name="units_per_stock_unit" id="iUnitsPerStockUnit" class="form-control" min="1" step="1" placeholder="Enter quantity" aria-describedby="iDispensingQuantityEquation iDispensingQuantityHelp">
                                             </x-inventory-field>
+                                            <span class="form-note" id="iDispensingQuantityEquation" aria-live="polite" hidden></span>
+                                            <span class="form-note" id="iDispensingQuantityHelp">Select a dispensing unit to see the conversion.</span>
                                         </div>
                                     </div>
                                 </div>
@@ -10946,7 +10951,31 @@
 
     const minStockUnitLabel = document.getElementById('iMinStockUnitLabel');
 
+    function syncDispensingQuantityCopy() {
+        const equation = document.getElementById('iDispensingQuantityEquation');
+        const help = document.getElementById('iDispensingQuantityHelp');
+        if (!equation || !help || !unitInput || !dispensingUnitInput || !unitsPerStockUnitInput) return;
+
+        const stockUnit = unitInput.value.trim();
+        const dispensingUnit = dispensingUnitInput.value.trim();
+        equation.hidden = !stockUnit || !dispensingUnit;
+        if (equation.hidden) {
+            equation.textContent = '';
+            help.textContent = 'Select a dispensing unit to see the conversion.';
+            return;
+        }
+
+        const directMatch = dispensingUnit.toLowerCase() === stockUnit.toLowerCase();
+        const quantity = unitsPerStockUnitInput.value.trim();
+        const shownQuantity = directMatch ? '1' : (quantity !== '' && unitsPerStockUnitInput.validity.valid ? quantity : '...');
+        equation.textContent = `1 ${stockUnit} = ${shownQuantity} ${dispensingUnit}`;
+        help.textContent = directMatch
+            ? 'Same unit: automatically set to 1 (1:1).'
+            : 'Use the quantity stated on the product label, not the quantity you want to issue.';
+    }
+
     function syncMinStockUnitLabel() {
+        syncDispensingQuantityCopy();
         if (!minStockUnitLabel || !unitInput) return;
         const stockUnit      = unitInput.value.trim() || 'pcs';
         const dispensingInput = document.getElementById('iDispensingUnit');

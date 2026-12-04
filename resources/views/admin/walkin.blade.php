@@ -12239,8 +12239,8 @@
                                 <path stroke-linecap="round" stroke-linejoin="round" d="M9 12h3.75M9 15h3.75M9 18h3.75m3 .75H18a2.25 2.25 0 0 0 2.25-2.25V6.108c0-1.135-.845-2.098-1.976-2.192a48.424 48.424 0 0 0-1.123-.08m-5.801 0c-.065.21-.1.433-.1.664 0 .414.336.75.75.75h4.5a.75.75 0 0 0 .75-.75 2.25 2.25 0 0 0-.1-.664m-5.8 0A2.251 2.251 0 0 1 13.5 2.25H15c1.012 0 1.867.668 2.15 1.586m-5.8 0c-.376.023-.75.05-1.124.08C9.095 4.01 8.25 4.973 8.25 6.108V8.25m0 0H4.875c-.621 0-1.125.504-1.125 1.125v11.25c0 .621.504 1.125 1.125 1.125h9.75c.621 0 1.125-.504 1.125-1.125V9.375c0-.621-.504-1.125-1.125-1.125H8.25ZM6.75 12h.008v.008H6.75V12Zm0 3h.008v.008H6.75V15Zm0 3h.008v.008H6.75V18Z" />
                             </svg>
                         </span>
-                        <h3 class="intake-option-title">Applicants</h3>
-                        <p class="intake-option-copy">Enter a reference number to look up the applicant record.</p>
+                        <h3 class="intake-option-title">Applicants Assessment</h3>
+                        <p class="intake-option-copy">Encode applicant assessments or review records for medical clearance.</p>
                     </div>
                 </a>
             @endif
@@ -12258,8 +12258,8 @@
                             <path stroke-linecap="round" stroke-linejoin="round" d="M4.5 6.75h15m-15 5.25h15m-15 5.25h9" />
                         </svg>
                     </span>
-                    <h3 class="intake-option-title">Employees, Students, and Dependents</h3>
-                    <p class="intake-option-copy">Search an employee, student, or dependent ID to look up a record.</p>
+                    <h3 class="intake-option-title">Medical Certificate Issuance</h3>
+                    <p class="intake-option-copy">Look up employee, student, or dependent records to prepare medical certificates.</p>
                 </div>
             </a>
             @endif
@@ -12274,8 +12274,8 @@
                 <div class="applicant-modal-head-main">
                     <div class="applicant-modal-head-badge" id="lookupModalBadge">AP</div>
                     <div class="applicant-modal-head-copy">
-                        <h3 id="lookupModalTitle">Applicants</h3>
-                        <p id="lookupModalSubtitle">Enter the applicant's reference number to look up the record.</p>
+                        <h3 id="lookupModalTitle">Applicant Assessment & Clearance</h3>
+                        <p id="lookupModalSubtitle">Look up applicants by reference number to encode assessments or review records for medical clearance.</p>
                     </div>
                 </div>
                 <div class="applicant-ref-head-actions">
@@ -15768,7 +15768,7 @@
             if (lookupModalSubtitle) lookupModalSubtitle.textContent = isClinicLookupMode()
                 ? 'Find records or resume saved drafts.'
                 : "Enter the applicant's reference number to look up the record.";
-            if (lookupModalEntryTitle) lookupModalEntryTitle.textContent = isClinicLookupMode() ? 'Record Management' : 'Reference Lookup';
+            if (lookupModalEntryTitle) lookupModalEntryTitle.textContent = isClinicLookupMode() ? 'Medical Certificate Issuance' : 'Reference Lookup';
             if (lookupModalEntrySubtitle) lookupModalEntrySubtitle.textContent = isClinicLookupMode()
                 ? 'Select an action to continue.'
                 : 'Choose an action to process or manage an applicant record.';
@@ -16044,9 +16044,9 @@
         }
 
         function setEntryMode(isActive) {
-            if (isClinicLookupMode() && lookupModalTitle) lookupModalTitle.textContent = isActive ? 'ID Lookup' : 'Record Management';
+            if (isClinicLookupMode() && lookupModalTitle) lookupModalTitle.textContent = isActive ? 'ID Lookup' : 'Medical Certificate Issuance';
             if (isClinicLookupMode() && lookupModalSubtitle) lookupModalSubtitle.textContent = isActive
-                ? 'Look up a student, employee, or dependent by ID number.' : 'Find records or resume saved drafts.';
+                ? 'Look up a student, employee, or dependent by ID number.' : 'Look up employee, student, or dependent records, or resume saved forms.';
             if (defaultPane) defaultPane.style.display = isActive ? 'none' : 'flex';
             if (entryPane) entryPane.classList.toggle('is-visible', isActive);
             if (backToFinalReviewList) {

@@ -309,7 +309,9 @@
     $role = \App\Models\User::normalizeRole(optional(auth()->user())->user_role ?? '');
     $dailyTreatmentRecordUrl = $role === \App\Models\User::ROLE_ADMIN ? url('/assistant/reports/daily-treatment-record') : url('/admin/reports/daily-treatment-record');
     $healthFormsLogbookUrl = $role === \App\Models\User::ROLE_ADMIN ? url('/assistant/reports/health-forms-logbook') : url('/admin/reports/health-forms-logbook');
-    $canAccessHealthFormsLogbook = optional(auth()->user())->canAccessPermission('reports.health_forms') ?? false;
+    $healthFormsSubmissionsUrl = $role === \App\Models\User::ROLE_ADMIN ? url('/assistant/reports/health-forms') : url('/admin/reports/health-forms');
+    $canAccessHealthForms = optional(auth()->user())->canAccessPermission('reports.health_forms') ?? false;
+    $canAccessTreatmentLogbook = optional(auth()->user())->canAccessPermission('reports.digital_logbook') ?? false;
     $isSuperAdmin = $role === \App\Models\User::ROLE_SUPERADMIN;
 @endphp
 <div class="digital-logbook-shell">
@@ -322,6 +324,7 @@
         </header>
 
         <div class="digital-logbook-grid">
+            @if($canAccessTreatmentLogbook)
             <a href="{{ $dailyTreatmentRecordUrl }}" class="digital-logbook-card">
                 <div>
                     <span class="digital-logbook-icon"><x-outline-icon name="clipboard-document-list" /></span>
@@ -332,8 +335,17 @@
                 </div>
                 <span class="digital-logbook-arrow"><x-outline-icon name="chevron-right" /></span>
             </a>
+            @endif
 
-            @if($canAccessHealthFormsLogbook)
+            @if($canAccessHealthForms)
+                <a href="{{ $healthFormsSubmissionsUrl }}" class="digital-logbook-card">
+                    <div><span class="digital-logbook-icon"><x-outline-icon name="chart-bar" /></span></div>
+                    <div>
+                        <h2 class="digital-logbook-card-title">Health Form Submissions</h2>
+                        <p class="digital-logbook-card-copy">View submission, issued, and pending counts by user type.</p>
+                    </div>
+                    <span class="digital-logbook-arrow"><x-outline-icon name="chevron-right" /></span>
+                </a>
                 <a href="{{ $healthFormsLogbookUrl }}" class="digital-logbook-card">
                     <div>
                         <span class="digital-logbook-icon"><x-outline-icon name="document-text" /></span>

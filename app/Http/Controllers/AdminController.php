@@ -8300,7 +8300,37 @@ public function updateClearance(Request $request, $id)
     {
         Appointment::expireOverduePending();
 
-        $appointments = Appointment::with([
+        $request = request();
+        $filters = $request->validate([
+            'period' => 'nullable|in:last90,today,week,month,year,custom',
+            'date_from' => 'nullable|date_format:Y-m-d',
+            'date_to' => 'nullable|date_format:Y-m-d',
+            'type' => 'nullable|in:online,walkin',
+            'service' => 'nullable|string|max:120',
+            'status' => 'nullable|in:Completed,Cancelled,Rejected,Missed,Expired',
+            'search' => 'nullable|string|max:100',
+            'per_page' => 'nullable|in:20,40,80,100',
+        ]);
+        $period = $filters['period'] ?? ($request->filled('date_from') || $request->filled('date_to') ? 'custom' : 'last90');
+        $dateFrom = match ($period) {
+            'today' => now()->toDateString(),
+            'week' => now()->startOfWeek()->toDateString(),
+            'month' => now()->startOfMonth()->toDateString(),
+            'year' => now()->startOfYear()->toDateString(),
+            'custom' => $filters['date_from'] ?? now()->subDays(89)->toDateString(),
+            default => now()->subDays(89)->toDateString(),
+        };
+        $dateTo = $period === 'custom' ? ($filters['date_to'] ?? now()->toDateString()) : now()->toDateString();
+        if ($dateFrom > $dateTo) {
+            [$dateFrom, $dateTo] = [$dateTo, $dateFrom];
+        }
+        $typeFilter = $filters['type'] ?? '';
+        $serviceFilter = $filters['service'] ?? '';
+        $statusFilter = $filters['status'] ?? '';
+        $searchFilter = trim($filters['search'] ?? '');
+        $hasExplicitDateFilter = $request->filled('period') || $request->filled('date_from') || $request->filled('date_to');
+        $perPage = (int) ($filters['per_page'] ?? 20);
+        $appointmentRelations = [
             'user.healthProfile',
             'user.healthProfileStaff',
             'user.employeeHealthProfile',
@@ -8310,26 +8340,61 @@ public function updateClearance(Request $request, $id)
             'consultation.medicines.item',
             'consultation.supplies.item',
             'consultation.medicineItem',
-        ])
+        ];
+        $summaryQuery = Appointment::with($appointmentRelations)
+            ->whereIn('status', ['Completed', 'Cancelled', 'Rejected', 'Missed', 'Expired'])
+            ->where(function ($query) use ($dateFrom, $dateTo, $request, $searchFilter, $hasExplicitDateFilter) {
+                if ($searchFilter === '' || $hasExplicitDateFilter) {
+                    $query->whereBetween('date', [$dateFrom, $dateTo]);
+                }
+                if (ctype_digit((string) $request->query('highlight_appointment'))) {
+                    $query->orWhere('id', (int) $request->query('highlight_appointment'));
+                }
+            });
+        if ($typeFilter !== '') {
+            $summaryQuery->whereIn('type', $typeFilter === 'walkin' ? ['walkin', 'walk-in'] : ['online']);
+        }
+        if ($serviceFilter !== '') {
+            $summaryQuery->where('service', $serviceFilter);
+        }
+        if ($statusFilter !== '') {
+            $summaryQuery->where('status', $statusFilter);
+        }
+        if ($searchFilter !== '') {
+            $summaryQuery->where(function ($query) use ($searchFilter) {
+                $query->where('name', 'like', "%{$searchFilter}%")
+                    ->orWhere('email', 'like', "%{$searchFilter}%")
+                    ->orWhere('apt_id', 'like', "%{$searchFilter}%")
+                    ->orWhere('student_number', 'like', "%{$searchFilter}%");
+                if (ctype_digit($searchFilter)) {
+                    $query->orWhere('id', (int) $searchFilter);
+                }
+            });
+        }
+        $summaryPage = $summaryQuery
+            ->orderByDesc('date')->orderByDesc('time')->orderByDesc('id')
+            ->paginate($perPage)->withQueryString();
+        $serviceOptions = Appointment::query()->whereNotNull('service')->where('service', '<>', '')
+            ->distinct()->orderBy('service')->pluck('service');
+        $activeAppointments = Appointment::with($appointmentRelations)
+            ->whereIn('status', Appointment::ACTIVE_BOOKING_STATUSES)
             ->orderByRaw("CASE LOWER(status)
                 WHEN 'pending' THEN 0
                 WHEN 'approved' THEN 1
                 WHEN 'scheduled' THEN 2
-                WHEN 'completed' THEN 3
-                WHEN 'missed' THEN 4
-                WHEN 'expired' THEN 5
-                WHEN 'cancelled' THEN 6
-                WHEN 'rejected' THEN 7
                 ELSE 8
             END")
             ->orderBy('date')
             ->orderBy('time')
             ->latest()
             ->get();
+        $appointments = $activeAppointments->concat($summaryPage->getCollection());
         $completedAppointments = $appointments->filter(
             fn ($appointment) => strtolower(trim((string) $appointment->status)) === 'completed'
         );
+        $earliestLoadedAt = $appointments->pluck('created_at')->filter()->min();
         $approvalAuditTimes = ActivityLog::query()
+            ->when($earliestLoadedAt, fn ($query) => $query->where('created_at', '>=', $earliestLoadedAt))
             ->where(function ($query) {
                 $query->where(function ($statusQuery) {
                     $statusQuery->where('action', 'Status Updated')
@@ -8534,7 +8599,7 @@ public function updateClearance(Request $request, $id)
             ];
         });
 
-        return view('admin.appointments', compact('appointments'));
+        return view('admin.appointments', compact('appointments', 'summaryPage', 'serviceOptions', 'period', 'dateFrom', 'dateTo', 'typeFilter', 'serviceFilter', 'statusFilter', 'searchFilter', 'perPage'));
     }
 
     public function inventory(?string $openedDraftId = null)
@@ -8740,6 +8805,14 @@ public function updateClearance(Request $request, $id)
         abort_unless($currentRole === User::ROLE_SUPERADMIN || $isClinicStaff, 403);
 
         $employeeProfile = $admin->employeeHealthProfile;
+        $activeHealthFormRequest = $employeeProfile?->correctionRequests()
+            ->where('user_id', $admin->id)
+            ->whereIn('type', [
+                HealthProfileCorrectionRequest::TYPE_HEALTH_FORM_CORRECTION,
+                HealthProfileCorrectionRequest::TYPE_NEW_HEALTH_FORM,
+            ])
+            ->active()->latest('requested_at')->latest('id')->first();
+        $awaitingHealthFormReview = $employeeProfile?->isAwaitingHealthFormReview() ?? false;
         $documentDefinitions = $this->myHealthProfileDocumentDefinitions($employeeProfile);
         $healthFiles = $this->healthFiles();
         $documentRows = collect($documentDefinitions)
@@ -8785,7 +8858,10 @@ public function updateClearance(Request $request, $id)
                 'version' => 1,
                 'label' => 'Version 1',
                 'is_current' => true,
-                'status' => ucwords(str_replace(['_', '-'], ' ', $healthFormStatus)),
+                'status' => $activeHealthFormRequest
+                    ? ($activeHealthFormRequest->type === HealthProfileCorrectionRequest::TYPE_HEALTH_FORM_CORRECTION
+                        ? 'Correction Requested' : 'New Form Requested')
+                    : ($awaitingHealthFormReview ? 'Pending Approval' : ucwords(str_replace(['_', '-'], ' ', $healthFormStatus))),
                 'submitted_at' => optional($employeeProfile->form_date)->format('M j, Y')
                     ?: optional($employeeProfile->created_at)->format('M j, Y')
                     ?: 'Date unavailable',
@@ -8798,6 +8874,8 @@ public function updateClearance(Request $request, $id)
             'employeeProfile' => $employeeProfile,
             'healthFormVersions' => $healthFormVersions,
             'documentRows' => $documentRows,
+            'activeHealthFormRequest' => $activeHealthFormRequest,
+            'awaitingHealthFormReview' => $awaitingHealthFormReview,
         ]);
     }
 

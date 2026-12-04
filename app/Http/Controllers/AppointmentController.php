@@ -5866,6 +5866,11 @@ private function renderEmployeeHealthForm(?User $user, bool $adminForm = false)
             ->first()
         : null;
 
+    if ($adminForm && $employeeProfile?->isAwaitingHealthFormReview() && !$activeEmployeeHealthFormRequest) {
+        return redirect()->route('admin.settings.health-profile')
+            ->with('info', 'Your health examination record is awaiting clinic approval.');
+    }
+
     if (!$adminForm && $this->hasSubmittedEmployeeHealthProfile($user) && !$activeEmployeeHealthFormRequest) {
         return redirect('/student/account?view=health-record')
             ->with('info', 'Your health examination record has already been submitted for clinic review.');
@@ -6233,6 +6238,19 @@ private function processEmployeeHealthForm(Request $request, bool $adminForm = f
             ->with('info', 'Please use the student/applicant Health Information Form.');
     }
 
+    // Serialize self-service submissions, including the first form when no profile exists.
+    if ($adminForm && !$request->attributes->get('admin_health_form_transaction')) {
+        $request->attributes->set('admin_health_form_transaction', true);
+        try {
+            return DB::transaction(function () use ($request, $user) {
+                User::query()->whereKey($user->id)->lockForUpdate()->firstOrFail();
+                return $this->processEmployeeHealthForm($request, true);
+            });
+        } finally {
+            $request->attributes->remove('admin_health_form_transaction');
+        }
+    }
+
     $existingEmployeeProfile = app(\App\Services\HealthRecordCorrectionService::class)->returnedProfile($user, 'employee')
         ?: $user->employeeHealthProfile;
     $employeeHistory = app(EmployeeHealthFormHistoryService::class);
@@ -6249,6 +6267,11 @@ private function processEmployeeHealthForm(Request $request, bool $adminForm = f
             ->latest('id')
             ->first()
         : null;
+
+    if ($adminForm && $existingEmployeeProfile?->isAwaitingHealthFormReview() && !$activeEmployeeHealthFormRequest) {
+        return redirect()->route('admin.settings.health-profile')
+            ->with('info', 'Your health examination record is awaiting clinic approval.');
+    }
 
     if ($existingEmployeeProfile && !$adminForm && !$activeEmployeeHealthFormRequest) {
         return redirect('/student/account?view=health-record')
@@ -6661,19 +6684,19 @@ private function processEmployeeHealthForm(Request $request, bool $adminForm = f
         'uploaded_signature_path' => $signaturePath,
         'signature_type' => $signatureType,
         'certified_at' => now(),
-        'submission_status' => $adminForm ? 'approved' : 'submitted',
-        'clearance_status' => $adminForm ? 'Approved' : 'For Verification',
-        'pending_reason' => $adminForm ? $existingEmployeeProfile?->pending_reason : null,
-        'documents_valid' => $adminForm ? true : null,
-        'resubmission_required_fields' => $adminForm ? $existingEmployeeProfile?->resubmission_required_fields : null,
-        'resubmission_requested_at' => $adminForm ? $existingEmployeeProfile?->resubmission_requested_at : null,
-        'pending_compliance_reminder_sent_at' => $adminForm ? $existingEmployeeProfile?->pending_compliance_reminder_sent_at : null,
-        'pending_compliance_reminder_count' => $adminForm ? ($existingEmployeeProfile?->pending_compliance_reminder_count ?? 0) : 0,
-        'resubmitted_at' => !$adminForm && $activeEmployeeHealthFormRequest
+        'submission_status' => 'submitted',
+        'clearance_status' => 'For Verification',
+        'pending_reason' => null,
+        'documents_valid' => null,
+        'resubmission_required_fields' => null,
+        'resubmission_requested_at' => null,
+        'pending_compliance_reminder_sent_at' => null,
+        'pending_compliance_reminder_count' => 0,
+        'resubmitted_at' => $activeEmployeeHealthFormRequest
             ? now()
             : $existingEmployeeProfile?->resubmitted_at,
-        'verified_at' => $adminForm ? now() : null,
-        'approved_by_user_id' => $adminForm ? $user->id : null,
+        'verified_at' => null,
+        'approved_by_user_id' => null,
     ]);
     if (Schema::hasColumn('health_profile_emp', 'privacy_consent_version')) {
         $profile->privacy_consent_version = config('health_form_privacy.consent_version');
@@ -6682,33 +6705,6 @@ private function processEmployeeHealthForm(Request $request, bool $adminForm = f
         $profile->privacy_consent_at = now();
     }
     $profile->save();
-
-    if (!$adminForm) {
-        $this->generateEmployeeHealthFormPdf($profile);
-        $employeeSubmission = $employeeHistory->createSubmittedSnapshot(
-            $profile->fresh(['user', 'approvedBy']),
-            $activeEmployeeHealthFormRequest
-        );
-    } else {
-        $this->generateEmployeeHealthFormPdf($profile);
-        $employeeHistory->ensureApprovedSnapshot($profile->fresh(['user', 'approvedBy']));
-        $employeeSubmission = null;
-    }
-
-    if (!$adminForm && $activeEmployeeHealthFormRequest) {
-        $requestMetadata = is_array($activeEmployeeHealthFormRequest->metadata)
-            ? $activeEmployeeHealthFormRequest->metadata
-            : [];
-        $requestMetadata['submitted_category'] = $profile->health_form_category;
-        $requestMetadata['health_form_submission_id'] = $employeeSubmission->id;
-
-        $activeEmployeeHealthFormRequest->forceFill([
-            'status' => HealthProfileCorrectionRequest::STATUS_SUBMITTED,
-            'submitted_at' => now(),
-            'health_form_submission_id' => $employeeSubmission->id,
-            'metadata' => $requestMetadata,
-        ])->save();
-    }
 
     $user->contact_no = $validated['contact_no'];
     $user->DOB = $validated['birthday'];
@@ -6723,17 +6719,38 @@ private function processEmployeeHealthForm(Request $request, bool $adminForm = f
     if (!$isDependentAccount) {
         $user->employee_number = $validated['employee_number'] ?? null;
     }
-    $user->is_health_profile_completed = $adminForm ? 1 : 0;
+    $user->is_health_profile_completed = 0;
     $user->save();
+
+    // Capture the submitted identity/contact details, not the user's previous values.
+    $profile->setRelation('user', $user);
+    $this->generateEmployeeHealthFormPdf($profile);
+    $employeeSubmission = $employeeHistory->createSubmittedSnapshot(
+        $profile->fresh(['user', 'approvedBy']),
+        $activeEmployeeHealthFormRequest
+    );
+
+    if ($activeEmployeeHealthFormRequest) {
+        $requestMetadata = is_array($activeEmployeeHealthFormRequest->metadata)
+            ? $activeEmployeeHealthFormRequest->metadata
+            : [];
+        $requestMetadata['submitted_category'] = $profile->health_form_category;
+        $requestMetadata['health_form_submission_id'] = $employeeSubmission->id;
+
+        $activeEmployeeHealthFormRequest->forceFill([
+            'status' => HealthProfileCorrectionRequest::STATUS_SUBMITTED,
+            'submitted_at' => now(),
+            'health_form_submission_id' => $employeeSubmission->id,
+            'metadata' => $requestMetadata,
+        ])->save();
+    }
 
     \App\Models\ActivityLog::create([
         'user_id' => $user->id,
         'user_name' => $user->name,
-        'action' => $adminForm
-            ? 'Employee Health Examination Approved'
-            : 'Employee Health Examination Submitted',
+        'action' => 'Employee Health Examination Submitted',
         'description' => $adminForm
-            ? 'Super Admin/Clinic Staff saved an automatically approved Health Examination Record.'
+            ? 'Super Admin/Clinic Staff submitted a Health Examination Record for clinic approval.'
             : ($isDependentAccount
                 ? 'Dependent submitted a Health Examination Record.'
                 : 'Faculty/administrative employee submitted a Health Examination Record.'),
@@ -6743,7 +6760,7 @@ private function processEmployeeHealthForm(Request $request, bool $adminForm = f
 
     if ($adminForm) {
         return redirect()->route('admin.settings.health-profile')
-            ->with('success', 'Health Examination Record saved successfully.');
+            ->with('success', 'Health Examination Record submitted successfully and is awaiting clinic approval.');
     }
 
     return redirect('/student/account?view=health-record')

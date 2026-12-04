@@ -1,6 +1,6 @@
 @extends('layouts.admin')
 
-@section('title', 'Health Forms Report')
+@section('title', 'Health Form Submissions')
 
 @push('styles')
 <style nonce="{{ request()->attributes->get('csp_nonce') }}">
@@ -128,10 +128,11 @@
         display: flex;
     }
     .health-forms-panel {
-        width: min(760px, 96vw);
+        width: min(620px, 96vw);
         background: #ffffff;
-        border-radius: 22px;
-        padding: 26px 28px;
+        border-radius: 20px;
+        padding: 0;
+        overflow: hidden;
         box-shadow: 0 24px 70px rgba(15, 23, 42, 0.24), 0 0 0 1px rgba(127, 29, 45, 0.10);
         position: relative;
         animation: healthFormsFilterIn .2s ease;
@@ -140,18 +141,40 @@
         from { opacity: 0; transform: translateY(12px) scale(.98); }
         to { opacity: 1; transform: translateY(0) scale(1); }
     }
+    .health-forms-panel-header {
+        display: flex;
+        align-items: center;
+        gap: 14px;
+        min-height: 112px;
+        padding: 24px 72px 24px 26px;
+        background: linear-gradient(135deg, #7f1d2d, #a5121f);
+        color: #ffffff;
+    }
+    .health-forms-panel-icon {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 50px;
+        height: 50px;
+        flex: 0 0 auto;
+        border: 1px solid rgba(255, 255, 255, .24);
+        border-radius: 12px;
+        background: rgba(255, 255, 255, .12);
+        color: #facc15;
+    }
+    .health-forms-panel-icon svg { width: 24px; height: 24px; stroke: currentColor; }
     .health-forms-panel h3 {
         margin: 0;
         font-size: 22px;
         font-weight: 900;
-        color: #111827;
-        letter-spacing: -0.02em;
+        color: #ffffff;
     }
     .health-forms-panel-copy {
-        margin: 8px 0 20px;
-        color: #4b5563;
+        margin: 4px 0 0;
+        color: #ffffff;
         font-size: 13px;
-        line-height: 1.55;
+        font-weight: 700;
+        line-height: 1.4;
     }
     .health-forms-filter-close {
         position: absolute;
@@ -160,15 +183,15 @@
         display: inline-flex;
         align-items: center;
         justify-content: center;
-        top: 22px;
-        right: 22px;
-        width: 40px;
-        min-width: 40px;
-        height: 40px;
-        min-height: 40px;
+        top: 24px;
+        right: 24px;
+        width: 44px;
+        min-width: 44px;
+        height: 44px;
+        min-height: 44px;
         border-radius: 999px;
-        border: 1px solid #8f2230;
-        background: linear-gradient(135deg, #70131B, #8f2230);
+        border: 1px solid rgba(255, 255, 255, .24);
+        background: rgba(255, 255, 255, .12);
         color: #ffffff;
         cursor: pointer;
         box-shadow: 0 8px 18px rgba(77, 13, 23, .24);
@@ -211,9 +234,10 @@
     }
     .health-forms-filter-form {
         display: grid;
-        grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr) minmax(0, 1fr);
+        grid-template-columns: repeat(2, minmax(0, 1fr));
         gap: 16px;
         align-items: end;
+        padding: 26px;
     }
     .health-forms-field label {
         display: block;
@@ -478,25 +502,37 @@
         font-weight: 900;
         text-decoration: none;
     }
-    .health-forms-type-link::after {
-        content: "View records";
-        padding: 4px 8px;
-        border-radius: 999px;
-        background: #fff7ed;
-        color: #9a3412;
-        font-size: 10px;
-        font-weight: 900;
-        text-transform: uppercase;
-        letter-spacing: .04em;
-        opacity: 0;
-        transform: translateX(-4px);
-        transition: opacity .18s ease, transform .18s ease;
+    .health-forms-table .health-forms-record-link,
+    .health-forms-table .health-forms-record-link:visited {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        padding: 8px 11px;
+        border: 1px solid #7f1d2d;
+        border-radius: 6px;
+        background: #7f1d2d;
+        color: #fff !important;
+        font-size: 12px;
+        font-weight: 800;
+        white-space: nowrap;
+        text-decoration: none;
     }
-    .health-forms-table tbody tr:hover .health-forms-type-link::after,
-    .health-forms-type-link:focus-visible::after {
-        opacity: 1;
-        transform: translateX(0);
+    .health-forms-table .health-forms-record-link:hover,
+    .health-forms-table .health-forms-record-link:focus-visible {
+        background: #facc15;
+        border-color: #facc15;
+        color: #70131b !important;
+        outline: none;
     }
+    .health-forms-default-option {
+        grid-column: 1 / -1;
+        display: flex;
+        align-items: center;
+        gap: 9px;
+        font-size: 13px;
+        font-weight: 700;
+    }
+    .health-forms-default-option input { width: 16px; height: 16px; accent-color: #7f1d2d; }
     .health-forms-table tbody tr:hover td {
         background: #fffafa;
     }
@@ -606,13 +642,11 @@
         box-shadow: 0 18px 34px rgba(0, 0, 0, .26);
     }
     html[data-theme="dark"] .health-forms-stat-card span,
-    html[data-theme="dark"] .health-forms-panel-copy,
     html[data-theme="dark"] .health-forms-field label,
     html[data-theme="dark"] .health-forms-empty {
         color: #cbd5e1;
     }
     html[data-theme="dark"] .health-forms-stat-card strong,
-    html[data-theme="dark"] .health-forms-panel h3,
     html[data-theme="dark"] .health-forms-table td {
         color: #ffffff;
     }
@@ -627,9 +661,16 @@
     html[data-theme="dark"] .health-forms-type-link {
         color: #facc15;
     }
-    html[data-theme="dark"] .health-forms-type-link::after {
-        background: rgba(250, 204, 21, .12);
-        color: #fde68a;
+    html[data-theme="dark"] .health-forms-record-link,
+    html[data-theme="dark"] .health-forms-record-link:visited {
+        color: #ffffff;
+    }
+    html[data-theme="dark"] .health-forms-record-link:hover,
+    html[data-theme="dark"] .health-forms-record-link:focus-visible {
+        color: #70131b;
+    }
+    html[data-theme="dark"] .health-forms-default-option {
+        color: #e5e7eb;
     }
     html[data-theme="dark"] .health-status-badge,
     html[data-theme="dark"] .health-condition-badge,
@@ -668,6 +709,10 @@
         border-color: rgba(250, 204, 21, .18) !important;
         color: #ffffff !important;
     }
+    html[data-theme="dark"] .health-forms-field input {
+        box-shadow: none !important;
+        color-scheme: dark;
+    }
     html[data-theme="dark"] .premium-select-option:hover,
     html[data-theme="dark"] .premium-select-option:focus-visible,
     html[data-theme="dark"] .premium-select-option.is-selected:hover,
@@ -693,9 +738,8 @@
         .health-forms-filter-form {
             grid-template-columns: 1fr;
         }
-        .health-forms-panel {
-            padding: 24px 18px;
-        }
+        .health-forms-panel-header { padding-left: 18px; }
+        .health-forms-filter-form { padding: 22px 18px; }
     }
 
     .health-forms-head .health-forms-action,
@@ -921,19 +965,19 @@
     $userTypeDetailsUrl = function (string $type) use ($applicantsListUrl) {
         return $applicantsListUrl . '?' . http_build_query([
             'type' => $type,
-            'per_page' => 'all',
         ]);
     };
 @endphp
 <div class="health-forms-shell">
     @include('admin.partials.report-breadcrumb', ['items' => [
         ['label' => 'Reports', 'url' => $reportsUrl],
-        ['label' => 'Health Forms'],
+        ['label' => 'Clinic Records', 'url' => $role === \App\Models\User::ROLE_ADMIN ? url('/assistant/reports/digital-logbook') : url('/admin/reports/digital-logbook')],
+        ['label' => 'Health Form Submissions'],
     ]])
     <div class="health-forms-head">
         <div>
-            <h1 class="health-forms-title">Health Forms</h1>
-            <p class="health-forms-copy">Health form records summarized by user type for the selected date range.</p>
+            <h1 class="health-forms-title">Health Form Submissions</h1>
+            <p class="health-forms-copy">Health form records by user type, {{ $dateFrom->format('M j, Y') }} to {{ $dateTo->format('M j, Y') }}.</p>
         </div>
         <div class="health-forms-toolbar-actions">
             <button type="button" class="health-forms-filter-trigger" data-open-health-forms-filter>
@@ -942,10 +986,6 @@
                 </svg>
                 <span>Filter</span>
             </button>
-            <a href="{{ $applicantsListUrl }}" class="health-forms-action">
-                <x-outline-icon name="clipboard-document-list" class="health-forms-toolbar-icon" />
-                <span>List</span>
-            </a>
         </div>
     </div>
 
@@ -974,28 +1014,27 @@
             <button type="button" class="health-forms-filter-close" data-close-health-forms-filter aria-label="Close filter">
                 <x-outline-icon name="x-mark" />
             </button>
-            <h3>Filter Health Forms</h3>
-            <p class="health-forms-panel-copy">Narrow the health form list by user type and date range.</p>
-            <form class="health-forms-filter-form" method="GET">
-                <div class="health-forms-field">
-                    <label for="healthFormsSearch">User Type</label>
-                    <select id="healthFormsSearch" name="q">
-                        <option value="">All User Types</option>
-                        @foreach($allUserTypes as $userType)
-                            <option value="{{ $userType }}" {{ $search === $userType ? 'selected' : '' }}>
-                                {{ $userType }}
-                            </option>
-                        @endforeach
-                    </select>
+            <div class="health-forms-panel-header">
+                <span class="health-forms-panel-icon" aria-hidden="true">
+                    <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M12 3c2.755 0 5.455.232 8.083.678.533.09.917.556.917 1.096v1.044a2.25 2.25 0 0 1-.659 1.591l-5.432 5.432a2.25 2.25 0 0 0-.659 1.591v2.927a2.25 2.25 0 0 1-1.244 2.013L9.75 21v-6.568a2.25 2.25 0 0 0-.659-1.591L3.659 7.409A2.25 2.25 0 0 1 3 5.818V4.774c0-.54.384-1.006.917-1.096A48.32 48.32 0 0 1 12 3Z" />
+                    </svg>
+                </span>
+                <div>
+                    <h3>Filter Records</h3>
+                    <p class="health-forms-panel-copy">Choose the date range for the summary.</p>
                 </div>
+            </div>
+            <form class="health-forms-filter-form" id="healthFormsDetailsForm" method="GET">
                 <div class="health-forms-field">
                     <label for="healthFormsDateFrom">From</label>
-                    <input id="healthFormsDateFrom" type="text" name="date_from" value="{{ $dateFrom->format('d/m/Y') }}" placeholder="DD/MM/YYYY" inputmode="numeric" pattern="\d{2}/\d{2}/\d{4}" required>
+                    <input id="healthFormsDateFrom" type="date" name="date_from" value="{{ $dateFrom->format('Y-m-d') }}" required>
                 </div>
                 <div class="health-forms-field">
                     <label for="healthFormsDateTo">To</label>
-                    <input id="healthFormsDateTo" type="text" name="date_to" value="{{ $dateTo->format('d/m/Y') }}" placeholder="DD/MM/YYYY" inputmode="numeric" pattern="\d{2}/\d{2}/\d{4}" required>
+                    <input id="healthFormsDateTo" type="date" name="date_to" value="{{ $dateTo->format('Y-m-d') }}" required>
                 </div>
+                <label class="health-forms-default-option" for="healthFormsSetDefault"><input id="healthFormsSetDefault" type="checkbox"> Set as default date range on this browser</label>
                 <div class="health-forms-filter-actions">
                     <button type="submit" class="health-forms-btn primary">Apply</button>
                 </div>
@@ -1012,21 +1051,19 @@
                             <th>Total List</th>
                             <th>Total Issued</th>
                             <th>Total Pending</th>
-                            <th>With Conditions</th>
+                            <th>Actions</th>
                         </tr>
                     </thead>
                     <tbody>
                         @forelse($userTypeRows as $row)
                             <tr>
                                 <td>
-                                    <a class="health-forms-type-link" href="{{ $userTypeDetailsUrl($row->user_type) }}" title="View {{ $row->user_type_label }}">
-                                        {{ $row->user_type_label }}
-                                    </a>
+                                    <span class="health-forms-type-link">{{ $row->user_type_label }}</span>
                                 </td>
                                 <td><span class="health-status-badge">{{ $row->total_count }}</span></td>
                                 <td><span class="health-condition-badge">{{ $row->issued_count }}</span></td>
                                 <td><span class="health-condition-badge pending">{{ $row->pending_count }}</span></td>
-                                <td><span class="health-condition-badge">{{ $row->with_condition_count }}</span></td>
+                                <td><a class="health-forms-record-link" href="{{ $userTypeDetailsUrl($row->user_type) }}" aria-label="View {{ $row->user_type_label }} records">View Records</a></td>
                             </tr>
                         @empty
                             <tr>
@@ -1057,64 +1094,34 @@ function closeHealthFormsFilter(event) {
     document.getElementById('healthFormsFilterModal')?.classList.remove('is-open');
 }
 
-(function initHealthFormsPremiumSelects() {
-    const shells = [];
-
-    function enhance(select) {
-        if (!select || select.dataset.premiumSelectReady === '1') return;
-
-        select.dataset.premiumSelectReady = '1';
-        select.classList.add('premium-select-native');
-
-        const shell = document.createElement('div');
-        shell.className = 'premium-select-shell';
-
-        const button = document.createElement('button');
-        button.type = 'button';
-        button.className = 'premium-select-button';
-        button.textContent = select.options[select.selectedIndex]?.textContent?.trim() || 'Select option';
-
-        const menu = document.createElement('div');
-        menu.className = 'premium-select-menu';
-
-        Array.from(select.options).forEach((option) => {
-            const item = document.createElement('button');
-            item.type = 'button';
-            item.className = 'premium-select-option';
-            item.textContent = option.textContent.trim();
-            item.dataset.value = option.value;
-            item.classList.toggle('is-selected', option.selected);
-
-            item.addEventListener('click', () => {
-                select.value = option.value;
-                button.textContent = option.textContent.trim();
-                menu.querySelectorAll('.premium-select-option').forEach((node) => {
-                    node.classList.toggle('is-selected', node === item);
-                });
-                shell.classList.remove('is-open');
-                select.dispatchEvent(new Event('change', { bubbles: true }));
-            });
-
-            menu.appendChild(item);
-        });
-
-        select.parentNode.insertBefore(shell, select);
-        shell.appendChild(button);
-        shell.appendChild(menu);
-        shell.appendChild(select);
-        shells.push(shell);
-
-        button.addEventListener('click', (event) => {
-            event.stopPropagation();
-            shells.forEach((otherShell) => {
-                if (otherShell !== shell) otherShell.classList.remove('is-open');
-            });
-            shell.classList.toggle('is-open');
-        });
+const healthFormsDetailsForm = document.getElementById('healthFormsDetailsForm');
+const healthFormsDefaultCheckbox = document.getElementById('healthFormsSetDefault');
+const healthFormsDefaultKey = 'health-forms-report-range:{{ auth()->id() }}';
+try {
+    const storedRange = JSON.parse(localStorage.getItem(healthFormsDefaultKey) || 'null');
+    if (storedRange && /^\d{4}-\d{2}-\d{2}$/.test(storedRange.from) && /^\d{4}-\d{2}-\d{2}$/.test(storedRange.to)) {
+        healthFormsDefaultCheckbox.checked = true;
+        const params = new URLSearchParams(window.location.search);
+        if (!params.has('date_from') && !params.has('date_to')) {
+            params.set('date_from', storedRange.from);
+            params.set('date_to', storedRange.to);
+            window.location.replace(`${window.location.pathname}?${params.toString()}`);
+        }
     }
-
-    document.querySelectorAll('#healthFormsSearch').forEach(enhance);
-    document.addEventListener('click', () => shells.forEach((shell) => shell.classList.remove('is-open')));
-})();
+} catch (_) {
+    // Browser storage may be disabled; the date filter still works without it.
+}
+healthFormsDetailsForm?.addEventListener('submit', function () {
+    try {
+        if (healthFormsDefaultCheckbox.checked) {
+            localStorage.setItem(healthFormsDefaultKey, JSON.stringify({
+                from: document.getElementById('healthFormsDateFrom').value,
+                to: document.getElementById('healthFormsDateTo').value,
+            }));
+        } else {
+            localStorage.removeItem(healthFormsDefaultKey);
+        }
+    } catch (_) {}
+});
 </script>
 @endsection

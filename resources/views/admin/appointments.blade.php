@@ -4999,14 +4999,15 @@
         position: absolute !important;
         top: calc(100% + 10px) !important;
         right: 0 !important;
-        width: min(280px, calc(100vw - 40px)) !important;
+        width: min(340px, calc(100vw - 40px)) !important;
         display: none !important;
         padding: 14px !important;
+        max-height: min(80vh, 700px);
         border: 1px solid #ead3d7 !important;
         border-radius: 12px !important;
         background: #ffffff !important;
         box-shadow: 0 22px 48px rgba(15, 23, 42, .18) !important;
-        overflow: visible !important;
+        overflow-y: auto !important;
         z-index: 80 !important;
     }
     .appointments-filter-shell.is-open .appointments-filter-panel {
@@ -5020,8 +5021,7 @@
         letter-spacing: .06em !important;
         text-transform: uppercase !important;
     }
-    .appointments-status-display,
-    .appointments-filter-actions {
+    .appointments-status-display {
         display: none !important;
     }
     .appointments-status-wrap,
@@ -5128,6 +5128,66 @@
         border-color: #facc15 !important;
         background: #facc15 !important;
         color: #70131B !important;
+    }
+    .appointments-filter-field {
+        display: block;
+        margin: 10px 0;
+        color: #70131b;
+        font-size: 12px;
+        font-weight: 900;
+        text-transform: uppercase;
+    }
+    .appointments-filter-field input,
+    .appointments-filter-field select {
+        display: block;
+        width: 100%;
+        min-height: 42px;
+        margin-top: 6px;
+        padding: 0 12px;
+        border: 1px solid #ead3d7;
+        border-radius: 8px;
+        background: #ffffff;
+        color: #1f2937;
+        font-size: 13px;
+        font-weight: 700;
+        text-transform: none;
+        box-shadow: none;
+    }
+    .appointments-filter-field input:focus-visible,
+    .appointments-filter-field select:focus-visible {
+        outline: 2px solid #facc15;
+        outline-offset: 1px;
+    }
+    .appointments-filter-actions { display: flex !important; }
+    .appointments-filter-actions .appointments-filter-close {
+        background: #70131b;
+        border-color: #70131b;
+        color: #ffffff;
+    }
+    .appointments-filter-actions .appointments-filter-close:hover,
+    .appointments-filter-actions .appointments-filter-close:focus-visible {
+        background: #facc15;
+        border-color: #facc15;
+        color: #70131b;
+    }
+    html[data-theme="dark"] .appointments-filter-field { color: #ffffff; }
+    html[data-theme="dark"] .appointments-filter-field input,
+    html[data-theme="dark"] .appointments-filter-field select {
+        background: #223044;
+        border-color: rgba(255, 255, 255, .16);
+        color: #ffffff;
+        box-shadow: none;
+        color-scheme: dark;
+    }
+    html[data-theme="dark"] .appointments-filter-actions .appointments-filter-close {
+        background: #9f1d2d;
+        border-color: #9f1d2d;
+    }
+    html[data-theme="dark"] .appointments-filter-actions .appointments-filter-close:is(:hover, :focus-visible) {
+        background: #facc15;
+        border-color: #facc15;
+        color: #70131b !important;
+        -webkit-text-fill-color: #70131b !important;
     }
     @media (max-width: 768px) {
         .appointments-summary-head {
@@ -5829,7 +5889,18 @@
         $appointmentCollection = $appointments instanceof \Illuminate\Contracts\Pagination\Paginator
             ? collect($appointments->items())
             : collect($appointments);
-        $appointmentTotal = $appointmentCollection->count();
+        $appointmentTotal = $summaryPage->total() + $appointmentCollection->count() - $summaryPage->count();
+        $appointmentPeriodLabel = match ($period) {
+            'today' => 'Today',
+            'week' => 'This week',
+            'month' => 'This month',
+            'year' => 'This year',
+            'custom' => \Carbon\Carbon::parse($dateFrom)->format('M j, Y') . ' - ' . \Carbon\Carbon::parse($dateTo)->format('M j, Y'),
+            default => 'Within 90 days',
+        };
+        if ($searchFilter !== '' && !request()->filled('period') && !request()->filled('date_from') && !request()->filled('date_to')) {
+            $appointmentPeriodLabel = 'Search results';
+        }
         $appointmentHasMedicalCondition = function ($appointment): bool {
             $user = $appointment->user;
             $profile = $user?->healthProfileStaff ?: $user?->healthProfile;
@@ -5848,19 +5919,7 @@
         $forReviewAppointments = $appointmentCollection
             ->filter(fn ($appointment) => strtolower(trim((string) $appointment->status)) === 'pending')
             ->values();
-        $summaryAppointments = $appointmentCollection
-            ->filter(fn ($appointment) => in_array(strtolower(trim((string) $appointment->status)), $summaryStatuses, true))
-            ->sort(function ($first, $second) {
-                $firstScheduledAt = \Carbon\Carbon::parse($first->date . ' ' . $first->time)->timestamp;
-                $secondScheduledAt = \Carbon\Carbon::parse($second->date . ' ' . $second->time)->timestamp;
-
-                if ($firstScheduledAt === $secondScheduledAt) {
-                    return ($second->id ?? 0) <=> ($first->id ?? 0);
-                }
-
-                return $secondScheduledAt <=> $firstScheduledAt;
-            })
-            ->values();
+        $summaryAppointments = $summaryPage->getCollection();
         $appointmentPresentation = function ($appointment) use ($appointmentHasMedicalCondition, $basePrefix, $consultationStatuses): array {
             $user = $appointment->user;
             $studentProfile = $user?->healthProfile;
@@ -5982,7 +6041,7 @@
                 <div class="appointments-modern-copy">
                     <span class="appointments-modern-label">Total Appointments</span>
                     <strong>{{ $appointmentTotal }}</strong>
-                    <span>Current list</span>
+                    <span>{{ $appointmentPeriodLabel }} + active</span>
                 </div>
             </div>
             <div class="appointments-modern-card is-condition">
@@ -5990,7 +6049,7 @@
                 <div class="appointments-modern-copy">
                     <span class="appointments-modern-label">With Medical Conditions</span>
                     <strong>{{ $appointmentsWithMedicalConditions->count() }}</strong>
-                    <span>Current records</span>
+                    <span>Active + current page</span>
                 </div>
             </div>
             <button type="button" class="appointments-modern-card is-workflow is-consultation" data-appointment-open-queue="consultationQueueModal">
@@ -6020,29 +6079,64 @@
                 <div class="appointments-search-shell" id="appointmentsSearchShell">
                     <div class="appointments-search-wrap">
                         <x-outline-icon name="magnifying-glass" class="appointments-search-icon" />
-                        <input type="text" id="searchInput" class="appointments-search-input" placeholder="Search appointments...">
+                        <input type="search" id="searchInput" class="appointments-search-input" placeholder="Search summary appointments..." value="{{ $searchFilter }}">
                     </div>
                     <button type="button" class="btn-add-walkin appointments-search-toggle" id="appointmentsSearchToggle" aria-label="Open search" aria-expanded="false" aria-controls="searchInput">
                         <x-outline-icon name="magnifying-glass" />
                     </button>
                 </div>
                 <div class="appointments-filter-shell" id="appointmentsFilterShell">
-                    <button type="button" class="btn-add-walkin appointments-filter-toggle" id="appointmentsFilterToggle" aria-label="Open status filter" aria-expanded="false" aria-controls="appointmentsFilterPanel">
+                    <button type="button" class="btn-add-walkin appointments-filter-toggle" id="appointmentsFilterToggle" aria-label="Open appointment filters" aria-expanded="false" aria-controls="appointmentsFilterPanel">
                         <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="size-6" aria-hidden="true">
                             <path stroke-linecap="round" stroke-linejoin="round" d="M12 3c2.755 0 5.455.232 8.083.678.533.09.917.556.917 1.096v1.044a2.25 2.25 0 0 1-.659 1.591l-5.432 5.432a2.25 2.25 0 0 0-.659 1.591v2.927a2.25 2.25 0 0 1-1.244 2.013L9.75 21v-6.568a2.25 2.25 0 0 0-.659-1.591L3.659 7.409A2.25 2.25 0 0 1 3 5.818V4.774c0-.54.384-1.006.917-1.096A48.32 48.32 0 0 1 12 3Z" />
                         </svg>
                         <span class="btn-text">Filter</span>
                     </button>
                     <div class="appointments-filter-panel" id="appointmentsFilterPanel" aria-hidden="true">
-                        <div class="appointments-filter-panel-title">Status Filter</div>
+                        <div class="appointments-filter-panel-title">Filter Appointments</div>
+                        <form method="GET" id="appointmentsFilterForm">
+                        <input type="hidden" name="search" value="{{ $searchFilter }}">
+                        <input type="hidden" name="per_page" value="{{ $perPage }}">
+                        <label class="appointments-filter-field">Date Range
+                            <select name="period" id="appointmentsPeriodFilter">
+                                <option value="last90" @selected($period === 'last90')>Last 90 Days</option>
+                                <option value="today" @selected($period === 'today')>Today</option>
+                                <option value="week" @selected($period === 'week')>This Week</option>
+                                <option value="month" @selected($period === 'month')>This Month</option>
+                                <option value="year" @selected($period === 'year')>This Year</option>
+                                <option value="custom" @selected($period === 'custom')>Custom</option>
+                            </select>
+                        </label>
+                        <label class="appointments-filter-field">From
+                            <input type="date" name="date_from" id="appointmentsDateFrom" value="{{ $dateFrom }}" @disabled($period !== 'custom')>
+                        </label>
+                        <label class="appointments-filter-field">To
+                            <input type="date" name="date_to" id="appointmentsDateTo" value="{{ $dateTo }}" @disabled($period !== 'custom')>
+                        </label>
+                        <label class="appointments-filter-field">Appointment Type
+                            <select name="type">
+                                <option value="">All Types</option>
+                                <option value="online" @selected($typeFilter === 'online')>Online</option>
+                                <option value="walkin" @selected($typeFilter === 'walkin')>Walk-in</option>
+                            </select>
+                        </label>
+                        <label class="appointments-filter-field">Service
+                            <select name="service">
+                                <option value="">All Services</option>
+                                @foreach($serviceOptions as $serviceOption)
+                                    <option value="{{ $serviceOption }}" @selected($serviceFilter === $serviceOption)>{{ $serviceOption }}</option>
+                                @endforeach
+                            </select>
+                        </label>
+                        <div class="appointments-filter-field">Status</div>
                         <div class="appointments-status-wrap" id="appointmentsStatusWrap">
-                            <select id="appointmentStatusFilter" class="appointments-status-select" aria-hidden="true" tabindex="-1">
+                            <select id="appointmentStatusFilter" name="status" class="appointments-status-select" aria-hidden="true" tabindex="-1">
                                 <option value="">All Statuses</option>
-                                <option value="Completed">Completed</option>
-                                <option value="Cancelled">Cancelled</option>
-                                <option value="Rejected">Rejected</option>
-                                <option value="Missed">Missed</option>
-                                <option value="Expired">Expired</option>
+                                <option value="Completed" @selected($statusFilter === 'Completed')>Completed</option>
+                                <option value="Cancelled" @selected($statusFilter === 'Cancelled')>Cancelled</option>
+                                <option value="Rejected" @selected($statusFilter === 'Rejected')>Rejected</option>
+                                <option value="Missed" @selected($statusFilter === 'Missed')>Missed</option>
+                                <option value="Expired" @selected($statusFilter === 'Expired')>Expired</option>
                             </select>
                             <button type="button" class="appointments-status-display" id="appointmentsStatusDisplay" aria-haspopup="listbox" aria-expanded="false">
                                 All Statuses
@@ -6060,8 +6154,9 @@
                         </div>
                         <div class="appointments-filter-actions">
                             <button type="button" class="appointments-filter-reset" id="appointmentsFilterReset">Reset</button>
-                            <button type="button" class="appointments-filter-close" id="appointmentsFilterClose">Close</button>
+                            <button type="submit" class="appointments-filter-close" id="appointmentsFilterApply">Apply</button>
                         </div>
+                        </form>
                     </div>
                 </div>
             </div>
@@ -6255,7 +6350,6 @@
                     <button type="button" class="appointments-page-size-option" data-appointments-page-size="40" role="option" aria-selected="false">40 per page</button>
                     <button type="button" class="appointments-page-size-option" data-appointments-page-size="80" role="option" aria-selected="false">80 per page</button>
                     <button type="button" class="appointments-page-size-option" data-appointments-page-size="100" role="option" aria-selected="false">100 per page</button>
-                    <button type="button" class="appointments-page-size-option" data-appointments-page-size="all" role="option" aria-selected="false">Show all</button>
                 </div>
             </div>
         </div>
@@ -7656,6 +7750,9 @@
         const filterShell = document.getElementById('appointmentsFilterShell');
         const filterToggle = document.getElementById('appointmentsFilterToggle');
         const filterPanel = document.getElementById('appointmentsFilterPanel');
+        const periodFilter = document.getElementById('appointmentsPeriodFilter');
+        const dateFromFilter = document.getElementById('appointmentsDateFrom');
+        const dateToFilter = document.getElementById('appointmentsDateTo');
         const statusFilter = document.getElementById('appointmentStatusFilter');
         const statusWrap = document.getElementById('appointmentsStatusWrap');
         const statusDisplay = document.getElementById('appointmentsStatusDisplay');
@@ -7673,19 +7770,19 @@
         const appointmentPageSizeTrigger = document.getElementById('appointmentsPageSizeTrigger');
         const appointmentPageSizeLabel = document.getElementById('appointmentsPageSizeLabel');
         const appointmentPageSizeOptions = Array.from(document.querySelectorAll('[data-appointments-page-size]'));
-        let currentSearchTerm = '';
-        let currentStatusFilter = '';
-        let currentAppointmentPage = 1;
-        let currentAppointmentPageSize = '20';
-
-        if (highlightedAppointmentId) {
-            const highlightedIndex = appointmentRows.findIndex(function(row) {
-                return String(row.dataset.appointmentId || '') === String(highlightedAppointmentId);
+        let currentAppointmentPage = @json($summaryPage->currentPage());
+        let currentAppointmentPageSize = @json((string) $perPage);
+        const appointmentTotalRecords = @json($summaryPage->total());
+        const appointmentLastPage = @json($summaryPage->lastPage());
+        const appointmentFirstItem = @json($summaryPage->firstItem());
+        const appointmentLastItem = @json($summaryPage->lastItem());
+        function navigateAppointments(updates) {
+            const url = new URL(window.location.href);
+            Object.entries(updates).forEach(function([key, value]) {
+                if (value === '' || value == null) url.searchParams.delete(key);
+                else url.searchParams.set(key, String(value));
             });
-
-            if (highlightedIndex >= 0) {
-                currentAppointmentPage = Math.floor(highlightedIndex / 20) + 1;
-            }
+            window.location.assign(url.toString());
         }
 
         function setSearchOpenState(isOpen) {
@@ -7738,18 +7835,6 @@
             });
         }
 
-        function appointmentRowMatchesFilters(row) {
-                const nameCell = row.getElementsByTagName('td')[0];
-                const nameNode = nameCell ? nameCell.getElementsByClassName('student-name')[0] : null;
-                const rowName = nameNode ? (nameNode.textContent || nameNode.innerText || '') : '';
-                const rowStatus = (row.dataset.viewStatus || '').trim().toLowerCase();
-
-                const matchesSearch = currentSearchTerm === '' || rowName.toLowerCase().indexOf(currentSearchTerm) > -1;
-                const matchesStatus = currentStatusFilter === '' || rowStatus === currentStatusFilter.toLowerCase();
-
-                return matchesSearch && matchesStatus;
-        }
-
         function appointmentPaginationRange(totalPages) {
             if (totalPages <= 5) {
                 return Array.from({ length: totalPages }, function(_, index) { return index + 1; });
@@ -7778,32 +7863,12 @@
             });
         }
 
-        function applyAppointmentFilters(resetPage = true) {
-            if (resetPage) {
-                currentAppointmentPage = 1;
-            }
-
-            const matchingRows = appointmentRows.filter(appointmentRowMatchesFilters);
-            const numericPageSize = currentAppointmentPageSize === 'all'
-                ? Math.max(matchingRows.length, 1)
-                : Math.max(1, Number.parseInt(currentAppointmentPageSize, 10) || 20);
-            const totalPages = Math.max(1, Math.ceil(matchingRows.length / numericPageSize));
-            currentAppointmentPage = Math.min(Math.max(1, currentAppointmentPage), totalPages);
-
-            const firstVisibleIndex = (currentAppointmentPage - 1) * numericPageSize;
-            const visibleRows = new Set(matchingRows.slice(firstVisibleIndex, firstVisibleIndex + numericPageSize));
-
-            appointmentRows.forEach(function(row) {
-                row.style.display = visibleRows.has(row) ? '' : 'none';
-            });
-
+        function applyAppointmentFilters() {
             if (appointmentPaginationSummary) {
-                if (matchingRows.length === 0) {
+                if (appointmentTotalRecords === 0) {
                     appointmentPaginationSummary.textContent = 'Showing 0 of 0 records';
                 } else {
-                    const firstRecord = firstVisibleIndex + 1;
-                    const lastRecord = Math.min(firstVisibleIndex + numericPageSize, matchingRows.length);
-                    appointmentPaginationSummary.textContent = 'Showing ' + firstRecord + ' to ' + lastRecord + ' of ' + matchingRows.length + ' records';
+                    appointmentPaginationSummary.textContent = 'Showing ' + appointmentFirstItem + ' to ' + appointmentLastItem + ' of ' + appointmentTotalRecords + ' records';
                 }
             }
 
@@ -7812,12 +7877,12 @@
             }
 
             if (appointmentPaginationNext) {
-                appointmentPaginationNext.disabled = currentAppointmentPage >= totalPages;
+                appointmentPaginationNext.disabled = currentAppointmentPage >= appointmentLastPage;
             }
 
             if (appointmentPaginationPages) {
                 appointmentPaginationPages.replaceChildren();
-                appointmentPaginationRange(totalPages).forEach(function(pageNumber) {
+                appointmentPaginationRange(appointmentLastPage).forEach(function(pageNumber) {
                     const pageButton = document.createElement('button');
                     pageButton.type = 'button';
                     pageButton.className = 'appointments-pagination-btn' + (pageNumber === currentAppointmentPage ? ' is-active' : '');
@@ -7829,8 +7894,7 @@
                         pageButton.setAttribute('aria-current', 'page');
                     } else {
                         pageButton.addEventListener('click', function() {
-                            currentAppointmentPage = pageNumber;
-                            applyAppointmentFilters(false);
+                            navigateAppointments({ page: pageNumber });
                         });
                     }
 
@@ -7839,7 +7903,7 @@
             }
 
             if (appointmentPagination) {
-                appointmentPagination.hidden = matchingRows.length === 0;
+                appointmentPagination.hidden = appointmentTotalRecords === 0;
             }
 
             syncAppointmentPageSize();
@@ -7865,9 +7929,12 @@
         }
 
         if (searchInput) {
-            searchInput.addEventListener('keyup', function() {
-                currentSearchTerm = this.value.trim().toLowerCase();
-                applyAppointmentFilters();
+            let searchTimer;
+            searchInput.addEventListener('input', function() {
+                clearTimeout(searchTimer);
+                searchTimer = setTimeout(function() {
+                    navigateAppointments({ search: searchInput.value.trim(), page: 1 });
+                }, 500);
             });
 
             searchInput.addEventListener('focus', function() {
@@ -7884,11 +7951,15 @@
             });
         }
 
+        periodFilter?.addEventListener('change', function() {
+            const custom = this.value === 'custom';
+            if (dateFromFilter) dateFromFilter.disabled = !custom;
+            if (dateToFilter) dateToFilter.disabled = !custom;
+        });
+
         if (statusFilter) {
             statusFilter.addEventListener('change', function() {
-                currentStatusFilter = this.value;
                 syncStatusDisplay();
-                applyAppointmentFilters();
             });
         }
 
@@ -7908,19 +7979,12 @@
                     statusFilter.dispatchEvent(new Event('change', { bubbles: true }));
                 }
                 setStatusDropdownOpen(false);
-                setFilterOpenState(false);
             });
         });
 
         if (filterReset) {
             filterReset.addEventListener('click', function() {
-                currentStatusFilter = '';
-                if (statusFilter) {
-                    statusFilter.value = '';
-                    syncStatusDisplay();
-                }
-                applyAppointmentFilters();
-                setStatusDropdownOpen(false);
+                window.location.assign(window.location.pathname);
             });
         }
 
@@ -7937,15 +8001,13 @@
                     return;
                 }
 
-                currentAppointmentPage -= 1;
-                applyAppointmentFilters(false);
+                navigateAppointments({ page: currentAppointmentPage - 1 });
             });
         }
 
         if (appointmentPaginationNext) {
             appointmentPaginationNext.addEventListener('click', function() {
-                currentAppointmentPage += 1;
-                applyAppointmentFilters(false);
+                navigateAppointments({ page: currentAppointmentPage + 1 });
             });
         }
 
@@ -7961,11 +8023,9 @@
         appointmentPageSizeOptions.forEach(function(option) {
             option.addEventListener('click', function(event) {
                 event.stopPropagation();
-                currentAppointmentPageSize = option.dataset.appointmentsPageSize || '20';
-                currentAppointmentPage = 1;
                 appointmentPageSize?.classList.remove('is-open');
                 appointmentPageSizeTrigger?.setAttribute('aria-expanded', 'false');
-                applyAppointmentFilters(false);
+                navigateAppointments({ per_page: option.dataset.appointmentsPageSize || '20', page: 1 });
             });
         });
 

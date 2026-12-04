@@ -1170,6 +1170,96 @@
         color: #f8fafc;
     }
 
+    .filters-form .premium-select-button {
+        min-height: 46px;
+        border-radius: 8px;
+        background: #ffffff;
+        box-shadow: none;
+        transform: none;
+    }
+    .filters-form .premium-select-button:hover,
+    .filters-form .premium-select-button:focus-visible,
+    .filters-form .premium-select-shell.is-open .premium-select-button {
+        border-color: #8b0000;
+        box-shadow: 0 0 0 3px rgba(139, 0, 0, .09);
+        transform: none;
+    }
+    .filters-form .premium-select-menu {
+        gap: 5px;
+        padding: 7px;
+        border-radius: 8px;
+        background: #ffffff;
+        box-shadow: 0 18px 34px rgba(15, 23, 42, .14);
+    }
+    .filters-form .premium-select-option {
+        position: relative;
+        isolation: isolate;
+        overflow: hidden;
+        min-height: 40px;
+        border-radius: 6px;
+        background: #ffffff;
+        box-shadow: none;
+        transform: none;
+    }
+    .filters-form .premium-select-option.is-selected {
+        background: #8b0000;
+        border-color: #8b0000;
+        color: #ffffff;
+        -webkit-text-fill-color: #ffffff;
+        box-shadow: none;
+        transform: none;
+    }
+    .filters-form .premium-select-option:hover,
+    .filters-form .premium-select-option:focus-visible,
+    .filters-form .premium-select-option.is-selected:hover,
+    .filters-form .premium-select-option.is-selected:focus-visible {
+        background: #facc15;
+        border-color: #facc15;
+        color: #70131b;
+        -webkit-text-fill-color: #70131b;
+        box-shadow: none;
+        transform: none;
+        outline: none;
+    }
+    .filters-form .premium-select-option::after {
+        content: "";
+        position: absolute;
+        inset: -30% auto -30% -55%;
+        width: 32%;
+        background: linear-gradient(100deg, transparent, rgba(255, 251, 205, .8), transparent);
+        transform: skewX(-18deg);
+        transition: left .45s ease;
+        pointer-events: none;
+    }
+    .filters-form .premium-select-option:is(:hover, :focus-visible)::after { left: 130%; }
+    html[data-theme="dark"] .filters-form .premium-select-button,
+    html[data-theme="dark"] .filters-form .premium-select-option,
+    html[data-theme="dark"] .filters-form .filter-group input {
+        box-shadow: none !important;
+        border-top-color: rgba(250, 204, 21, .18) !important;
+    }
+    html[data-theme="dark"] .filters-form .premium-select-option.is-selected {
+        background: #8b0000 !important;
+        border-color: #8b0000 !important;
+        color: #ffffff !important;
+        -webkit-text-fill-color: #ffffff !important;
+    }
+    html[data-theme="dark"] .filters-form .premium-select-option:is(:hover, :focus-visible),
+    html[data-theme="dark"] .filters-form .premium-select-option.is-selected:is(:hover, :focus-visible) {
+        background: #facc15 !important;
+        border-color: #facc15 !important;
+        color: #70131b !important;
+        -webkit-text-fill-color: #70131b !important;
+    }
+    html[data-theme="dark"] .filters-form .premium-select-button:is(:hover, :focus-visible),
+    html[data-theme="dark"] .filters-form .premium-select-shell.is-open .premium-select-button {
+        border-color: #facc15 !important;
+        box-shadow: 0 0 0 3px rgba(250, 204, 21, .1) !important;
+    }
+    @media (prefers-reduced-motion: reduce) {
+        .filters-form .premium-select-option::after { transition: none; }
+    }
+
     @media (max-width: 720px) {
         .logbook-pagination {
             grid-template-columns: 1fr;
@@ -1224,7 +1314,8 @@
 <div class="logbook-shell">
     @include('admin.partials.report-breadcrumb', ['items' => [
         ['label' => 'Reports', 'url' => $role === \App\Models\User::ROLE_ADMIN ? url('/assistant/reports') : url('/admin/reports')],
-        ['label' => 'Health Forms', 'url' => $reportsUrl],
+        ['label' => 'Clinic Records', 'url' => $role === \App\Models\User::ROLE_ADMIN ? url('/assistant/reports/digital-logbook') : url('/admin/reports/digital-logbook')],
+        ['label' => 'Health Form Submissions', 'url' => $reportsUrl],
         ['label' => 'List'],
     ]])
     <div class="logbook-head">

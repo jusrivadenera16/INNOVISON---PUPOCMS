@@ -3963,7 +3963,7 @@
                     </div>
                     <div class="btn-row">
                         <button type="button" class="btn btn-health btn-health-back" data-step-back="5"><span>Back</span></button>
-                        <button type="submit" class="btn btn-health btn-health-submit" id="employeeHealthSubmit"><span data-submit-label>Save Health Record</span></button>
+                        <button type="submit" class="btn btn-health btn-health-submit" id="employeeHealthSubmit"><span data-submit-label>{{ ($adminForm ?? false) ? 'Submit for Approval' : 'Save Health Record' }}</span></button>
                     </div>
                 </div>
 

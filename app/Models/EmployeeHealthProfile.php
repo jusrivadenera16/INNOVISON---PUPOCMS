@@ -186,6 +186,28 @@ class EmployeeHealthProfile extends Model
         return $this->hasMany(HealthFormSubmission::class, 'employee_health_profile_id');
     }
 
+    public function isAwaitingHealthFormReview(): bool
+    {
+        $latest = $this->healthFormSubmissions()->latest('id')->first(['status', 'submitted_at', 'approved_at']);
+
+        if ($latest) {
+            return $latest->submitted_at !== null
+                && $latest->approved_at === null
+                && in_array($latest->status, [
+                    HealthFormSubmission::STATUS_SUBMITTED,
+                    HealthFormSubmission::STATUS_NEEDS_CORRECTION,
+                    'under_review',
+                ], true);
+        }
+
+        // Legacy submissions may not have a version row yet.
+        return !$this->verified_at
+            && ($this->submission_status === 'submitted'
+                || (in_array($this->clearance_status, ['Pending', 'For Verification', 'Pending Resubmission'], true)
+                    && (filled($this->certified_at) || filled($this->student_photo)
+                        || filled($this->health_declaration) || filled($this->staff_health_form_pdf_path))));
+    }
+
     public function activeCorrectionRequest()
     {
         return $this->hasOne(HealthProfileCorrectionRequest::class, 'employee_health_profile_id')
