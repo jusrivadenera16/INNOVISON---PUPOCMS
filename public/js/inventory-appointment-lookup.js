@@ -35,6 +35,12 @@
     const lookup = async () => {
         stop();
         if (root.hidden || selectedId.value) return;
+        if (!search.value.trim()) {
+            results.replaceChildren();
+            status.textContent = '';
+            hideResults();
+            return;
+        }
         const current = sequence;
         controller = new AbortController();
         search.setAttribute('aria-busy', 'true');
@@ -97,10 +103,12 @@
         stop();
         selectedId.value = '';
         selection.hidden = true;
+        results.replaceChildren();
+        status.textContent = '';
         hideResults();
-        timer = setTimeout(lookup, 220);
+        if (search.value.trim()) timer = setTimeout(lookup, 220);
     });
-    search.addEventListener('focus', () => { if (!selectedId.value && !suppressFocus) lookup(); });
+    search.addEventListener('focus', () => { if (!selectedId.value && !suppressFocus && search.value.trim()) lookup(); });
     search.addEventListener('keydown', event => {
         if (event.key === 'ArrowDown' && !results.hidden) { event.preventDefault(); results.firstElementChild?.focus(); }
         if (event.key === 'Enter') { event.preventDefault(); if (!selectedId.value) lookup(); }

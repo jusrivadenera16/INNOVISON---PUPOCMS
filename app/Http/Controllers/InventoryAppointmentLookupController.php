@@ -11,10 +11,14 @@ class InventoryAppointmentLookupController extends Controller
     public function __invoke(Request $request, AppointmentInventoryDispensing $dispensing)
     {
         $validated = $request->validate(['q' => ['nullable', 'string', 'max:100']]);
+        $search = trim($validated['q'] ?? '');
+        if ($search === '') {
+            return response()->json(['appointments' => [], 'has_more' => false])
+                ->header('Cache-Control', 'private, no-store');
+        }
         if (!Schema::hasTable('appointment_inventory_issuances')) {
             return response()->json(['message' => 'Patient linking needs the new inventory migration. You can still issue stock without a patient.'], 503);
         }
-        $search = trim($validated['q'] ?? '');
         $query = $dispensing->eligibleAppointments()->with('user:id,name');
         if ($search !== '') {
             // Treat SQL wildcard characters as literal input, not a bulk lookup.

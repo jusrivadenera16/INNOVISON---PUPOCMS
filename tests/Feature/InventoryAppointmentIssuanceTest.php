@@ -165,7 +165,9 @@ class InventoryAppointmentIssuanceTest extends TestCase
         }
         DB::table('appointments')->insert(['id' => 50, 'user_id' => 1, 'name' => 'Pending excluded', 'status' => 'Pending']);
         $lookup = fn ($q = '') => app(InventoryAppointmentLookupController::class)(Request::create('/lookup', 'GET', ['q' => $q]), app(AppointmentInventoryDispensing::class))->getData(true);
-        $data = $lookup();
+        $this->assertSame(['appointments' => [], 'has_more' => false], $lookup());
+        $this->assertSame(['appointments' => [], 'has_more' => false], $lookup('   '));
+        $data = $lookup('synthetic');
         $this->assertCount(20, $data['appointments']);
         $this->assertTrue($data['has_more']);
         $found = $lookup('OAPT-SYNTHETIC')['appointments'];
@@ -174,7 +176,7 @@ class InventoryAppointmentIssuanceTest extends TestCase
         $this->assertCount(0, $lookup('Pending excluded')['appointments']);
         $this->assertCount(0, $lookup('%')['appointments']);
         DB::table('users')->where('id', 1)->delete();
-        $this->assertCount(0, $lookup()['appointments']);
+        $this->assertCount(0, $lookup('synthetic')['appointments']);
         try { $this->issue(); $this->fail('Deleted patient accepted.'); }
         catch (ValidationException $exception) { $this->assertArrayHasKey('issue_appointment_id', $exception->errors()); }
     }
@@ -203,7 +205,7 @@ class InventoryAppointmentIssuanceTest extends TestCase
         Schema::drop('appointment_inventory_issuances');
         try { $this->issue(); $this->fail('Missing snapshot schema accepted.'); }
         catch (ValidationException $exception) { $this->assertArrayHasKey('issue_appointment_id', $exception->errors()); }
-        $response = app(InventoryAppointmentLookupController::class)(Request::create('/lookup'), app(AppointmentInventoryDispensing::class));
+        $response = app(InventoryAppointmentLookupController::class)(Request::create('/lookup', 'GET', ['q' => 'synthetic']), app(AppointmentInventoryDispensing::class));
         $this->assertSame(503, $response->getStatusCode());
         $this->assertSame(20.0, (float) Item::find(30)->quantity);
     }
