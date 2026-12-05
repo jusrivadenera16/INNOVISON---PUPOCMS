@@ -42,6 +42,25 @@ class Handler extends ExceptionHandler
         });
 
         $this->renderable(function (Throwable $e, $request) {
+            if (!$e instanceof \Symfony\Component\HttpKernel\Exception\HttpExceptionInterface
+                || $this->shouldReturnJson($request, $e)) {
+                return null;
+            }
+
+            $status = $e->getStatusCode();
+            if ($status < 400 || $status > 599) {
+                return null;
+            }
+
+            return response()->view(
+                $status === 503 ? 'errors.503' : 'errors.universal',
+                ['errorCode' => $status],
+                $status,
+                $e->getHeaders()
+            );
+        });
+
+        $this->renderable(function (Throwable $e, $request) {
             if (!$e instanceof \PDOException || !$request->is('student/booking', 'student/appointments/store')) {
                 return null;
             }

@@ -17,10 +17,6 @@ class EnsureSuperAdminExportAccess
             return $next($request);
         }
 
-        $backUrl = $request->is('assistant/*')
-            ? url('/assistant/reports')
-            : url('/admin/reports');
-
-        return response()->view('errors.export-reports-forbidden', compact('backUrl'), 403);
+        return response()->view('errors.403', [], 403);
     }
 }

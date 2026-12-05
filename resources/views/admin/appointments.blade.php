@@ -631,6 +631,40 @@
     .appointment-detail-id-line strong {
         color: #ffffff;
     }
+    #infoModal .appointment-detail-header-description {
+        margin: 0;
+        color: rgba(255, 255, 255, .9);
+        font-size: .78rem;
+        line-height: 1.35;
+    }
+    #infoModal .appointment-id-value {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        min-width: 0;
+    }
+    #infoModal .appointment-id-value strong {
+        overflow-wrap: anywhere;
+    }
+    #infoModal .appointment-id-value .appointment-detail-copy {
+        flex: none;
+        background: rgba(112, 19, 27, .1);
+        color: #70131b;
+    }
+    #infoModal .appointment-id-value .appointment-detail-copy:hover,
+    #infoModal .appointment-id-value .appointment-detail-copy:focus-visible {
+        background: #facc15;
+        color: #70131b;
+    }
+    html[data-theme="dark"] #infoModal .appointment-id-value .appointment-detail-copy {
+        background: rgba(250, 204, 21, .12);
+        color: #facc15;
+    }
+    html[data-theme="dark"] #infoModal .appointment-id-value .appointment-detail-copy:hover,
+    html[data-theme="dark"] #infoModal .appointment-id-value .appointment-detail-copy:focus-visible {
+        background: #facc15;
+        color: #70131b;
+    }
     .appointment-detail-copy {
         width: 30px;
         height: 30px;
@@ -5874,6 +5908,174 @@
         padding: 40px;
         color: #94a3b8;
     }
+    .appointments-filter-panel .appointments-filter-field select.is-enhanced {
+        position: absolute !important;
+        width: 1px !important;
+        height: 1px !important;
+        opacity: 0 !important;
+        pointer-events: none !important;
+    }
+    .appointments-filter-panel .appointments-status-wrap,
+    .appointments-filter-panel .appointments-ui-select {
+        position: relative !important;
+    }
+    .appointments-filter-panel .appointments-status-display,
+    .appointments-filter-panel .appointments-ui-select-trigger {
+        display: flex !important;
+        align-items: center !important;
+        width: 100% !important;
+        min-height: 42px !important;
+        padding: 0 36px 0 12px !important;
+        border: 1px solid #ead3d7 !important;
+        border-radius: 6px !important;
+        background: #fff !important;
+        color: #1f2937 !important;
+        font-size: 13px !important;
+        font-weight: 700 !important;
+        text-align: left !important;
+        box-shadow: none !important;
+        transform: none !important;
+        cursor: pointer;
+    }
+    .appointments-filter-panel .appointments-ui-select {
+        margin-top: 6px;
+    }
+    .appointments-filter-panel .appointments-ui-select::after {
+        content: '';
+        position: absolute;
+        top: 17px;
+        right: 15px;
+        width: 8px;
+        height: 8px;
+        border-right: 2px solid #70131b;
+        border-bottom: 2px solid #70131b;
+        transform: rotate(45deg);
+        pointer-events: none;
+    }
+    .appointments-filter-panel .appointments-status-wrap::before { display: none !important; }
+    .appointments-filter-panel .appointments-status-wrap::after {
+        top: 17px !important;
+        right: 15px !important;
+        width: 8px !important;
+        height: 8px !important;
+        border-color: #70131b !important;
+        transform: rotate(45deg) !important;
+    }
+    .appointments-filter-panel .appointments-status-wrap.is-open::after,
+    .appointments-filter-panel .appointments-ui-select.is-open::after {
+        transform: rotate(225deg) !important;
+        top: 20px !important;
+    }
+    .appointments-filter-panel .appointments-status-menu,
+    .appointments-filter-panel .appointments-ui-select-menu {
+        display: none !important;
+        width: 100% !important;
+        max-height: 200px !important;
+        margin: 4px 0 0 !important;
+        padding: 6px !important;
+        border: 1px solid #ead3d7 !important;
+        border-radius: 6px !important;
+        background: #fff !important;
+        box-shadow: 0 10px 24px rgba(15, 23, 42, .13) !important;
+        overflow-y: auto !important;
+    }
+    .appointments-filter-panel .appointments-status-wrap.is-open .appointments-status-menu,
+    .appointments-filter-panel .appointments-ui-select.is-open .appointments-ui-select-menu {
+        display: block !important;
+    }
+    .appointments-filter-panel .appointments-status-options { gap: 4px !important; }
+    .appointments-filter-panel .appointments-ui-select-option + .appointments-ui-select-option {
+        margin-top: 6px !important;
+    }
+    .appointments-filter-panel .appointments-filter-date[hidden] {
+        display: none !important;
+    }
+    .appointments-filter-panel .appointments-status-option,
+    .appointments-filter-panel .appointments-ui-select-option {
+        width: 100% !important;
+        min-height: 34px !important;
+        padding: 6px 10px !important;
+        border: 1px solid transparent !important;
+        border-radius: 4px !important;
+        background: transparent !important;
+        color: #1f2937 !important;
+        font-size: 13px !important;
+        font-weight: 700 !important;
+        text-align: left !important;
+        box-shadow: none !important;
+        cursor: pointer;
+        background-image: linear-gradient(110deg, transparent 35%, rgba(255, 249, 196, .9) 49%, transparent 63%) !important;
+        background-size: 250% 100% !important;
+        background-repeat: no-repeat !important;
+        background-position: 100% 0 !important;
+        transition: background-position .65s ease, background-color .18s ease !important;
+    }
+    .appointments-filter-panel .appointments-status-option::after {
+        display: none !important;
+    }
+    .appointments-filter-panel .appointments-status-option.is-selected,
+    .appointments-filter-panel .appointments-ui-select-option.is-selected {
+        background: #70131b !important;
+        color: #fff !important;
+    }
+    .appointments-filter-panel .appointments-status-option:is(:hover, :focus-visible),
+    .appointments-filter-panel .appointments-ui-select-option:is(:hover, :focus-visible) {
+        background: #facc15 !important;
+        color: #70131b !important;
+        outline: none !important;
+        background-image: linear-gradient(110deg, transparent 35%, rgba(255, 249, 196, .9) 49%, transparent 63%) !important;
+        background-size: 250% 100% !important;
+        background-position: 0 0 !important;
+    }
+    html[data-theme="dark"] .appointments-filter-panel .appointments-ui-select::after,
+    html[data-theme="dark"] .appointments-filter-panel .appointments-status-wrap::after {
+        border-color: #facc15 !important;
+    }
+    html[data-theme="dark"] .appointments-filter-panel .appointments-status-display,
+    html[data-theme="dark"] .appointments-filter-panel .appointments-ui-select-trigger {
+        background: #223044 !important;
+        border-color: rgba(255,255,255,.24) !important;
+        color: #fff !important;
+    }
+    html[data-theme="dark"] .appointments-filter-panel .appointments-status-menu,
+    html[data-theme="dark"] .appointments-filter-panel .appointments-ui-select-menu {
+        background: #182334 !important;
+        border-color: rgba(255,255,255,.24) !important;
+    }
+    html[data-theme="dark"] .appointments-filter-panel .appointments-status-option,
+    html[data-theme="dark"] .appointments-filter-panel .appointments-ui-select-option {
+        color: #fff !important;
+        -webkit-text-fill-color: #fff !important;
+    }
+    html[data-theme="dark"] .appointments-filter-panel .appointments-status-option.is-selected,
+    html[data-theme="dark"] .appointments-filter-panel .appointments-ui-select-option.is-selected {
+        background: #9f1d2d !important;
+        color: #fff !important;
+        -webkit-text-fill-color: #fff !important;
+    }
+    html[data-theme="dark"] .appointments-filter-panel .appointments-status-option:is(:hover, :focus-visible),
+    html[data-theme="dark"] .appointments-filter-panel .appointments-ui-select-option:is(:hover, :focus-visible) {
+        background: #facc15 !important;
+        color: #70131b !important;
+        -webkit-text-fill-color: #70131b !important;
+        background-image: linear-gradient(110deg, transparent 35%, rgba(255, 249, 196, .9) 49%, transparent 63%) !important;
+        background-size: 250% 100% !important;
+        background-position: 0 0 !important;
+    }
+    .appointments-filter-panel .appointments-filter-actions .appointments-filter-close,
+    html[data-theme="dark"] .appointments-filter-panel .appointments-filter-actions .appointments-filter-close {
+        background: #70131b !important;
+        border-color: #70131b !important;
+        color: #fff !important;
+        -webkit-text-fill-color: #fff !important;
+    }
+    .appointments-filter-panel .appointments-filter-actions .appointments-filter-close:is(:hover, :focus-visible),
+    html[data-theme="dark"] .appointments-filter-panel .appointments-filter-actions .appointments-filter-close:is(:hover, :focus-visible) {
+        background: #8b1e2a !important;
+        border-color: #8b1e2a !important;
+        color: #fff !important;
+        -webkit-text-fill-color: #fff !important;
+    }
 </style>
 @endpush
 
@@ -6107,10 +6309,10 @@
                                 <option value="custom" @selected($period === 'custom')>Custom</option>
                             </select>
                         </label>
-                        <label class="appointments-filter-field">From
+                        <label class="appointments-filter-field appointments-filter-date" @if($period !== 'custom') hidden @endif>From
                             <input type="date" name="date_from" id="appointmentsDateFrom" value="{{ $dateFrom }}" @disabled($period !== 'custom')>
                         </label>
-                        <label class="appointments-filter-field">To
+                        <label class="appointments-filter-field appointments-filter-date" @if($period !== 'custom') hidden @endif>To
                             <input type="date" name="date_to" id="appointmentsDateTo" value="{{ $dateTo }}" @disabled($period !== 'custom')>
                         </label>
                         <label class="appointments-filter-field">Appointment Type
@@ -6492,13 +6694,7 @@
             <div class="modal-header appointment-detail-header">
                 <div class="modal-header-main appointment-detail-header-main">
                     <h3 class="modal-title">Appointment Details</h3>
-                    <p class="appointment-detail-id-line">
-                        <span>Appointment ID:</span>
-                        <strong id="mAppointmentId">N/A</strong>
-                        <button type="button" class="appointment-detail-copy" data-copy-target="mAppointmentId" aria-label="Copy appointment ID">
-                            <x-outline-icon name="clipboard-document-list" />
-                        </button>
-                    </p>
+                    <p class="appointment-detail-header-description">Review the request, schedule, and status.</p>
                 </div>
                 <span class="modal-status-badge appointment-detail-status" id="mStatus">
                     <span class="appointment-status-dot"></span>
@@ -6534,6 +6730,15 @@
                     <section class="appointment-detail-card">
                         <h4><x-outline-icon name="calendar-days" /> Appointment Information</h4>
                         <div class="appointment-info-list">
+                            <div>
+                                <span><x-outline-icon name="document-text" /> Appointment ID</span>
+                                <div class="appointment-id-value">
+                                    <strong id="mAppointmentId">N/A</strong>
+                                    <button type="button" class="appointment-detail-copy" data-copy-target="mAppointmentId" aria-label="Copy appointment ID">
+                                        <x-outline-icon name="clipboard-document-list" />
+                                    </button>
+                                </div>
+                            </div>
                             <div>
                                 <span><x-outline-icon name="clipboard-document-list" /> Service Request</span>
                                 <strong id="mService">N/A</strong>
@@ -7753,6 +7958,83 @@
         const periodFilter = document.getElementById('appointmentsPeriodFilter');
         const dateFromFilter = document.getElementById('appointmentsDateFrom');
         const dateToFilter = document.getElementById('appointmentsDateTo');
+        const enhancedFilters = [];
+        document.querySelectorAll('#appointmentsFilterForm .appointments-filter-field select').forEach(function(select, index) {
+            const wrapper = document.createElement('div');
+            wrapper.className = 'appointments-ui-select';
+            const trigger = document.createElement('button');
+            trigger.type = 'button';
+            trigger.className = 'appointments-ui-select-trigger';
+            trigger.setAttribute('aria-haspopup', 'listbox');
+            trigger.setAttribute('aria-expanded', 'false');
+            const menu = document.createElement('div');
+            menu.className = 'appointments-ui-select-menu';
+            menu.id = 'appointmentsFilterOptions' + index;
+            menu.setAttribute('role', 'listbox');
+            trigger.setAttribute('aria-controls', menu.id);
+            Array.from(select.options).forEach(function(item) {
+                const option = document.createElement('button');
+                option.type = 'button';
+                option.className = 'appointments-ui-select-option';
+                option.setAttribute('role', 'option');
+                option.dataset.value = item.value;
+                option.textContent = item.textContent;
+                option.addEventListener('click', function(event) {
+                    event.preventDefault();
+                    select.value = item.value;
+                    select.dispatchEvent(new Event('change', { bubbles: true }));
+                    closeEnhancedFilters();
+                    trigger.focus();
+                });
+                menu.appendChild(option);
+            });
+            select.after(wrapper);
+            wrapper.append(trigger, menu);
+            select.classList.add('is-enhanced');
+            function sync() {
+                trigger.textContent = select.selectedOptions[0]?.textContent || '';
+                menu.querySelectorAll('.appointments-ui-select-option').forEach(function(option) {
+                    const selected = option.dataset.value === select.value;
+                    option.classList.toggle('is-selected', selected);
+                    option.setAttribute('aria-selected', selected ? 'true' : 'false');
+                });
+            }
+            select.addEventListener('change', sync);
+            trigger.addEventListener('click', function(event) {
+                event.preventDefault();
+                const shouldOpen = !wrapper.classList.contains('is-open');
+                closeEnhancedFilters();
+                setStatusDropdownOpen(false);
+                wrapper.classList.toggle('is-open', shouldOpen);
+                trigger.setAttribute('aria-expanded', shouldOpen ? 'true' : 'false');
+            });
+            trigger.addEventListener('keydown', function(event) {
+                if (event.key === 'ArrowDown' || event.key === 'Enter' || event.key === ' ') {
+                    event.preventDefault();
+                    trigger.click();
+                    if (wrapper.classList.contains('is-open')) menu.querySelector('.is-selected, .appointments-ui-select-option')?.focus();
+                }
+            });
+            menu.addEventListener('keydown', function(event) {
+                const options = Array.from(menu.querySelectorAll('.appointments-ui-select-option'));
+                const current = options.indexOf(document.activeElement);
+                if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+                    event.preventDefault();
+                    options[(current + (event.key === 'ArrowDown' ? 1 : -1) + options.length) % options.length]?.focus();
+                } else if (event.key === 'Escape') {
+                    closeEnhancedFilters();
+                    trigger.focus();
+                }
+            });
+            enhancedFilters.push({ wrapper, trigger });
+            sync();
+        });
+        function closeEnhancedFilters() {
+            enhancedFilters.forEach(function(filter) {
+                filter.wrapper.classList.remove('is-open');
+                filter.trigger.setAttribute('aria-expanded', 'false');
+            });
+        }
         const statusFilter = document.getElementById('appointmentStatusFilter');
         const statusWrap = document.getElementById('appointmentsStatusWrap');
         const statusDisplay = document.getElementById('appointmentsStatusDisplay');
@@ -7953,8 +8235,11 @@
 
         periodFilter?.addEventListener('change', function() {
             const custom = this.value === 'custom';
-            if (dateFromFilter) dateFromFilter.disabled = !custom;
-            if (dateToFilter) dateToFilter.disabled = !custom;
+            [dateFromFilter, dateToFilter].forEach(function(input) {
+                if (!input) return;
+                input.disabled = !custom;
+                input.closest('.appointments-filter-date').hidden = !custom;
+            });
         });
 
         if (statusFilter) {
@@ -7967,6 +8252,7 @@
             statusDisplay.addEventListener('click', function(event) {
                 event.stopPropagation();
                 const isOpen = statusWrap ? statusWrap.classList.contains('is-open') : false;
+                closeEnhancedFilters();
                 setStatusDropdownOpen(!isOpen);
             });
         }
@@ -8033,6 +8319,8 @@
             if (filterShell && !filterShell.contains(event.target)) {
                 setFilterOpenState(false);
             }
+
+            if (!event.target.closest('.appointments-ui-select')) closeEnhancedFilters();
 
             if (statusWrap && !statusWrap.contains(event.target)) {
                 setStatusDropdownOpen(false);

@@ -31,6 +31,32 @@ trait EncryptsHealthProfileFields
 
             $sourceCast = strtolower((string) ($casts[$sourceColumn] ?? ''));
 
+            // A field mapped to itself is encrypted in-place. Keep the public
+            // database column and store ciphertext there instead of requiring
+            // a second *_encrypted mirror column.
+            if ($encryptedColumn === $sourceColumn) {
+                $transitionMirror = $sourceColumn . '_encrypted';
+                if (in_array($transitionMirror, $columns, true)) {
+                    if (!array_key_exists($transitionMirror, $casts)) {
+                        $mirrorFormat = in_array($sourceCast, ['array', 'json', 'object', 'collection'], true)
+                            ? $sourceCast
+                            : 'scalar';
+                        $casts[$transitionMirror] = EncryptedHealthData::class . ':' . $mirrorFormat;
+                    }
+
+                    continue;
+                }
+
+                if (config('health_data_encryption.enabled', false)) {
+                    $mirrorFormat = in_array($sourceCast, ['array', 'json', 'object', 'collection'], true)
+                        ? $sourceCast
+                        : 'scalar';
+                    $casts[$sourceColumn] = EncryptedHealthData::class . ':' . $mirrorFormat;
+                }
+
+                continue;
+            }
+
             if (in_array($encryptedColumn, $columns, true)) {
                 if (array_key_exists($encryptedColumn, $casts)) {
                     continue;
@@ -61,6 +87,17 @@ trait EncryptsHealthProfileFields
 
         $encryptedColumn = $this->encryptedHealthFieldMap()[$key] ?? null;
         if ($encryptedColumn === null) {
+            return parent::getAttribute($key);
+        }
+
+        if ($encryptedColumn === $key) {
+            $transitionMirror = $key . '_encrypted';
+            if (in_array($transitionMirror, $this->healthEncryptionColumnListing(), true)) {
+                $mirrorValue = parent::getAttribute($transitionMirror);
+
+                return $mirrorValue === null ? parent::getAttribute($key) : $mirrorValue;
+            }
+
             return parent::getAttribute($key);
         }
 
@@ -98,7 +135,14 @@ trait EncryptsHealthProfileFields
         $attributes = parent::attributesToArray();
 
         foreach ($this->encryptedHealthFieldMap() as $sourceColumn => $encryptedColumn) {
-            unset($attributes[$encryptedColumn]);
+            if ($encryptedColumn === $sourceColumn) {
+                $transitionMirror = $sourceColumn . '_encrypted';
+                if (in_array($transitionMirror, $this->healthEncryptionColumnListing(), true)) {
+                    unset($attributes[$transitionMirror]);
+                }
+            } else {
+                unset($attributes[$encryptedColumn]);
+            }
 
             if (!config('health_data_encryption.enabled', false)
                 || !array_key_exists($sourceColumn, $attributes)) {
@@ -122,8 +166,15 @@ trait EncryptsHealthProfileFields
     {
         $attributes = parent::getArrayableAttributes();
 
-        foreach ($this->encryptedHealthFieldMap() as $encryptedColumn) {
-            unset($attributes[$encryptedColumn]);
+        foreach ($this->encryptedHealthFieldMap() as $sourceColumn => $encryptedColumn) {
+            if ($sourceColumn === $encryptedColumn) {
+                $transitionMirror = $sourceColumn . '_encrypted';
+                if (in_array($transitionMirror, $this->healthEncryptionColumnListing(), true)) {
+                    unset($attributes[$transitionMirror]);
+                }
+            } else {
+                unset($attributes[$encryptedColumn]);
+            }
         }
 
         return $attributes;
@@ -133,6 +184,18 @@ trait EncryptsHealthProfileFields
     {
         if (config('health_data_encryption.enabled', false) && is_string($key)) {
             $encryptedColumn = $this->encryptedHealthFieldMap()[$key] ?? null;
+            if ($encryptedColumn === $key) {
+                $transitionMirror = $key . '_encrypted';
+                if (in_array($transitionMirror, $this->healthEncryptionColumnListing(), true)) {
+                    parent::setAttribute($key, $value);
+                    parent::setAttribute($transitionMirror, parent::getAttribute($key));
+                    parent::setAttribute($key, null);
+
+                    return $this;
+                }
+
+                return parent::setAttribute($key, $value);
+            }
             if ($encryptedColumn !== null
                 && in_array($encryptedColumn, $this->healthEncryptionColumnListing(), true)) {
                 parent::setAttribute($key, $value);
