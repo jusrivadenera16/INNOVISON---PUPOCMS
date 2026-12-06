@@ -8858,7 +8858,7 @@
             <tr>
                 <th>Full Name</th>
                 <th>User Type</th>
-                <th>Course / Yr / Sec</th>
+                <th>Course / Yr / Sec / Office</th>
                 <th>Medical Condition</th>
                 <th>Clearance Status</th>
                 <th>Approved At</th>
@@ -8902,6 +8902,11 @@
                     $recordUserType = $resolveHealthRecordUserType($record);
                     $recordUser = $record->user;
                     $recordUserTypeKey = strtolower(trim((string) $recordUserType));
+                    $recordTableAffiliation = match ($recordUserTypeKey) {
+                        'admin' => trim((string) ($record->office ?: $record->course_college ?: '')) ?: 'Office not recorded',
+                        'faculty' => 'Faculty',
+                        default => $recordCourseDisplay !== '' ? $recordCourseDisplay : '-',
+                    };
                     $recordUsesApplicantReviewWorkflow = !$recordIsEmployee && (
                         in_array($recordUserTypeKey, ['applicant', 'transferee'], true)
                         || strtolower(trim((string) optional($recordUser)->account_type)) === 'applicant'
@@ -9087,7 +9092,7 @@
                     <td>
                         <span class="status {{ $recordUserType === 'Student' ? 'issued' : 'submitted' }}">{{ $recordUserType }}</span>
                     </td>
-                    <td>{{ $recordCourseDisplay !== '' ? $recordCourseDisplay : '-' }}</td>
+                    <td>{{ $recordTableAffiliation }}</td>
                     
                     {{-- Column 1: Medical Condition Status --}}
                     <td>

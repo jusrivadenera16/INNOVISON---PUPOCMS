@@ -2565,7 +2565,10 @@ class LoginController extends Controller
         $hasRemainingPortalSession = Auth::guard($this->adminGuardName())->check()
             || Auth::guard($this->studentGuardName())->check();
 
-        $response = redirect('/')->with('status', 'Logged out successfully');
+        $response = redirect()->route('login')->with(
+            'login_notice',
+            'You have been signed out. Sign in again to access the clinic portal.'
+        );
 
         if ($hasRemainingPortalSession) {
             return $response;
@@ -2596,7 +2599,10 @@ class LoginController extends Controller
         $request->session()->regenerateToken();
 
         return app(IdpSessionService::class)->clearCookies(
-            redirect()->route('landing')->with('status', 'Logged out successfully')
+            redirect()->route('login')->with(
+                'login_notice',
+                'You have been signed out. Sign in again to access the clinic portal.'
+            )
         );
     }
 

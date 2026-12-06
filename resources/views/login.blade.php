@@ -221,6 +221,32 @@
         }
         .alert-error ul { list-style: none; margin: 0; padding: 0; }
 
+        .login-notice {
+            display: flex;
+            align-items: flex-start;
+            gap: 10px;
+            margin-bottom: 18px;
+            padding: 12px 14px;
+            border: 1px solid rgba(250, 204, 21, 0.38);
+            border-radius: 10px;
+            background: rgba(250, 204, 21, 0.1);
+            color: #fff4bd;
+            font-size: 13px;
+            line-height: 1.5;
+            text-align: left;
+        }
+        .login-notice svg {
+            width: 18px;
+            height: 18px;
+            flex: 0 0 18px;
+            margin-top: 1px;
+            fill: none;
+            stroke: #facc15;
+            stroke-width: 1.8;
+            stroke-linecap: round;
+            stroke-linejoin: round;
+        }
+
         /* Form Elements */
         .form-group { margin-bottom: 15px; text-align: left; }
         .form-group label {
@@ -921,6 +947,16 @@
                 </svg>
             </div>
         @endunless
+
+        @if (session('login_notice') && ! $idpUnavailable)
+            <div class="login-notice" role="status" aria-live="polite">
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                    <circle cx="12" cy="12" r="9" />
+                    <path d="m8.5 12.2 2.3 2.3 4.8-5" />
+                </svg>
+                <span>{{ session('login_notice') }}</span>
+            </div>
+        @endif
 
         @if ($errors->any() && ! $idpUnavailable)
             <div class="alert-error">
