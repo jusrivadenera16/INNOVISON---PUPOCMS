@@ -6636,16 +6636,30 @@
         white-space: nowrap;
     }
 
-    body.admin-inventory-page #viewItemModal .view-item-history-table th:nth-child(1) { width: 13%; }
-    body.admin-inventory-page #viewItemModal .view-item-history-table th:nth-child(2) { width: 11%; }
-    body.admin-inventory-page #viewItemModal .view-item-history-table th:nth-child(3) { width: 12%; }
-    body.admin-inventory-page #viewItemModal .view-item-history-table th:nth-child(4) { width: 17%; }
-    body.admin-inventory-page #viewItemModal .view-item-history-table th:nth-child(5) { width: 27%; }
-    body.admin-inventory-page #viewItemModal .view-item-history-table th:nth-child(6) { width: 20%; }
+    body.admin-inventory-page #viewItemModal .view-item-history-table th:nth-child(1) { width: 12%; }
+    body.admin-inventory-page #viewItemModal .view-item-history-table th:nth-child(2) { width: 10%; }
+    body.admin-inventory-page #viewItemModal .view-item-history-table th:nth-child(3) { width: 11%; }
+    body.admin-inventory-page #viewItemModal .view-item-history-table th:nth-child(4) { width: 14%; }
+    body.admin-inventory-page #viewItemModal .view-item-history-table th:nth-child(5) { width: 19%; }
+    body.admin-inventory-page #viewItemModal .view-item-history-table th:nth-child(6) { width: 18%; }
+    body.admin-inventory-page #viewItemModal .view-item-history-table th:nth-child(7) { width: 16%; }
 
     body.admin-inventory-page #viewItemModal .view-item-history-table td:first-child span,
     body.admin-inventory-page #viewItemModal .view-item-history-table td:first-child small {
         display: block;
+    }
+
+    body.admin-inventory-page #viewItemModal .view-item-history-table td:nth-child(5) strong,
+    body.admin-inventory-page #viewItemModal .view-item-history-table td:nth-child(5) small {
+        display: block;
+        overflow-wrap: anywhere;
+    }
+
+    body.admin-inventory-page #viewItemModal .view-item-history-table td:nth-child(5) small {
+        margin-top: 3px;
+        color: #64748b;
+        font-size: 9px;
+        line-height: 1.4;
     }
 
     body.admin-inventory-page #viewItemModal .view-item-history-table td:first-child small {
@@ -6775,6 +6789,10 @@
     }
 
     html[data-theme="dark"] body.admin-inventory-page #viewItemModal .view-item-history-table td:first-child small {
+        color: #94a3b8;
+    }
+
+    html[data-theme="dark"] body.admin-inventory-page #viewItemModal .view-item-history-table td:nth-child(5) small {
         color: #94a3b8;
     }
 
@@ -8335,6 +8353,7 @@
                                             <th scope="col">Action</th>
                                             <th scope="col">Quantity</th>
                                             <th scope="col">Stock Change</th>
+                                            <th scope="col">Dispensed To</th>
                                             <th scope="col">Remarks</th>
                                             <th scope="col">Recorded By</th>
                                         </tr>
@@ -9866,7 +9885,7 @@
             const row = document.createElement('tr');
             row.className = 'view-item-history-empty-row';
             const cell = document.createElement('td');
-            cell.colSpan = 6;
+            cell.colSpan = 7;
             cell.textContent = viewItemHistoryLoading
                 ? 'Loading stock history...'
                 : viewItemHistoryError || (invalidDateRange
@@ -9905,6 +9924,27 @@
                 stockCell.className = 'view-item-history-stock';
                 stockCell.textContent = `${formatInventoryHistoryNumber(movement.stock_before)} → ${formatInventoryHistoryNumber(movement.stock_after)}`;
 
+                const dispensedToCell = document.createElement('td');
+                if (movement.patient_name) {
+                    const patientName = document.createElement('strong');
+                    patientName.textContent = String(movement.patient_name);
+                    dispensedToCell.appendChild(patientName);
+                    const patientDetails = [
+                        movement.patient_type,
+                        movement.patient_identifier_type && movement.patient_identifier
+                            ? `${movement.patient_identifier_type}: ${movement.patient_identifier}`
+                            : '',
+                        movement.appointment_reference ? `Appointment: ${movement.appointment_reference}` : '',
+                    ].filter(Boolean).join(' - ');
+                    if (patientDetails) {
+                        const details = document.createElement('small');
+                        details.textContent = patientDetails;
+                        dispensedToCell.appendChild(details);
+                    }
+                } else {
+                    dispensedToCell.textContent = '-';
+                }
+
                 const remarksCell = document.createElement('td');
                 remarksCell.textContent = [movement.notes, movement.reason]
                     .map((value) => String(value || '').trim())
@@ -9913,7 +9953,7 @@
 
                 const recordedByCell = document.createElement('td');
                 recordedByCell.textContent = String(movement.user_name || '').trim() || 'System';
-                row.append(dateCell, actionCell, quantityCell, stockCell, remarksCell, recordedByCell);
+                row.append(dateCell, actionCell, quantityCell, stockCell, dispensedToCell, remarksCell, recordedByCell);
                 viewItemHistoryRows.appendChild(row);
             });
         }
@@ -10145,22 +10185,29 @@
             const quantity = Number(movement.quantity || 0);
             const signedQuantity = quantity > 0 ? `+${quantity}` : `${quantity}`;
             const metaParts = [];
-            if (movement.user_name)    metaParts.push(`By ${movement.user_name}`);
+            const escapeHistoryText = value => String(value ?? '').replace(/[&<>"']/g, character => ({
+                '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;',
+            }[character]));
+            if (movement.user_name) metaParts.push(`By ${escapeHistoryText(movement.user_name)}`);
             const unitLabel = movement.unit || unit;
+            const dispensedTo = movement.patient_name
+                ? `<div class="history-card-meta"><strong>Dispensed to:</strong> ${escapeHistoryText(movement.patient_name)}${movement.patient_type ? ` (${escapeHistoryText(movement.patient_type)})` : ''}${movement.patient_identifier_type && movement.patient_identifier ? ` - ${escapeHistoryText(movement.patient_identifier_type)}: ${escapeHistoryText(movement.patient_identifier)}` : ''}${movement.appointment_reference ? ` - Appointment: ${escapeHistoryText(movement.appointment_reference)}` : ''}</div>`
+                : '';
 
             return `
                 <div class="history-card" data-movement-type="${typeKey}">
                     <div class="history-card-head">
                         <span class="history-card-type-badge ${typeMeta.badgeClass}">
                             ${typeMeta.icon}
-                            ${movement.type || 'Movement'}
+                            ${escapeHistoryText(movement.type || 'Movement')}
                         </span>
-                        <span class="inventory-history-timestamp">${movement.created_at || ''}</span>
+                        <span class="inventory-history-timestamp">${escapeHistoryText(movement.created_at || '')}</span>
                     </div>
                     <div class="history-card-body">
-                        <div class="history-card-quantity">${signedQuantity} ${unitLabel}</div>
-                        <div class="history-card-stock">${movement.stock_before ?? 0} ${unitLabel} &rarr; ${movement.stock_after ?? 0} ${unitLabel}</div>
-                        <div class="history-card-note">${movement.notes || 'No notes.'}</div>
+                        <div class="history-card-quantity">${escapeHistoryText(signedQuantity)} ${escapeHistoryText(unitLabel)}</div>
+                        <div class="history-card-stock">${escapeHistoryText(movement.stock_before ?? 0)} ${escapeHistoryText(unitLabel)} &rarr; ${escapeHistoryText(movement.stock_after ?? 0)} ${escapeHistoryText(unitLabel)}</div>
+                        ${dispensedTo}
+                        <div class="history-card-note">${escapeHistoryText(movement.notes || 'No notes.')}</div>
                         ${metaParts.length ? `<div class="history-card-meta">${metaParts.join(' &middot; ')}</div>` : ''}
                     </div>
                 </div>

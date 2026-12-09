@@ -1,21 +1,34 @@
 <div class="form-group issue-patient-lookup" id="issuePatientLookup" data-url="{{ route('admin.inventory.issuance-appointments') }}" hidden>
-    <label for="issuePatientSearch">Patient / Appointment <span class="issue-patient-optional">Optional</span></label>
+    <label for="issuePatientSearch">Patient <span class="issue-patient-optional">Optional</span></label>
+    <input type="hidden" name="issue_patient_type" id="issuePatientType" value="">
+    <input type="hidden" name="issue_patient_record_id" id="issuePatientRecordId" value="">
     <input type="hidden" name="issue_appointment_id" id="issueAppointmentId" value="">
     <x-inventory-field icon="magnifying-glass">
-        <input type="search" id="issuePatientSearch" class="form-control" placeholder="Search patient name, ID or appointment number" autocomplete="off" maxlength="100" role="combobox" aria-autocomplete="list" aria-controls="issuePatientResults" aria-expanded="false" aria-describedby="issuePatientHelp">
+        <input type="search" name="issue_patient_query" id="issuePatientSearch" class="form-control" placeholder="Search patient name, student/employee number, reference or ID" autocomplete="off" maxlength="100" role="combobox" aria-autocomplete="list" aria-controls="issuePatientResults" aria-expanded="false" aria-describedby="issuePatientHelp">
     </x-inventory-field>
-    <p class="issue-patient-help" id="issuePatientHelp">Approved or Completed appointments only. Leave blank to issue stock without a patient.</p>
+    <p class="issue-patient-help" id="issuePatientHelp">Search by name or an existing identifier. You may leave this blank or link an appointment separately.</p>
     <div id="issuePatientSelection" class="issue-patient-selection" hidden>
         <span id="issuePatientSelectedName"></span>
-        <button type="button" id="issuePatientClear" aria-label="Clear selected appointment">Clear</button>
+        <button type="button" id="issuePatientClear" aria-label="Clear selected patient">Clear</button>
+    </div>
+    <div class="issue-patient-appointment" id="issuePatientAppointmentGroup" hidden>
+        <label for="issuePatientAppointment">Appointment <span class="issue-patient-optional">Optional</span></label>
+        <x-inventory-field icon="clipboard-document-list">
+            <select id="issuePatientAppointment" class="form-control" aria-describedby="issuePatientAppointmentHelp">
+                <option value="">No appointment linked</option>
+            </select>
+        </x-inventory-field>
+        <p class="issue-patient-help" id="issuePatientAppointmentHelp">Only Approved or Completed appointments for the selected patient can be linked.</p>
     </div>
     <p id="issuePatientStatus" class="issue-patient-help" role="status" aria-live="polite"></p>
-    <div id="issuePatientResults" class="issue-patient-results" role="listbox" aria-label="Eligible appointments" hidden></div>
+    <div id="issuePatientResults" class="issue-patient-results" role="listbox" aria-label="Matching clinic patients" hidden></div>
 </div>
 <style nonce="{{ request()->attributes->get('csp_nonce') }}">
     #issuePatientLookup[hidden], #issuePatientLookup [hidden] { display: none !important; }
     #issuePatientLookup .issue-patient-optional { font-size: 10px; font-weight: 600; text-transform: none; color: #64748b; margin-left: 5px; }
     #issuePatientLookup .issue-patient-help { margin: 7px 0 0; font-size: 12px; line-height: 1.5; color: #64748b; }
+    #issuePatientLookup .issue-patient-appointment { margin-top: 12px; }
+    #issuePatientLookup .issue-patient-appointment > label { display: block; margin-bottom: 7px; }
     #issuePatientLookup .issue-patient-results { max-height: 205px; overflow-y: auto; border: 1px solid #eccdd1; border-radius: 10px; margin-top: 8px; padding: 5px; background: #fff; }
     #issuePatientLookup .issue-patient-option { display: block; width: 100%; text-align: left; border: 0; border-radius: 7px; padding: 10px; background: transparent; color: #70131b; cursor: pointer; }
     #issuePatientLookup .issue-patient-option strong, #issuePatientLookup .issue-patient-option small { display: block; overflow-wrap: anywhere; }

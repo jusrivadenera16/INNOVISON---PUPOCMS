@@ -389,7 +389,7 @@ class AdminController extends Controller
         return str_contains($markers, 'faculty') ? 'faculty' : 'admin';
     }
 
-    private function recordInventoryMovement(Item $item, string $type, float $quantity, float $stockBefore, float $stockAfter, ?string $notes = null, ?string $movementDate = null, ?string $reason = null): void
+    private function recordInventoryMovement(Item $item, string $type, float $quantity, float $stockBefore, float $stockAfter, ?string $notes = null, ?string $movementDate = null, ?string $reason = null, array $auditDetails = []): void
     {
         $movementData = [
             'item_id' => $item->id,
@@ -403,6 +403,15 @@ class AdminController extends Controller
             'supplier_source' => $item->supplier_source,
             'notes' => $notes,
         ];
+
+        foreach ([
+            'patient_type', 'patient_name', 'patient_identifier_type',
+            'patient_identifier', 'appointment_reference', 'request_token',
+        ] as $column) {
+            if (array_key_exists($column, $auditDetails) && Schema::hasColumn('inventory_movements', $column)) {
+                $movementData[$column] = $auditDetails[$column];
+            }
+        }
 
         if (Schema::hasColumn('inventory_movements', 'movement_date')) {
             $movementData['movement_date'] = $movementDate ?: now()->toDateString();
@@ -8681,6 +8690,11 @@ public function updateClearance(Request $request, $id)
                     'notes' => $movement->notes,
                     'reason' => $movement->reason,
                     'user_name' => $movement->user?->name,
+                    'patient_type' => $movement->patient_type,
+                    'patient_name' => $movement->patient_name,
+                    'patient_identifier_type' => $movement->patient_identifier_type,
+                    'patient_identifier' => $movement->patient_identifier,
+                    'appointment_reference' => $movement->appointment_reference,
                     'created_at' => $movement->created_at?->format('M d, Y g:i A'),
                     'created_date' => $movement->created_at?->format('M d, Y'),
                     'created_date_iso' => $movement->created_at?->format('Y-m-d'),
@@ -9825,7 +9839,18 @@ public function issueStock($id, Request $request)
         'issue_remarks' => ['nullable', 'string', 'max:1000'],
         'issue_request_token' => ['required', 'uuid'],
         'issue_appointment_id' => ['nullable', 'integer', 'min:1', 'prohibited_unless:issue_reason,Dispensed to Patient'],
+        'issue_patient_query' => ['nullable', 'string', 'max:100', 'prohibited_unless:issue_reason,Dispensed to Patient'],
+        'issue_patient_type' => ['nullable', 'string', Rule::in(['student', 'applicant', 'employee', 'dependent', 'guest', 'appointment']), 'required_with:issue_patient_record_id', 'prohibited_unless:issue_reason,Dispensed to Patient'],
+        'issue_patient_record_id' => ['nullable', 'integer', 'min:1', 'required_with:issue_patient_type', 'prohibited_unless:issue_reason,Dispensed to Patient'],
     ]);
+
+    if (($validated['issue_reason'] ?? null) === 'Dispensed to Patient'
+        && trim((string) ($validated['issue_patient_query'] ?? '')) !== ''
+        && empty($validated['issue_patient_record_id'])) {
+        throw ValidationException::withMessages([
+            'issue_patient_record_id' => 'Choose a patient from the search results, or clear the search to issue stock without a patient.',
+        ]);
+    }
 
     $issueQuantity = (float) $validated['issue_quantity'];
     $requestTokenKey = 'inventory:issue:' . (auth()->id() ?: 'guest') . ':' . $validated['issue_request_token'];
@@ -9838,10 +9863,31 @@ public function issueStock($id, Request $request)
 
     try {
         $issueResult = DB::transaction(function () use ($id, $validated, $issueQuantity) {
-        $appointment = app(AppointmentInventoryDispensing::class)->lockAppointment(
-            isset($validated['issue_appointment_id']) ? (int) $validated['issue_appointment_id'] : null,
-            $validated['issue_request_token']
+        $dispensing = app(AppointmentInventoryDispensing::class);
+        $patient = $dispensing->lockPatient(
+            $validated['issue_patient_type'] ?? null,
+            isset($validated['issue_patient_record_id']) ? (int) $validated['issue_patient_record_id'] : null
         );
+        if ($patient) {
+            foreach (['patient_type', 'patient_name', 'patient_identifier_type', 'patient_identifier', 'appointment_reference', 'request_token'] as $requiredAuditColumn) {
+                if (!Schema::hasColumn('inventory_movements', $requiredAuditColumn)) {
+                    throw ValidationException::withMessages(['issue_patient_type' => 'Patient-linked dispensing is not ready yet. Run the latest inventory migration, then try again.']);
+                }
+            }
+        }
+        $appointment = $dispensing->lockAppointment(
+            isset($validated['issue_appointment_id']) ? (int) $validated['issue_appointment_id'] : null,
+            $validated['issue_request_token'],
+            $patient['user_id'] ?? null
+        );
+        if ($patient && $patient['record_type'] === 'appointment' && $appointment
+            && (int) $appointment->id !== (int) $patient['record_id']) {
+            throw ValidationException::withMessages(['issue_appointment_id' => 'Select the appointment shown for this patient, or clear the appointment link.']);
+        }
+        if (Schema::hasColumn('inventory_movements', 'request_token')
+            && InventoryMovement::query()->where('request_token', $validated['issue_request_token'])->exists()) {
+            throw ValidationException::withMessages(['issue_request_token' => 'This stock issuance was already saved. Refresh the inventory before trying again.']);
+        }
         $item = Item::query()->lockForUpdate()->find($id);
 
         if (!$item) {
@@ -9908,7 +9954,15 @@ public function issueStock($id, Request $request)
             $stockAfter,
             $movementNotes !== '' ? $movementNotes : null,
             $validated['date_consumed'],
-            $validated['issue_reason']
+            $validated['issue_reason'],
+            [
+                'patient_type' => $patient['type_label'] ?? null,
+                'patient_name' => $patient['name'] ?? null,
+                'patient_identifier_type' => $patient['identifier_type'] ?? null,
+                'patient_identifier' => $patient['identifier'] ?? null,
+                'appointment_reference' => $appointment?->apt_id,
+                'request_token' => $validated['issue_request_token'],
+            ]
         );
 
         if (Schema::hasTable('inventory_logs')) {
