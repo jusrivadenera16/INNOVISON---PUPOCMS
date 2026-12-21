@@ -74,7 +74,7 @@ class EmergencyTwoFactorServiceTest extends TestCase
         }
     }
 
-    public function test_it_masks_the_email_otp_recipient_without_changing_the_configured_address(): void
+    public function test_it_always_targets_the_emergency_account_for_email_otp(): void
     {
         config(['services.emergency.email_otp_recipient' => null]);
         $service = app(EmergencyTwoFactorService::class);
@@ -84,7 +84,7 @@ class EmergencyTwoFactorServiceTest extends TestCase
 
         config(['services.emergency.email_otp_recipient' => 'recovery@example.test']);
 
-        $this->assertSame('recovery@example.test', $service->emailOtpRecipient('emergency@example.test'));
+        $this->assertSame('emergency@example.test', $service->emailOtpRecipient('emergency@example.test'));
     }
 
     public function test_it_sends_an_email_otp_and_applies_a_resend_cooldown(): void
@@ -126,6 +126,23 @@ class EmergencyTwoFactorServiceTest extends TestCase
         $this->assertTrue($service->verifyEmergencyPasswordResetOtp($email, $mail->code));
         $this->assertFalse($service->verifyEmergencyPasswordResetOtp($email, $mail->code));
         $this->assertFalse($service->sendEmergencyPasswordResetOtp($email)['sent']);
+    }
+
+    public function test_canceling_emergency_password_reset_invalidates_email_code_and_resend_cooldown(): void
+    {
+        Mail::fake();
+        $service = app(EmergencyTwoFactorService::class);
+        $email = 'cancel-reset-' . Str::uuid() . '@example.test';
+
+        $this->assertTrue($service->sendEmergencyPasswordResetOtp($email)['sent']);
+        $code = Mail::sent(EmergencyPasswordResetOtpMail::class)->last()->code;
+        $this->assertGreaterThan(0, $service->emergencyPasswordResetResendRemaining($email));
+
+        $service->cancelEmergencyPasswordResetOtp($email);
+
+        $this->assertSame(0, $service->emergencyPasswordResetResendRemaining($email));
+        $this->assertFalse($service->verifyEmergencyPasswordResetOtp($email, $code));
+        $this->assertTrue($service->sendEmergencyPasswordResetOtp($email)['sent']);
     }
 
     public function test_emergency_password_reset_otp_is_invalidated_after_five_failed_attempts(): void
@@ -174,6 +191,10 @@ class EmergencyTwoFactorServiceTest extends TestCase
             $email = 'totp-reset-' . Str::uuid() . '@example.test';
             $secret = $service->generateSecret();
             $service->saveAuthenticator($email, $secret);
+            $service->nameAuthenticator($email, 'Microsoft Authenticator');
+            $details = $service->authenticatorDetails($email);
+            $this->assertSame('Microsoft Authenticator', $details['name']);
+            $this->assertNotNull($details['added_at']);
             $code = (new Google2FA())->getCurrentOtp($secret);
 
             $expiresAt = $service->verifyAuthenticatorForPasswordReset($email, $code);

@@ -59,7 +59,6 @@ use Illuminate\Validation\Rule;
 use App\Models\IntegrationClient;
 use App\Services\StudentNotificationMailer;
 use App\Services\EmergencyTwoFactorService;
-use App\Services\EmergencyAccountOtpService;
 use App\Services\MarClearanceIssuanceService;
 use App\Support\SensitiveLogRedactor;
 use App\Support\ClinicBranding;
@@ -8825,7 +8824,7 @@ public function updateClearance(Request $request, $id)
         return view('admin.settings', compact('admin', 'settings', 'cmsProfile'));
     }
 
-    public function settingsPersonal()
+    public function settingsPersonal(EmergencyTwoFactorService $twoFactor)
     {
         $admin = Auth::user();
         $settings = Setting::first();
@@ -8850,7 +8849,14 @@ public function updateClearance(Request $request, $id)
             ? $emergencyAccount->passwordChangeRequests()->latest()->first()
             : null;
 
-        return view('admin.settings-personal', compact('admin', 'settings', 'cmsProfile', 'reportIdentity', 'canEditReportCredentials', 'canEditReportPosition', 'emergencyAccount', 'emergencyPasswordRequest'));
+        $isPrimaryEmergencyDeveloper = $admin
+            && $this->canAccessApiTesting($admin)
+            && $this->isSuperadminAccount($admin)
+            && strtolower(trim((string) $admin->email)) === strtolower(trim((string) config('services.emergency.email', '')));
+        $hasPrimaryEmergencyAuthenticator = $isPrimaryEmergencyDeveloper && Schema::hasTable('system_settings')
+            && $twoFactor->hasAuthenticator((string) $admin->email);
+
+        return view('admin.settings-personal', compact('admin', 'settings', 'cmsProfile', 'reportIdentity', 'canEditReportCredentials', 'canEditReportPosition', 'emergencyAccount', 'emergencyPasswordRequest', 'isPrimaryEmergencyDeveloper', 'hasPrimaryEmergencyAuthenticator'));
     }
 
     private function myHealthProfileDocumentDefinitions(
@@ -11756,7 +11762,8 @@ public function inventorySummary()
                 : 'The verification code could not be sent. Check the mail service and try again.';
             $this->logDeveloperSecurityAction($user, 'Emergency Password Reset OTP Failed', 'Emergency password reset code delivery failed.', $status);
 
-            return response()->json(['success' => false, 'message' => $message], $status);
+            return response()->json(['success' => false, 'message' => $message,
+                'retry_after' => $status === 429 ? $twoFactor->emergencyPasswordResetResendRemaining($email) : 0], $status);
         }
 
         $this->logDeveloperSecurityAction($user, 'Emergency Password Reset OTP Sent', 'A one-time code was sent to the configured emergency recovery email.');
@@ -11765,7 +11772,21 @@ public function inventorySummary()
             'success' => true,
             'message' => 'Verification code sent. It expires in 5 minutes.',
             'recipient' => $result['recipient'],
+            'retry_after' => $twoFactor->emergencyPasswordResetResendRemaining($email),
         ]);
+    }
+
+    public function cancelPrimaryEmergencyPasswordReset(Request $request, EmergencyTwoFactorService $twoFactor)
+    {
+        $user = $this->currentAdminUser();
+        $email = strtolower(trim((string) config('services.emergency.email', '')));
+        abort_unless($user instanceof User && $this->canAccessApiTesting($user) && $this->isSuperadminAccount($user)
+            && $email !== '' && hash_equals($email, strtolower(trim((string) $user->email))), 403);
+
+        $request->session()->forget('emergency_password_reset_otp_verified');
+        $twoFactor->cancelEmergencyPasswordResetOtp($email);
+
+        return response()->json(['success' => true]);
     }
 
     public function verifyEmergencyPasswordResetOtp(Request $request, EmergencyTwoFactorService $twoFactor)
@@ -11909,32 +11930,47 @@ public function inventorySummary()
         return back()->with('success', 'Emergency access credentials updated.');
     }
 
-    public function resetPrimaryEmergencyPassword(Request $request, EmergencyAccountOtpService $otp)
+    public function resetPrimaryEmergencyPassword(Request $request)
     {
         $user = $this->currentAdminUser();
         abort_unless($user instanceof User && $this->canAccessApiTesting($user) && $this->isSuperadminAccount($user), 403);
+        $email = strtolower(trim((string) config('services.emergency.email', '')));
+        abort_unless($email !== '' && hash_equals($email, strtolower(trim((string) $user->email))), 403);
         $validated = $request->validate([
+            'current_password' => ['required', 'string', 'max:255'],
             'password' => ['required', 'confirmed', 'max:255', \Illuminate\Validation\Rules\Password::min(12)->mixedCase()->numbers()->symbols()],
-            'otp' => ['required', 'digits:6'],
         ]);
-        if (!$otp->verify((int) $user->getKey(), 'primary_reset', 'primary', $validated['otp'])) {
-            return back()->withErrors(['otp' => 'The code is invalid or expired.']);
+        if (!$this->emergencyPasswordMatches($validated['current_password'])) {
+            return back()->withErrors(['current_password' => 'Current emergency password is incorrect.'])->with('primary_password_modal', true);
+        }
+        $verification = $request->session()->get('emergency_password_reset_otp_verified', []);
+        if (!is_array($verification)
+            || (int) ($verification['user_id'] ?? 0) !== (int) $user->getKey()
+            || !hash_equals($email, (string) ($verification['email'] ?? ''))
+            || !in_array(($verification['method'] ?? ''), ['email', 'totp'], true)
+            || (int) ($verification['expires_at'] ?? 0) < now()->timestamp) {
+            return back()->withErrors(['verification' => 'Verify your email or authenticator again before resetting the password.'])->with('primary_password_modal', true);
         }
         if ($this->emergencyPasswordMatches($validated['password'])) {
-            return back()->withErrors(['password' => 'New password must differ from the current emergency password.']);
+            return back()->withErrors(['password' => 'New password must differ from the current emergency password.'])->with('primary_password_modal', true);
         }
 
         $passwordHash = Hash::make($validated['password']);
-        $this->writeEnvironmentValues([
-            'EMERGENCY_ADMIN_PASSWORD' => '',
-            'EMERGENCY_ADMIN_PASSWORD_HASH' => $passwordHash,
-        ]);
+        DB::transaction(function () use ($email, $passwordHash): void {
+            User::query()->where('email', $email)->update(['password' => $passwordHash]);
+            if (Schema::hasTable('emergency_accounts')) {
+                EmergencyAccount::query()->where('email', $email)->update(['password_hash' => $passwordHash]);
+            }
+            $this->writeEnvironmentValues([
+                'EMERGENCY_ADMIN_PASSWORD' => '',
+                'EMERGENCY_ADMIN_PASSWORD_HASH' => $passwordHash,
+            ]);
+        });
         config(['services.emergency.password' => '', 'services.emergency.password_hash' => $passwordHash]);
         $this->clearConfigurationCacheAfterEnvironmentWrite();
-
-        $email = strtolower(trim((string) config('services.emergency.email', '')));
-        if ($email !== '') {
-            User::query()->where('email', $email)->update(['password' => $passwordHash]);
+        $request->session()->forget('emergency_password_reset_otp_verified');
+        if ($request->hasSession() && $request->session()->get('emergency_login_source') === 'environment') {
+            $request->session()->put('emergency_login_credential_fingerprint', hash('sha256', $passwordHash));
         }
         $this->logDeveloperSecurityAction($user, 'Emergency Primary Password Reset', 'The primary emergency account password was changed.', 200);
 

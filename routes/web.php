@@ -165,6 +165,11 @@ Route::middleware('emergency.enabled')->group(function () {
     Route::post('/system-admin/emergency-login/verify', [EmergencyAuthController::class, 'verify'])
         ->middleware('throttle:5,15')
         ->name('system-admin.emergency-login.verify.submit');
+    Route::get('/system-admin/emergency-login/temporary-password', [EmergencyAuthController::class, 'showTemporaryPasswordChange'])
+        ->name('system-admin.emergency-login.temporary-password');
+    Route::post('/system-admin/emergency-login/temporary-password', [EmergencyAuthController::class, 'changeTemporaryPassword'])
+        ->middleware('throttle:5,15')
+        ->name('system-admin.emergency-login.temporary-password.update');
 });
 Route::get('/maintenance', [MaintenanceController::class, 'show'])->name('maintenance');
 Route::post('/logout', [LoginController::class, 'logout'])->name('logout');
@@ -566,18 +571,21 @@ Route::middleware(['admin.guard', 'account.active', 'idp.session', 'audit'])->gr
             Route::delete('/admin/developer-tools/test-accounts/{userId}', [DeveloperTestAccountController::class, 'destroy'])->middleware('throttle:5,1')->name('admin.developer-tools.test-accounts.destroy');
             Route::get('/admin/api-testing', [AdminController::class, 'apiTesting'])->name('admin.api-testing');
             Route::get('/admin/emergency-accounts', [EmergencyAccountController::class, 'index'])->name('admin.emergency-accounts');
+            Route::put('/admin/emergency-accounts/authenticator-name', [EmergencyAccountController::class, 'updateAuthenticatorName'])->middleware('throttle:10,1')->name('admin.emergency-accounts.authenticator-name');
             Route::post('/admin/emergency-accounts/otp', [EmergencyAccountController::class, 'sendOtp'])->middleware('throttle:3,1')->name('admin.emergency-accounts.otp');
+            Route::post('/admin/emergency-accounts/otp/verify', [EmergencyAccountController::class, 'verifyAddOtp'])->middleware('throttle:8,1')->name('admin.emergency-accounts.otp.verify');
             Route::post('/admin/emergency-accounts', [EmergencyAccountController::class, 'store'])->middleware('throttle:5,1')->name('admin.emergency-accounts.store');
             Route::put('/admin/emergency-accounts/primary/password', [AdminController::class, 'resetPrimaryEmergencyPassword'])->middleware('throttle:5,1')->name('admin.emergency-accounts.primary.password');
-            Route::put('/admin/emergency-accounts/{account}/password', [EmergencyAccountController::class, 'resetPassword'])->middleware('throttle:5,1')->name('admin.emergency-accounts.password');
             Route::delete('/admin/emergency-accounts/{account}', [EmergencyAccountController::class, 'destroy'])->middleware('throttle:5,1')->name('admin.emergency-accounts.destroy');
             Route::put('/admin/emergency-accounts/requests/{changeRequest}/approve', [EmergencyAccountController::class, 'approve'])->middleware('throttle:5,1')->name('admin.emergency-accounts.requests.approve');
+            Route::put('/admin/emergency-accounts/requests/{changeRequest}/reject', [EmergencyAccountController::class, 'reject'])->middleware('throttle:5,1')->name('admin.emergency-accounts.requests.reject');
             Route::post('/admin/api-testing/sync-student-numbers', [AdminController::class, 'syncMissingStudentNumbers'])->name('admin.api-testing.sync-student-numbers');
             Route::get('/admin/api/health-monitor', [AdminController::class, 'apiHealthMonitor'])->name('admin.api.health-monitor');
             Route::get('/admin/api/error-logs', [AdminController::class, 'apiErrorLogs'])->name('admin.api.error-logs');
             Route::get('/admin/api/system-status', [AdminController::class, 'apiSystemStatus'])->name('admin.api.system-status');
             Route::post('/admin/emergency-credentials/otp/send', [AdminController::class, 'sendEmergencyPasswordResetOtp'])->middleware('throttle:3,1')->name('admin.emergency-credentials.otp.send');
             Route::post('/admin/emergency-credentials/otp/verify', [AdminController::class, 'verifyEmergencyPasswordResetOtp'])->middleware('throttle:8,1')->name('admin.emergency-credentials.otp.verify');
+            Route::post('/admin/emergency-credentials/otp/cancel', [AdminController::class, 'cancelPrimaryEmergencyPasswordReset'])->middleware('throttle:20,1')->name('admin.emergency-credentials.otp.cancel');
             Route::put('/admin/emergency-credentials', [AdminController::class, 'updateEmergencyCredentials'])->name('admin.emergency-credentials.update');
             Route::put('/admin/maintenance-policy', [AdminController::class, 'updateMaintenancePolicy'])->name('admin.maintenance-policy.update');
             Route::get('/admin/integration-tokens', [AdminController::class, 'integrationTokens'])->name('admin.integration-tokens');

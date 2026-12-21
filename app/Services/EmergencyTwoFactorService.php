@@ -27,11 +27,50 @@ class EmergencyTwoFactorService
     private const PASSWORD_RESET_OTP_ATTEMPTS_CACHE_PREFIX = 'emergency-password-reset-otp-attempts:';
     private const BACKUP_CODES_SETTING_PREFIX = 'emergency_login_backup_codes:';
     private const SETTING_PREFIX = 'emergency_login_totp:';
+    private const NAME_SETTING_PREFIX = 'emergency_login_totp_name:';
     private const USED_TOTP_CACHE_PREFIX = 'emergency-totp-used:';
 
     public function hasAuthenticator(string $email): bool
     {
         return $this->authenticatorSecret($email) !== '';
+    }
+
+    public function authenticatorDetails(string $email): ?array
+    {
+        try {
+            $setting = SystemSetting::query()->where('key', $this->settingKey($email))->first();
+            if (!$setting || !$this->hasAuthenticator($email)) {
+                return null;
+            }
+
+            $name = trim((string) SystemSetting::getValue($this->authenticatorNameKey($email), ''));
+
+            return [
+                'name' => $name !== '' ? $name : null,
+                'added_at' => $setting->created_at,
+            ];
+        } catch (\Throwable) {
+            return null;
+        }
+    }
+
+    public function nameAuthenticator(string $email, string $name): void
+    {
+        if (!$this->hasAuthenticator($email)) {
+            throw new \InvalidArgumentException('No authenticator is enrolled for this account.');
+        }
+
+        SystemSetting::putValue($this->authenticatorNameKey($email), trim($name));
+    }
+
+    public function removeAccountSecurity(string $email): void
+    {
+        SystemSetting::query()->whereIn('key', [
+            $this->settingKey($email),
+            $this->authenticatorNameKey($email),
+            $this->backupCodesSettingKey($email),
+        ])->delete();
+        $this->cancelEmergencyPasswordResetOtp($email);
     }
 
     public function generateSecret(): string
@@ -87,7 +126,7 @@ class EmergencyTwoFactorService
         return $this->backupCodeHashes($email) !== [];
     }
 
-    public function saveEnrollment(string $email, string $secret, array $backupCodes): void
+    public function saveEnrollment(string $email, string $secret, array $backupCodes, ?string $authenticatorName = null): void
     {
         $hashes = array_values(array_filter(array_map(
             fn ($code) => is_string($code) && $this->normalizeBackupCode($code) !== ''
@@ -100,8 +139,11 @@ class EmergencyTwoFactorService
             throw new \InvalidArgumentException('Ten backup codes are required for emergency authenticator enrollment.');
         }
 
-        DB::transaction(function () use ($email, $secret, $hashes) {
+        DB::transaction(function () use ($email, $secret, $hashes, $authenticatorName) {
             $this->saveAuthenticator($email, $secret);
+            if (trim((string) $authenticatorName) !== '') {
+                $this->nameAuthenticator($email, $authenticatorName);
+            }
             SystemSetting::putValue($this->backupCodesSettingKey($email), json_encode($hashes, JSON_THROW_ON_ERROR), true);
         });
     }
@@ -242,7 +284,7 @@ class EmergencyTwoFactorService
         $resendKey = self::PASSWORD_RESET_OTP_RESEND_CACHE_PREFIX . $emailHash;
         $recipient = $this->emailOtpRecipient($email);
 
-        if (Cache::has($resendKey)) {
+        if ($this->emergencyPasswordResetResendRemaining($email) > 0) {
             return ['sent' => false, 'reason' => 'cooldown', 'recipient' => $this->maskedRecipient($recipient)];
         }
 
@@ -265,9 +307,25 @@ class EmergencyTwoFactorService
         Cache::put(self::PASSWORD_RESET_OTP_CACHE_PREFIX . $emailHash, Hash::make($code), $expiresAt);
         Cache::put(self::PASSWORD_RESET_OTP_EXPIRY_CACHE_PREFIX . $emailHash, $expiresAt->timestamp, $expiresAt);
         Cache::put(self::PASSWORD_RESET_OTP_ATTEMPTS_CACHE_PREFIX . $emailHash, 0, $expiresAt);
-        Cache::put($resendKey, true, now()->addSeconds(45));
+        Cache::put($resendKey, now()->timestamp + 45, now()->addSeconds(45));
 
         return ['sent' => true, 'reason' => null, 'recipient' => $this->maskedRecipient($recipient)];
+    }
+
+    public function emergencyPasswordResetResendRemaining(string $email): int
+    {
+        $key = self::PASSWORD_RESET_OTP_RESEND_CACHE_PREFIX . hash('sha256', strtolower(trim($email)));
+
+        return max(0, (int) Cache::get($key, 0) - now()->timestamp);
+    }
+
+    public function cancelEmergencyPasswordResetOtp(string $email): void
+    {
+        $hash = hash('sha256', strtolower(trim($email)));
+        Cache::forget(self::PASSWORD_RESET_OTP_CACHE_PREFIX . $hash);
+        Cache::forget(self::PASSWORD_RESET_OTP_EXPIRY_CACHE_PREFIX . $hash);
+        Cache::forget(self::PASSWORD_RESET_OTP_ATTEMPTS_CACHE_PREFIX . $hash);
+        Cache::forget(self::PASSWORD_RESET_OTP_RESEND_CACHE_PREFIX . $hash);
     }
 
     public function emergencyPasswordResetOtpExpiresAt(string $email): ?int
@@ -328,9 +386,7 @@ class EmergencyTwoFactorService
 
     public function emailOtpRecipient(string $email): string
     {
-        $configuredRecipient = strtolower(trim((string) config('services.emergency.email_otp_recipient', '')));
-
-        return $configuredRecipient !== '' ? $configuredRecipient : strtolower(trim($email));
+        return strtolower(trim($email));
     }
 
     public function maskedRecipient(string $email): string
@@ -355,6 +411,11 @@ class EmergencyTwoFactorService
     private function settingKey(string $email): string
     {
         return self::SETTING_PREFIX . hash('sha256', strtolower(trim($email)));
+    }
+
+    private function authenticatorNameKey(string $email): string
+    {
+        return self::NAME_SETTING_PREFIX . hash('sha256', strtolower(trim($email)));
     }
 
     private function backupCodeHashes(string $email): array

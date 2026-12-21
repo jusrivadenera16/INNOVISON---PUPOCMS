@@ -16,6 +16,7 @@ use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Validation\ValidationException;
+use Illuminate\Validation\Rules\Password;
 use Illuminate\View\View;
 
 class EmergencyAuthController extends Controller
@@ -24,6 +25,7 @@ class EmergencyAuthController extends Controller
     private const ENROLLMENT_SECRET_SESSION_KEY = 'emergency_mfa_enrollment_secret';
     private const MFA_METHOD_SESSION_KEY = 'emergency_mfa_method';
     private const MFA_PENDING_SESSION_KEY = 'emergency_mfa_pending_account';
+    private const TEMPORARY_PASSWORD_SESSION_KEY = 'emergency_temporary_password_change';
     private const MFA_PENDING_TTL_SECONDS = 300;
     private const LOGIN_MAX_FAILED_ATTEMPTS = 5;
     private const LOGIN_RATE_LIMIT_DECAY_SECONDS = 60;
@@ -67,6 +69,7 @@ class EmergencyAuthController extends Controller
 
         RateLimiter::clear($rateLimitKey);
         $request->session()->regenerate();
+        $request->session()->forget(self::TEMPORARY_PASSWORD_SESSION_KEY);
         $this->clearMfaState($request);
         $request->session()->put(self::MFA_PENDING_SESSION_KEY, [
             'email' => $email,
@@ -215,6 +218,7 @@ class EmergencyAuthController extends Controller
 
         $validated = $request->validate([
             'totp_code' => ['required', 'digits:6'],
+            'authenticator_name' => ['nullable', 'string', 'max:60'],
         ]);
 
         if (!$this->twoFactor()->verifyEnrollmentCode($secret, (string) $validated['totp_code'])) {
@@ -226,7 +230,7 @@ class EmergencyAuthController extends Controller
         }
 
         try {
-            $this->twoFactor()->saveEnrollment($email, $secret, $backupCodes);
+            $this->twoFactor()->saveEnrollment($email, $secret, $backupCodes, $validated['authenticator_name'] ?? null);
         } catch (\Throwable) {
             Log::error('Emergency authenticator app enrollment could not be saved.', ['email' => $email]);
 
@@ -376,6 +380,44 @@ class EmergencyAuthController extends Controller
         return $this->completeLogin($request, $account);
     }
 
+    public function showTemporaryPasswordChange(Request $request): RedirectResponse|View
+    {
+        $account = $this->pendingTemporaryPasswordChange($request);
+        if (!$account) {
+            return redirect()->route('system-admin.emergency-login')
+                ->withErrors(['email' => 'Your password-change session expired. Sign in again to continue.']);
+        }
+
+        return view('auth.emergency-login', ['step' => 'temporary-password', 'email' => $account->email]);
+    }
+
+    public function changeTemporaryPassword(Request $request): RedirectResponse
+    {
+        $account = $this->pendingTemporaryPasswordChange($request);
+        if (!$account) {
+            return redirect()->route('system-admin.emergency-login')
+                ->withErrors(['email' => 'Your password-change session expired. Sign in again to continue.']);
+        }
+
+        $validated = $request->validate([
+            'password' => ['required', 'confirmed', 'max:255', Password::min(12)->mixedCase()->numbers()->symbols()],
+        ]);
+        if (Hash::check($validated['password'], $account->password_hash)) {
+            return back()->withErrors(['password' => 'Choose a new password different from the temporary password.']);
+        }
+
+        $account->update([
+            'password_hash' => Hash::make($validated['password']),
+            'must_change_password' => false,
+        ]);
+        $request->session()->forget(self::TEMPORARY_PASSWORD_SESSION_KEY);
+        $request->session()->regenerate();
+        $this->logAttempt($request, null, 'Temporary emergency password was replaced after multi-factor verification.', 200);
+
+        return redirect()->route('system-admin.emergency-login')
+            ->with('success', 'Emergency password updated. Sign in using your new password.');
+    }
+
     private function completeLogin(Request $request, array $account): RedirectResponse
     {
         $bootstrapEmail = strtolower(trim((string) ($account['email'] ?? '')));
@@ -408,15 +450,46 @@ class EmergencyAuthController extends Controller
                 ->withErrors(['email' => 'This emergency account is inactive.']);
         }
 
+        if (($account['source'] ?? '') === 'database'
+            && (!$user || User::normalizeRole((string) $user->user_role) !== User::ROLE_SUPERADMIN)) {
+            $this->clearMfaState($request);
+            $this->logAttempt($request, $user, 'Emergency login blocked because Super Admin access was removed.', 403);
+
+            return redirect()
+                ->route('system-admin.emergency-login')
+                ->withErrors(['email' => 'This account no longer has Super Admin access.']);
+        }
+
+        if (($account['source'] ?? '') === 'database') {
+            $managedAccount = EmergencyAccount::query()->where('email', $bootstrapEmail)->first();
+            if (!$managedAccount || !hash_equals((string) $managedAccount->password_hash, $bootstrapPasswordHash)) {
+                return $this->restartMfaFlow($request);
+            }
+            if ($managedAccount->must_change_password) {
+                $request->session()->put(self::TEMPORARY_PASSWORD_SESSION_KEY, [
+                    'account_id' => (int) $managedAccount->getKey(),
+                    'password_hash' => $managedAccount->password_hash,
+                    'verified_at' => now()->timestamp,
+                ]);
+                $this->clearMfaState($request);
+
+                return redirect()->route('system-admin.emergency-login.temporary-password');
+            }
+        }
+
         $user->email = $bootstrapEmail;
         $user->first_name = $user->first_name ?: 'Emergency';
         $user->last_name = $user->last_name ?: 'Admin';
         $user->name = trim(($user->first_name ?? 'Emergency') . ' ' . ($user->last_name ?? 'Admin'));
-        $user->user_role = $bootstrapRole;
+        if ($newUser) {
+            $user->user_role = $bootstrapRole;
+        }
         $user->status = 'active';
-        $user->password = $bootstrapPasswordHash !== ''
-            ? $bootstrapPasswordHash
-            : Hash::make($bootstrapPassword);
+        if ($newUser) {
+            $user->password = $bootstrapPasswordHash !== ''
+                ? $bootstrapPasswordHash
+                : Hash::make($bootstrapPassword);
+        }
 
         $emergencyIdentifier = 'emergency-admin-' . substr(hash('sha256', $bootstrapEmail), 0, 16);
         if (Schema::hasColumn('users', 'student_id') && empty($user->student_id)) {
@@ -425,7 +498,7 @@ class EmergencyAuthController extends Controller
         if (Schema::hasColumn('users', 'student_number') && empty($user->student_number)) {
             $user->student_number = $emergencyIdentifier;
         }
-        if (Schema::hasColumn('users', 'user_type')) {
+        if ($newUser && Schema::hasColumn('users', 'user_type')) {
             $user->user_type = $bootstrapRole === User::ROLE_ADMIN ? 'Assistant' : 'Regular';
         }
         if ($newUser && $bootstrapRole === User::ROLE_ADMIN && Schema::hasColumn('users', 'module_permissions')) {
@@ -515,6 +588,27 @@ class EmergencyAuthController extends Controller
         return redirect()
             ->route('system-admin.emergency-login')
             ->withErrors(['email' => 'Your emergency verification session expired. Sign in again to continue.']);
+    }
+
+    private function pendingTemporaryPasswordChange(Request $request): ?EmergencyAccount
+    {
+        $pending = $request->session()->get(self::TEMPORARY_PASSWORD_SESSION_KEY, []);
+        $id = (int) ($pending['account_id'] ?? 0);
+        $verifiedAt = (int) ($pending['verified_at'] ?? 0);
+        if ($id < 1 || $verifiedAt < 1 || now()->timestamp - $verifiedAt > self::MFA_PENDING_TTL_SECONDS) {
+            $request->session()->forget(self::TEMPORARY_PASSWORD_SESSION_KEY);
+            return null;
+        }
+
+        $account = EmergencyAccount::query()->find($id);
+        if (!$account || !$account->must_change_password
+            || !hash_equals((string) $pending['password_hash'], (string) $account->password_hash)
+            || !User::query()->where('email', $account->email)->whereIn('user_role', [User::ROLE_SUPERADMIN, 'super_admin'])->where('status', 'active')->exists()) {
+            $request->session()->forget(self::TEMPORARY_PASSWORD_SESSION_KEY);
+            return null;
+        }
+
+        return $account;
     }
 
     private function loginRateLimitKey(Request $request, string $email): string

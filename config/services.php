@@ -104,7 +104,6 @@ return [
         'password_hash' => env('EMERGENCY_ADMIN_PASSWORD_HASH'),
         'role' => env('EMERGENCY_ADMIN_ROLE', 'admin'),
         'totp_issuer' => env('EMERGENCY_TOTP_ISSUER', 'PUP Taguig Clinic'),
-        'email_otp_recipient' => env('EMERGENCY_EMAIL_OTP_RECIPIENT'),
     ],
 
     'student_notifications' => [

@@ -940,6 +940,9 @@
                 @if($step === 'credentials')
                     <h1 class="panel-title" id="emergency-login-title">Emergency Access</h1>
                     <p class="panel-copy">Use this portal only when the One Portal or the IdP is unavailable.</p>
+                @elseif($step === 'temporary-password')
+                    <h1 class="panel-title" id="emergency-login-title">Set Your Emergency Password</h1>
+                    <p class="panel-copy">Your temporary password must be replaced before emergency access is granted.</p>
                 @elseif($step === 'enroll')
                     <h1 class="panel-title" id="emergency-login-title">Set Up Authenticator</h1>
                     <p class="panel-copy">This account needs an authenticator app before it can access the clinic system.</p>
@@ -1010,6 +1013,20 @@
                         Login
                     </button>
                 </form>
+                @elseif($step === 'temporary-password')
+                    <p class="verification-meta">MFA verified for {{ $email }}. Choose a new password for emergency login only; your regular CareSync password will not change.</p>
+                    <form method="POST" action="{{ route('system-admin.emergency-login.temporary-password.update') }}" autocomplete="off">
+                        @csrf
+                        <div class="field">
+                            <label for="temporaryNewPassword">New emergency password</label>
+                            <div class="input-wrap"><input type="password" name="password" id="temporaryNewPassword" minlength="12" maxlength="255" required autocomplete="new-password"></div>
+                        </div>
+                        <div class="field">
+                            <label for="temporaryConfirmPassword">Confirm new password</label>
+                            <div class="input-wrap"><input type="password" name="password_confirmation" id="temporaryConfirmPassword" minlength="12" maxlength="255" required autocomplete="new-password"></div>
+                        </div>
+                        <button type="submit" class="submit">Set Password</button>
+                    </form>
                 @elseif($step === 'enroll')
                     <div class="enrollment-grid">
                         <div>
@@ -1054,6 +1071,7 @@
                 @elseif($step === 'enroll-verify')
                     <form method="POST" action="{{ route('system-admin.emergency-login.enroll.confirm') }}" autocomplete="off" data-mfa-code-form>
                         @csrf
+                        <div class="field"><label for="authenticator_name">Authenticator name</label><input id="authenticator_name" name="authenticator_name" type="text" maxlength="60" placeholder="e.g., Google Authenticator" value="{{ old('authenticator_name') }}" required></div>
                         <div class="otp-field" data-otp-field data-target="totp_code">
                             <span class="otp-field-label">6-digit code</span>
                             <div class="otp-inputs" aria-label="Six-digit authenticator code">

@@ -188,6 +188,12 @@
     }
 
     .personal-info-section { overflow: hidden; }
+    .emergency-password-section > p { margin: 0 16px 12px; color: var(--personal-muted); font-size: 12px; line-height: 1.5; }
+    .emergency-password-section > form:not(.emergency-password-form) { margin: 0 16px 14px; }
+    .emergency-password-form { padding-bottom: 14px; }
+    .emergency-password-form .personal-field input { min-height: 35px; padding: 6px 9px; border: 1px solid var(--personal-line); background: #fff; }
+    .emergency-password-form .personal-field input:focus { border-color: #a01229; outline: 2px solid rgba(160,18,41,.15); }
+    .emergency-password-form > div:last-child { grid-column: 1 / -1; padding: 8px 12px 0; }
     .personal-settings-form.is-editing .personal-info-section { position: relative; overflow: visible; }
     .personal-settings-form.is-editing .personal-info-section.is-dropdown-open { z-index: 5; }
     .personal-section-heading {
@@ -571,6 +577,8 @@
     }
     html[data-theme="dark"] .personal-settings-page .personal-field,
     html[data-theme="dark"] .personal-settings-page .personal-fields-grid { border-color: rgba(148, 163, 184, .16); }
+    html[data-theme="dark"] .emergency-password-section > p { color: #cbd5e1; }
+    html[data-theme="dark"] .emergency-password-form .personal-field input { background: #1e293b; border-color: #475569; color: #f8fafc; }
     html[data-theme="dark"] .personal-settings-page .personal-settings-form.is-editing .personal-field input[readonly] {
         color: #94a3b8;
         opacity: .62;
@@ -620,6 +628,64 @@
             border-top: 1px solid var(--personal-line);
         }
     }
+    .emergency-password-section .personal-password-action { display: flex; align-items: center; padding: 14px 16px; }
+    .primary-password-modal[hidden], .primary-password-stage[hidden], .primary-password-message[hidden], .primary-password-resend[hidden], .primary-password-resend button[hidden] { display: none !important; }
+    .primary-password-modal { position: fixed; inset: 0; z-index: 2147483500; display: flex; align-items: center; justify-content: center; padding: 20px; background: rgba(12, 18, 31, .78); backdrop-filter: blur(5px); }
+    .primary-password-dialog { width: min(100%, 650px); max-height: 90vh; display: flex; flex-direction: column; overflow: hidden; border: 1px solid #ad3a4e; border-radius: 17px; background: #fff; box-shadow: 0 24px 70px rgba(0,0,0,.3); }
+    .primary-password-header { display: flex; align-items: center; gap: 12px; padding: 17px 20px; background: linear-gradient(110deg,#791020,#a11830); color: #fff; }
+    .primary-password-header-icon { display: grid; place-items: center; flex: none; width: 39px; height: 39px; border: 1px solid rgba(255,255,255,.25); border-radius: 10px; background: rgba(255,255,255,.12); }
+    .primary-password-header-icon svg { width: 21px; height: 21px; }
+    .primary-password-header > div { flex: 1; min-width: 0; }
+    .primary-password-header h2 { margin: 0; color: #fff; font-size: 17px; }
+    .primary-password-header p { margin: 4px 0 0; color: #ffe8eb; font-size: 11px; }
+    .primary-password-close { display: grid; place-items: center; flex: none; width: 32px; height: 32px; border: 0; border-radius: 50%; background: rgba(255,255,255,.13); color: #fff; font-size: 25px; line-height: 1; cursor: pointer; }
+    .primary-password-close:hover, .primary-password-close:focus-visible { background: #facc15; color: #70131b; outline: none; }
+    .primary-password-body { overflow-y: auto; padding: 17px 20px 20px; }
+    .primary-password-account { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border: 1px solid #e6e1e7; border-radius: 11px; background: #faf7f8; }
+    .primary-password-avatar { display: grid; place-items: center; flex: none; width: 36px; height: 36px; border-radius: 50%; background: #f9e3e7; color: #8a1123; }
+    .primary-password-avatar svg { width: 21px; height: 21px; }
+    .primary-password-account > div { flex: 1; min-width: 0; }
+    .primary-password-account strong, .primary-password-account small { display: block; overflow-wrap: anywhere; }
+    .primary-password-account strong { color: #172033; font-size: 12px; }
+    .primary-password-account small { color: #657187; font-size: 10px; }
+    .primary-password-status { padding: 5px 8px; border-radius: 99px; background: #f9e3e7; color: #8a1123; font-size: 9px; font-weight: 800; }
+    .primary-password-stage { padding-top: 18px; }
+    .primary-password-stage h3 { margin: 0; color: #172033; font-size: 15px; }
+    .primary-password-stage > p { margin: 5px 0 15px; color: #657187; font-size: 11px; }
+    .primary-password-methods { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 12px; }
+    .primary-password-methods button { display: grid; justify-items: start; align-content: start; gap: 7px; min-height: 122px; padding: 14px; border: 1px solid #e1dfe6; border-radius: 12px; background: #fff; text-align: left; cursor: pointer; }
+    .primary-password-methods button:hover:not(:disabled), .primary-password-methods button:focus-visible:not(:disabled) { border-color: #9e1530; background: #fff5f6; outline: 2px solid rgba(158,21,48,.12); }
+    .primary-password-methods button:disabled { opacity: .56; cursor: not-allowed; }
+    .primary-password-methods svg { width: 27px; height: 27px; padding: 5px; border-radius: 8px; background: #fae7ea; color: #8a1123; }
+    .primary-password-methods strong { color: #172033; font-size: 12px; }
+    .primary-password-methods small { color: #657187; font-size: 10px; line-height: 1.4; overflow-wrap: anywhere; }
+    .primary-password-back { margin: 0 0 11px; padding: 0; border: 0; background: none; color: #8a1123; font-size: 11px; font-weight: 800; cursor: pointer; }
+    .primary-password-digits { display: flex; gap: 8px; margin: 15px 0 6px; }
+    .primary-password-digits input { width: min(46px,calc((100% - 40px)/6)); height: 51px; border: 1px solid #d8dee8; border-radius: 9px; background: #fff; color: #172033; text-align: center; font-size: 22px; font-weight: 800; }
+    .primary-password-digits input:focus { border-color: #9e1530; outline: 2px solid rgba(158,21,48,.15); }
+    .primary-password-resend { display: flex; align-items: center; gap: 10px; margin: 5px 0 15px !important; }
+    .primary-password-resend button { padding: 0; border: 0; background: none; color: #8a1123; font: inherit; font-weight: 800; cursor: pointer; }
+    .primary-password-verify { margin-top: 9px; }
+    .primary-password-verified { display: inline-flex; align-items: center; gap: 6px; margin-bottom: 10px; padding: 5px 9px; border-radius: 99px; background: #e4f5e8; color: #146b36; font-size: 10px; font-weight: 800; }
+    .primary-password-verified svg { width: 14px; height: 14px; }
+    .primary-password-form { display: grid; gap: 11px; margin-top: 14px; }
+    .primary-password-form label { display: grid; gap: 5px; color: #172033; font-size: 11px; font-weight: 800; }
+    .primary-password-form input { width: 100%; min-height: 38px; padding: 8px 10px; border: 1px solid #d8dee8; border-radius: 8px; background: #fff; color: #172033; font: inherit; font-size: 12px; }
+    .primary-password-form input:focus { border-color: #9e1530; outline: 2px solid rgba(158,21,48,.15); }
+    .primary-password-row { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 10px; }
+    .primary-password-footer { display: flex; justify-content: flex-end; margin-top: 4px; padding-top: 13px; border-top: 1px solid #e6e1e7; }
+    .primary-password-message { margin: 12px 0 0; padding: 9px 11px; border-radius: 8px; background: #e7f7eb; color: #166534; font-size: 11px; }
+    .primary-password-message.is-error { background: #fff0f2; color: #9b1c2a; }
+    html[data-theme="dark"] .primary-password-dialog { background: #111c2f; }
+    html[data-theme="dark"] .primary-password-account, html[data-theme="dark"] .primary-password-methods button { background: #17243a; border-color: #40506b; }
+    html[data-theme="dark"] .primary-password-account strong, html[data-theme="dark"] .primary-password-stage h3, html[data-theme="dark"] .primary-password-methods strong, html[data-theme="dark"] .primary-password-form label { color: #f8fafc; }
+    html[data-theme="dark"] .primary-password-account small, html[data-theme="dark"] .primary-password-stage > p, html[data-theme="dark"] .primary-password-methods small { color: #cbd5e1; }
+    html[data-theme="dark"] .primary-password-digits input, html[data-theme="dark"] .primary-password-form input { background: #17243a; border-color: #475569; color: #f8fafc; }
+    html[data-theme="dark"] .primary-password-footer { border-color: #40506b; }
+    html[data-theme="dark"] .primary-password-methods button:hover:not(:disabled) { background: #342333; }
+    html[data-theme="dark"] .primary-password-message { background: #153525; color: #b9f4ce; }
+    html[data-theme="dark"] .primary-password-message.is-error { background: #4b202b; color: #ffd7df; }
+    @media (max-width: 560px) { .primary-password-modal { padding: 10px; } .primary-password-header { padding: 14px; } .primary-password-body { padding: 14px; } .primary-password-methods, .primary-password-row { grid-template-columns: 1fr; } .primary-password-methods button { min-height: 0; } }
     .csp-settings-personal-1.csp-settings-personal-1.csp-settings-personal-1 { margin:0; padding-left:18px; }
 </style>
 @endpush
@@ -647,6 +713,11 @@
     };
     $reportPositionOther = $reportPositionChoice === 'Other' ? $reportPositionValue : '';
     $civilStatusValue = trim((string) old('civil_status', $cmsProfile['civil_status'] ?? ''));
+    $primaryResetGrant = session('emergency_password_reset_otp_verified', []);
+    $primaryPasswordVerified = $isPrimaryEmergencyDeveloper && is_array($primaryResetGrant)
+        && (int) ($primaryResetGrant['user_id'] ?? 0) === (int) $admin->getKey()
+        && strtolower((string) ($primaryResetGrant['email'] ?? '')) === strtolower((string) $admin->email)
+        && (int) ($primaryResetGrant['expires_at'] ?? 0) >= now()->timestamp;
 @endphp
 
 <div class="settings-section-page personal-settings-page">
@@ -849,9 +920,12 @@
         </div>
     </form>
 
-    @if($emergencyAccount)
-        <section class="personal-info-section">
+    @if($isPrimaryEmergencyDeveloper || $emergencyAccount)
+        <section class="personal-info-section emergency-password-section">
             <div class="personal-section-heading"><x-outline-icon name="shield-check" /><span>Emergency Account Password</span></div>
+            @if($isPrimaryEmergencyDeveloper)
+                <div class="personal-fields-grid personal-password-action"><button type="button" class="settings-save-btn" data-primary-password-open>Reset Password</button></div>
+            @else
             <p>Request developer approval before changing the password for {{ $emergencyAccount->email }}.</p>
             @if($emergencyPasswordRequest?->status === 'pending')
                 <p>Your password-change request is pending developer approval.</p>
@@ -861,7 +935,7 @@
                     @csrf
                     <button type="submit" class="settings-save-btn">Send Email OTP</button>
                 </form>
-                <form method="POST" action="{{ route('admin.emergency-password.update') }}" class="personal-fields-grid basic" autocomplete="off">
+                <form method="POST" action="{{ route('admin.emergency-password.update') }}" class="personal-fields-grid basic emergency-password-form" autocomplete="off">
                     @csrf
                     @method('PUT')
                     <div class="personal-field"><label for="emergency_current_password">Current password</label><input id="emergency_current_password" name="current_password" type="password" required></div>
@@ -876,11 +950,257 @@
                     <button type="submit" class="settings-save-btn">Request Password Change</button>
                 </form>
             @endif
+            @endif
         </section>
+    @endif
+
+    @if($isPrimaryEmergencyDeveloper)
+        <div class="primary-password-modal" id="primaryPasswordModal" hidden aria-hidden="true"
+             data-send-url="{{ route('admin.emergency-credentials.otp.send') }}"
+             data-verify-url="{{ route('admin.emergency-credentials.otp.verify') }}"
+             data-cancel-url="{{ route('admin.emergency-credentials.otp.cancel') }}"
+             data-csrf="{{ csrf_token() }}">
+            <section class="primary-password-dialog" role="dialog" aria-modal="true" aria-labelledby="primaryPasswordTitle" aria-describedby="primaryPasswordDescription">
+                <header class="primary-password-header">
+                    <span class="primary-password-header-icon" aria-hidden="true"><x-outline-icon name="shield-check" /></span>
+                    <div><h2 id="primaryPasswordTitle">Reset Primary Password</h2><p id="primaryPasswordDescription">Verify your identity before setting a new emergency password.</p></div>
+                    <button type="button" class="primary-password-close" data-primary-password-close aria-label="Close reset password dialog">&times;</button>
+                </header>
+                <div class="primary-password-body">
+                    <div class="primary-password-account"><span class="primary-password-avatar" aria-hidden="true"><x-outline-icon name="user-circle" /></span><div><strong>{{ $profileName }}</strong><small>{{ $admin->email }}</small></div><span class="primary-password-status">Primary Account</span></div>
+                    <p class="primary-password-message" data-password-message role="status" aria-live="polite" hidden></p>
+
+                    <div class="primary-password-stage" data-password-stage="choice">
+                        <h3>Choose a verification method</h3>
+                        <p>Your password fields will appear after successful verification.</p>
+                        <div class="primary-password-methods">
+                            <button type="button" data-password-method="email"><x-outline-icon name="envelope" /><strong>Email OTP</strong><small>Send a code to {{ $admin->email }}</small></button>
+                            <button type="button" data-password-method="totp" @disabled(!$hasPrimaryEmergencyAuthenticator)><x-outline-icon name="shield-check" /><strong>Authenticator</strong><small>{{ $hasPrimaryEmergencyAuthenticator ? 'Use the code from your authenticator app' : 'No authenticator is configured' }}</small></button>
+                        </div>
+                    </div>
+
+                    <div class="primary-password-stage" data-password-stage="code" hidden>
+                        <button type="button" class="primary-password-back" data-password-back>&larr; Verification methods</button>
+                        <h3 data-password-code-title>Enter verification code</h3>
+                        <p data-password-code-description></p>
+                        <div class="primary-password-digits" role="group" aria-label="Six-digit verification code">
+                            @for($digit = 0; $digit < 6; $digit++)
+                                <input type="text" inputmode="numeric" pattern="[0-9]" maxlength="1" aria-label="Digit {{ $digit + 1 }}" data-password-digit @if($digit === 0) autocomplete="one-time-code" @endif>
+                            @endfor
+                        </div>
+                        <p class="primary-password-resend" data-password-resend-wrap hidden><span data-password-countdown></span><button type="button" data-password-resend hidden>Resend OTP</button></p>
+                        <button type="button" class="settings-save-btn primary-password-verify" data-password-verify>Confirm Code</button>
+                    </div>
+
+                    <div class="primary-password-stage" data-password-stage="password" hidden>
+                        <div class="primary-password-verified"><x-outline-icon name="check" /> Identity verified</div>
+                        <h3>Set your new password</h3>
+                        <p>Your emergency sign-in and matching database credentials will be updated together.</p>
+                        <form method="POST" action="{{ route('admin.emergency-accounts.primary.password') }}" class="primary-password-form" autocomplete="off">
+                            @csrf @method('PUT')
+                            <input type="hidden" name="password_flow" value="primary">
+                            <label for="primary_emergency_current_password">Current emergency password<input id="primary_emergency_current_password" name="current_password" type="password" required autocomplete="current-password"></label>
+                            <div class="primary-password-row">
+                                <label for="primary_emergency_new_password">New password<input id="primary_emergency_new_password" name="password" type="password" minlength="12" required autocomplete="new-password"></label>
+                                <label for="primary_emergency_confirm_password">Confirm new password<input id="primary_emergency_confirm_password" name="password_confirmation" type="password" minlength="12" required autocomplete="new-password"></label>
+                            </div>
+                            <footer class="primary-password-footer"><button type="submit" class="settings-save-btn">Reset Password</button></footer>
+                        </form>
+                    </div>
+                </div>
+            </section>
+        </div>
     @endif
 
     <div class="personal-note"><x-outline-icon name="information-circle" /> <span>Keep your personal information up to date to ensure accurate and secure communication within the clinic management system.</span></div>
 </div>
+
+@if($isPrimaryEmergencyDeveloper)
+<script nonce="{{ request()->attributes->get('csp_nonce') }}">
+document.addEventListener('DOMContentLoaded', () => {
+    const modal = document.getElementById('primaryPasswordModal');
+    const openButton = document.querySelector('[data-primary-password-open]');
+    if (!modal || !openButton) return;
+    // Keep the backdrop above the layout's sticky header, sidebar and floating controls.
+    document.body.appendChild(modal);
+    const digits = Array.from(modal.querySelectorAll('[data-password-digit]'));
+    const message = modal.querySelector('[data-password-message]');
+    const resendWrap = modal.querySelector('[data-password-resend-wrap]');
+    const countdown = modal.querySelector('[data-password-countdown]');
+    const resendButton = modal.querySelector('[data-password-resend]');
+    const verifyButton = modal.querySelector('[data-password-verify]');
+    const codeTitle = modal.querySelector('[data-password-code-title]');
+    const codeDescription = modal.querySelector('[data-password-code-description]');
+    let method = null;
+    let deadline = 0;
+    let timer = null;
+    let generation = 0;
+    let previousFocus = null;
+    let pendingAction = null;
+    let cancellation = Promise.resolve();
+
+    const showStage = name => {
+        modal.querySelectorAll('[data-password-stage]').forEach(stage => { stage.hidden = stage.dataset.passwordStage !== name; });
+    };
+    const showMessage = (text, error = false) => {
+        message.textContent = text;
+        message.classList.toggle('is-error', error);
+        message.hidden = !text;
+    };
+    const stopCountdown = () => { if (timer) clearInterval(timer); timer = null; deadline = 0; };
+    const startCountdown = seconds => {
+        stopCountdown();
+        resendWrap.hidden = false;
+        deadline = Date.now() + Math.max(0, Number(seconds) || 0) * 1000;
+        const update = () => {
+            const remaining = Math.max(0, Math.ceil((deadline - Date.now()) / 1000));
+            countdown.textContent = remaining ? `Resend in ${String(Math.floor(remaining / 60)).padStart(2, '0')}:${String(remaining % 60).padStart(2, '0')}` : '';
+            resendButton.hidden = remaining > 0;
+            if (!remaining) stopCountdown();
+        };
+        update();
+        if (deadline) timer = setInterval(update, 1000);
+    };
+    const post = async (url, payload = {}) => {
+        const response = await fetch(url, { method: 'POST', credentials: 'same-origin', headers: {
+            'Accept': 'application/json', 'Content-Type': 'application/json', 'X-CSRF-TOKEN': modal.dataset.csrf,
+        }, body: JSON.stringify(payload) });
+        const data = await response.json().catch(() => ({}));
+        if (!response.ok || !data.success) throw Object.assign(new Error(data.message || 'Could not complete verification. Please try again.'), { retryAfter: data.retry_after || 0 });
+        return data;
+    };
+    const clearCode = () => { digits.forEach(input => { input.value = ''; }); };
+    const reset = () => {
+        generation++;
+        method = null;
+        stopCountdown();
+        resendWrap.hidden = true;
+        clearCode();
+        modal.querySelector('.primary-password-form').reset();
+        verifyButton.disabled = false;
+        showMessage('');
+        showStage('choice');
+    };
+    const cancel = () => post(modal.dataset.cancelUrl).catch(() => {});
+    const close = () => {
+        if (modal.hidden) return;
+        const inFlight = pendingAction;
+        reset();
+        modal.hidden = true;
+        modal.setAttribute('aria-hidden', 'true');
+        document.body.style.overflow = '';
+        cancellation = Promise.resolve(inFlight).catch(() => {}).then(cancel);
+        previousFocus?.focus();
+    };
+    const open = (resume = false) => {
+        previousFocus = document.activeElement;
+        reset();
+        if (!resume) cancellation = cancellation.then(cancel);
+        modal.hidden = false;
+        modal.setAttribute('aria-hidden', 'false');
+        document.body.style.overflow = 'hidden';
+        modal.querySelector('[data-password-method="email"]').focus();
+    };
+    const sendEmail = async () => {
+        const run = ++generation;
+        verifyButton.disabled = true;
+        resendButton.disabled = true;
+        showMessage('Sending your verification code…');
+        try {
+            await cancellation;
+            if (run !== generation || modal.hidden) return;
+            const request = post(modal.dataset.sendUrl);
+            pendingAction = request;
+            const data = await request;
+            if (run !== generation || modal.hidden) return;
+            showMessage('Code sent to your emergency email. It expires in 5 minutes.');
+            startCountdown(data.retry_after || 45);
+            digits[0].focus();
+        } catch (error) {
+            if (run !== generation || modal.hidden) return;
+            showMessage(error.message, true);
+            if (error.retryAfter) startCountdown(error.retryAfter);
+        } finally {
+            pendingAction = null;
+            if (run === generation) { verifyButton.disabled = false; resendButton.disabled = false; }
+        }
+    };
+
+    openButton.addEventListener('click', () => open());
+    modal.querySelector('[data-primary-password-close]').addEventListener('click', close);
+    modal.addEventListener('click', event => { if (event.target === modal) close(); });
+    document.addEventListener('keydown', event => { if (event.key === 'Escape' && !modal.hidden) close(); });
+    modal.querySelectorAll('[data-password-method]').forEach(button => button.addEventListener('click', () => {
+        method = button.dataset.passwordMethod;
+        clearCode();
+        showMessage('');
+        codeTitle.textContent = method === 'email' ? 'Enter Email OTP' : 'Enter Authenticator Code';
+        codeDescription.textContent = method === 'email' ? 'Enter the 6-digit code sent to your email.' : 'Enter the current 6-digit code from your authenticator app.';
+        resendWrap.hidden = method !== 'email';
+        showStage('code');
+        if (method === 'email') sendEmail(); else digits[0].focus();
+    }));
+    modal.querySelector('[data-password-back]').addEventListener('click', () => {
+        const inFlight = pendingAction;
+        reset();
+        cancellation = Promise.resolve(inFlight).catch(() => {}).then(cancel);
+        modal.querySelector('[data-password-method="email"]').focus();
+    });
+    resendButton.addEventListener('click', sendEmail);
+    digits.forEach((input, index) => {
+        input.addEventListener('input', () => {
+            input.value = input.value.replace(/\D/g, '').slice(-1);
+            if (input.value && index < digits.length - 1) digits[index + 1].focus();
+        });
+        input.addEventListener('keydown', event => {
+            if (event.key === 'Backspace' && !input.value && index > 0) digits[index - 1].focus();
+        });
+        input.addEventListener('paste', event => {
+            const pasted = (event.clipboardData?.getData('text') || '').replace(/\D/g, '').slice(0, 6);
+            if (!pasted) return;
+            event.preventDefault();
+            pasted.split('').forEach((digit, offset) => { if (digits[index + offset]) digits[index + offset].value = digit; });
+            digits[Math.min(index + pasted.length, 5)].focus();
+        });
+    });
+    verifyButton.addEventListener('click', async () => {
+        const code = digits.map(input => input.value).join('');
+        if (code.length !== 6) { showMessage('Enter all six digits first.', true); return; }
+        const run = ++generation;
+        verifyButton.disabled = true;
+        showMessage('Checking your code…');
+        try {
+            await cancellation;
+            if (run !== generation || modal.hidden) return;
+            const request = post(modal.dataset.verifyUrl, { method, code });
+            pendingAction = request;
+            await request;
+            if (run !== generation || modal.hidden) return;
+            stopCountdown();
+            showMessage('');
+            showStage('password');
+            modal.querySelector('#primary_emergency_current_password').focus();
+        } catch (error) {
+            if (run !== generation || modal.hidden) return;
+            showMessage(error.message, true);
+            clearCode();
+            digits[0].focus();
+        } finally {
+            pendingAction = null;
+            if (run === generation) verifyButton.disabled = false;
+        }
+    });
+
+    if (@json(session('primary_password_modal') || old('password_flow') === 'primary')) {
+        open(true);
+        if (@json($primaryPasswordVerified)) showStage('password');
+        @if($errors->any())
+            showMessage(@json($errors->first()), true);
+        @endif
+    }
+});
+</script>
+@endif
 
 <script nonce="{{ request()->attributes->get('csp_nonce') }}">
 document.addEventListener('DOMContentLoaded', function () {

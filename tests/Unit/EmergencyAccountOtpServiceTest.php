@@ -28,4 +28,19 @@ class EmergencyAccountOtpServiceTest extends TestCase
         $this->assertTrue($service->verify(21, 'add', 'new@example.test', $code));
         $this->assertFalse($service->verify(21, 'add', 'new@example.test', $code));
     }
+
+    public function test_add_code_has_a_45_second_resend_cooldown(): void
+    {
+        Cache::flush();
+        Mail::shouldReceive('raw')->twice();
+        $service = new EmergencyAccountOtpService();
+
+        $this->assertTrue($service->send(21, 'add', 'new@example.test', 'new@example.test'));
+        $this->assertSame(45, $service->cooldownRemaining(21, 'add', 'new@example.test'));
+        $this->assertFalse($service->send(21, 'add', 'new@example.test', 'new@example.test'));
+
+        $this->travel(45)->seconds();
+        $this->assertSame(0, $service->cooldownRemaining(21, 'add', 'new@example.test'));
+        $this->assertTrue($service->send(21, 'add', 'new@example.test', 'new@example.test'));
+    }
 }

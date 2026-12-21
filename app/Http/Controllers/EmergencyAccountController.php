@@ -7,9 +7,11 @@ use App\Models\EmergencyAccount;
 use App\Models\EmergencyPasswordChangeRequest;
 use App\Models\User;
 use App\Services\EmergencyAccountOtpService;
+use App\Services\EmergencyTwoFactorService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Schema;
@@ -18,18 +20,40 @@ use Illuminate\View\View;
 
 class EmergencyAccountController extends Controller
 {
-    public function index(): View
+    public function index(Request $request, EmergencyTwoFactorService $twoFactor): View
     {
-        $this->developer();
+        $developer = $this->developer();
         abort_unless(Schema::hasTable('emergency_accounts') && Schema::hasTable('emergency_password_change_requests'), 503, 'Run database migrations to manage emergency accounts.');
+        $verifiedAdd = $request->session()->get('emergency_add_verified');
+        $verifiedAddEmail = is_array($verifiedAdd)
+            && ($verifiedAdd['developer_id'] ?? null) === (int) $developer->getKey()
+            && ($verifiedAdd['expires_at'] ?? 0) > now()->timestamp
+                ? (string) ($verifiedAdd['email'] ?? '') : '';
+
+        $primaryEmail = strtolower(trim((string) config('services.emergency.email', '')));
+        $accounts = EmergencyAccount::query()->latest()->get();
+        $accountNames = User::query()
+            ->whereIn('email', $accounts->pluck('email')->push($primaryEmail)->filter()->all())
+            ->get(['email', 'name', 'first_name', 'last_name'])
+            ->mapWithKeys(fn (User $user) => [
+                strtolower($user->email) => trim($user->name ?: ($user->first_name . ' ' . $user->last_name)),
+            ]);
 
         return view('admin.emergency-accounts', [
-            'primaryEmail' => strtolower(trim((string) config('services.emergency.email', ''))),
+            'primaryEmail' => $primaryEmail,
             'primaryRole' => (string) config('services.emergency.role', 'admin'),
-            'accounts' => EmergencyAccount::query()->latest()->get(),
+            'accountNames' => $accountNames,
+            'primaryAuthenticator' => $primaryEmail !== '' ? $twoFactor->authenticatorDetails($primaryEmail) : null,
+            'accountAuthenticators' => $accounts->mapWithKeys(fn (EmergencyAccount $account) => [
+                $account->getKey() => $twoFactor->authenticatorDetails($account->email),
+            ]),
+            'verifiedAddEmail' => $verifiedAddEmail,
+            'accounts' => $accounts,
             'candidates' => User::query()
-                ->where('user_role', User::ROLE_SUPERADMIN)
+                ->whereIn('user_role', [User::ROLE_SUPERADMIN, 'super_admin'])
                 ->where('status', 'active')
+                ->where('email', '!=', $primaryEmail)
+                ->whereNotIn('email', EmergencyAccount::query()->select('email'))
                 ->orderBy('name')
                 ->get(['id', 'name', 'first_name', 'last_name', 'email']),
             'requests' => EmergencyPasswordChangeRequest::query()
@@ -40,11 +64,42 @@ class EmergencyAccountController extends Controller
         ]);
     }
 
+    public function updateAuthenticatorName(Request $request, EmergencyTwoFactorService $twoFactor): RedirectResponse
+    {
+        $developer = $this->developer();
+        $validated = $request->validate([
+            'target' => ['required', 'string', 'regex:/^(primary|[1-9][0-9]*)$/'],
+            'authenticator_name' => ['required', 'string', 'max:60'],
+        ]);
+
+        $target = $validated['target'];
+        $account = $target === 'primary' ? null : EmergencyAccount::query()->findOrFail((int) $target);
+        $email = $account?->email ?? strtolower(trim((string) config('services.emergency.email', '')));
+        abort_if($email === '' || !$twoFactor->hasAuthenticator($email), 404);
+
+        $twoFactor->nameAuthenticator($email, $validated['authenticator_name']);
+        ActivityLog::create([
+            'user_id' => $developer->getKey(),
+            'user_name' => $developer->name ?: $developer->email,
+            'user_role' => $developer->user_role,
+            'action' => 'Named emergency authenticator',
+            'module' => 'Emergency Accounts',
+            'description' => 'Updated authenticator display name for ' . $email . '.',
+            'subject_type' => $account ? EmergencyAccount::class : User::class,
+            'subject_id' => $account?->getKey() ?? $developer->getKey(),
+            'status_code' => 200,
+            'ip_address' => $request->ip(),
+        ]);
+
+        return back()->with('success', 'Authenticator name saved.')
+            ->with('ea_modal', $target === 'primary' ? 'primaryModal' : 'manageAccount' . $target);
+    }
+
     public function sendOtp(Request $request, EmergencyAccountOtpService $otp): RedirectResponse
     {
         $developer = $this->developer();
         $validated = $request->validate([
-            'action' => ['required', 'in:add,reset,delete,approve,primary_reset'],
+            'action' => ['required', 'in:add,approve'],
             'target' => ['required', 'string', 'max:255'],
         ]);
         $action = $validated['action'];
@@ -54,88 +109,98 @@ class EmergencyAccountController extends Controller
             validator(['email' => $target], ['email' => ['required', 'email', 'max:255']])->validate();
             abort_if($target === strtolower(trim((string) config('services.emergency.email', ''))), 422, 'The primary emergency email is already configured.');
             abort_if(EmergencyAccount::query()->where('email', $target)->exists(), 422, 'This emergency account already exists.');
-            abort_unless(User::query()->where('email', $target)->where('user_role', User::ROLE_SUPERADMIN)->where('status', 'active')->exists(), 422, 'Select an active Super Admin from Account Access.');
+            abort_unless(User::query()->where('email', $target)->whereIn('user_role', [User::ROLE_SUPERADMIN, 'super_admin'])->where('status', 'active')->exists(), 422, 'Select an active Super Admin from Account Access.');
             $recipient = $target;
-        } elseif ($action === 'primary_reset') {
-            abort_unless($target === 'primary' && config('services.emergency.email'), 422);
-            $recipient = $developer->email;
+            if ($request->hasSession()) {
+                $request->session()->forget('emergency_add_verified');
+            }
         } elseif ($action === 'approve') {
             abort_unless(EmergencyPasswordChangeRequest::query()->whereKey($target)->where('status', 'pending')->exists(), 404);
-            $recipient = $developer->email;
-        } else {
-            abort_unless(EmergencyAccount::query()->whereKey($target)->exists(), 404);
             $recipient = $developer->email;
         }
 
         if (!$otp->send((int) $developer->getKey(), $action, $target, $recipient)) {
-            $response = back()->withErrors(['otp' => 'Wait 45 seconds before requesting another code.']);
+            $response = back()->withErrors(['otp' => 'Wait 45 seconds before requesting another code.'])
+                ->with('ea_modal', $this->modalFor($action, $target));
 
-            return $action === 'add' ? $response->withInput(['target' => $target]) : $response;
+
+            return $action === 'add' ? $response->with('ea_add_stage', 'otp')->withInput(['target' => $target]) : $response;
         }
 
-        $response = back()->with('success', 'Verification code sent to ' . $this->maskEmail($recipient) . '.');
+        $response = back()->with('success', 'Verification code sent to ' . $this->maskEmail($recipient) . '.')
+            ->with('ea_modal', $this->modalFor($action, $target));
 
-        return $action === 'add' ? $response->withInput(['target' => $target]) : $response;
+
+        return $action === 'add' ? $response->with('ea_add_stage', 'otp')->withInput(['target' => $target]) : $response;
     }
 
-    public function store(Request $request, EmergencyAccountOtpService $otp): RedirectResponse
+    public function verifyAddOtp(Request $request, EmergencyAccountOtpService $otp): RedirectResponse
+    {
+        $developer = $this->developer();
+        $validated = $request->validate([
+            'email' => ['required', 'email', 'max:255'],
+            'otp' => ['required', 'digits:6'],
+        ]);
+        $email = strtolower(trim($validated['email']));
+        abort_unless(User::query()->where('email', $email)->whereIn('user_role', [User::ROLE_SUPERADMIN, 'super_admin'])->where('status', 'active')->exists(), 422, 'Select an active Super Admin from Account Access.');
+        if (!$otp->verify((int) $developer->getKey(), 'add', $email, $validated['otp'])) {
+            return back()->withErrors(['otp' => 'The code is invalid or expired.'])
+                ->with('ea_add_stage', 'otp')->with('ea_modal', 'addAccountModal')->withInput(['target' => $email]);
+        }
+
+        $request->session()->put('emergency_add_verified', [
+            'developer_id' => (int) $developer->getKey(),
+            'email' => $email,
+            'expires_at' => now()->addMinutes(5)->timestamp,
+        ]);
+
+        return back()->with('success', 'Email verified. Set a temporary emergency password to finish adding this account.')
+            ->with('ea_add_stage', 'password')->with('ea_modal', 'addAccountModal')->withInput(['target' => $email]);
+    }
+
+    public function store(Request $request): RedirectResponse
     {
         $developer = $this->developer();
         $validated = $request->validate([
             'email' => ['required', 'email', 'max:255'],
             'password' => ['required', 'confirmed', 'max:255', Password::min(12)->mixedCase()->numbers()->symbols()],
-            'otp' => ['required', 'digits:6'],
         ]);
         $email = strtolower(trim($validated['email']));
         abort_if($email === strtolower(trim((string) config('services.emergency.email', ''))), 422, 'The primary emergency email is already configured.');
         abort_if(EmergencyAccount::query()->where('email', $email)->exists(), 422, 'This emergency account already exists.');
-        abort_unless(User::query()->where('email', $email)->where('user_role', User::ROLE_SUPERADMIN)->where('status', 'active')->exists(), 422, 'Select an active Super Admin from Account Access.');
-        if (!$otp->verify((int) $developer->getKey(), 'add', $email, $validated['otp'])) {
-            return back()->withErrors(['otp' => 'The code is invalid or expired.'])->withInput($request->except('password', 'password_confirmation', 'otp'));
+        abort_unless(User::query()->where('email', $email)->whereIn('user_role', [User::ROLE_SUPERADMIN, 'super_admin'])->where('status', 'active')->exists(), 422, 'Select an active Super Admin from Account Access.');
+        $verifiedAdd = $request->session()->get('emergency_add_verified');
+        if (!is_array($verifiedAdd) || ($verifiedAdd['developer_id'] ?? null) !== (int) $developer->getKey()
+            || ($verifiedAdd['expires_at'] ?? 0) <= now()->timestamp
+            || !hash_equals((string) ($verifiedAdd['email'] ?? ''), $email)) {
+            return back()->withErrors(['otp' => 'Verify the selected email before setting an emergency password.'])
+                ->withInput(['target' => $email])->with('ea_modal', 'addAccountModal');
         }
 
         $account = EmergencyAccount::create([
             'email' => $email,
             'password_hash' => Hash::make($validated['password']),
+            'must_change_password' => true,
             'role' => User::ROLE_SUPERADMIN,
             'email_verified_at' => now(),
             'created_by' => $developer->getKey(),
         ]);
         $this->audit($developer, 'Emergency Account Added', $account);
+        $request->session()->forget('emergency_add_verified');
 
-        return redirect()->route('admin.emergency-accounts')->with('success', 'Emergency account added. The account owner can now use emergency login and enroll MFA.');
+        return redirect()->route('admin.emergency-accounts')->with('success', 'Emergency account added. The owner must replace the temporary password after the first MFA verification.');
     }
 
-    public function resetPassword(Request $request, EmergencyAccount $account, EmergencyAccountOtpService $otp): RedirectResponse
+    public function destroy(EmergencyAccount $account, EmergencyTwoFactorService $twoFactor): RedirectResponse
     {
         $developer = $this->developer();
-        $validated = $request->validate([
-            'password' => ['required', 'confirmed', 'max:255', Password::min(12)->mixedCase()->numbers()->symbols()],
-            'otp' => ['required', 'digits:6'],
-        ]);
-        if (!$otp->verify((int) $developer->getKey(), 'reset', (string) $account->getKey(), $validated['otp'])) {
-            return back()->withErrors(['otp' => 'The code is invalid or expired.']);
-        }
+        DB::transaction(function () use ($account, $developer, $twoFactor): void {
+            $twoFactor->removeAccountSecurity($account->email);
+            $this->audit($developer, 'Emergency Account Deleted', $account);
+            $account->delete();
+        });
 
-        $account->update(['password_hash' => Hash::make($validated['password'])]);
-        $this->audit($developer, 'Emergency Password Reset', $account);
-        $this->notifyPasswordChanged($account->email);
-
-        return back()->with('success', 'Emergency password updated.');
-    }
-
-    public function destroy(Request $request, EmergencyAccount $account, EmergencyAccountOtpService $otp): RedirectResponse
-    {
-        $developer = $this->developer();
-        $validated = $request->validate(['otp' => ['required', 'digits:6']]);
-        if (!$otp->verify((int) $developer->getKey(), 'delete', (string) $account->getKey(), $validated['otp'])) {
-            return back()->withErrors(['otp' => 'The code is invalid or expired.']);
-        }
-
-        $this->audit($developer, 'Emergency Account Deleted', $account);
-        $account->delete();
-
-        return back()->with('success', 'Emergency account removed. Its clinic user was deactivated.');
+        return back()->with('success', 'Emergency access removed. The regular CareSync account remains active.');
     }
 
     public function requestPasswordChange(): RedirectResponse
@@ -179,6 +244,25 @@ class EmergencyAccountController extends Controller
         }
 
         return back()->with('success', 'Password-change request approved for 24 hours.');
+    }
+
+    public function reject(EmergencyPasswordChangeRequest $changeRequest): RedirectResponse
+    {
+        $developer = $this->developer();
+        abort_unless($changeRequest->status === 'pending', 409);
+
+        $changeRequest->update(['status' => 'rejected']);
+        if ($changeRequest->account) {
+            $this->audit($developer, 'Emergency Password Change Rejected', $changeRequest->account);
+            try {
+                Mail::raw('Your CareSync emergency password-change request was declined. Contact the system developer if you still need assistance.',
+                    fn ($message) => $message->to($changeRequest->account->email)->subject('Emergency password change declined'));
+            } catch (\Throwable $exception) {
+                report($exception);
+            }
+        }
+
+        return back()->with('success', 'Password-change request rejected.');
     }
 
     public function sendOwnOtp(EmergencyAccountOtpService $otp): RedirectResponse
@@ -262,6 +346,14 @@ class EmergencyAccountController extends Controller
         [$local, $domain] = array_pad(explode('@', $email, 2), 2, '');
 
         return substr($local, 0, 1) . '***@' . $domain;
+    }
+
+    private function modalFor(string $action, string $target): string
+    {
+        return match ($action) {
+            'add' => 'addAccountModal',
+            'approve' => 'requestModal' . $target,
+        };
     }
 
     private function notifyPasswordChanged(string $email): void

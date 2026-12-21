@@ -10,7 +10,8 @@ class EmergencyAccountOtpService
     public function send(int $actorId, string $action, string $target, string $recipient): bool
     {
         $key = $this->key($actorId, $action, $target);
-        if (!Cache::add($key . ':cooldown', true, now()->addSeconds(45))) {
+        $cooldownSeconds = 45;
+        if (!Cache::add($key . ':cooldown', now()->timestamp + $cooldownSeconds, now()->addSeconds($cooldownSeconds))) {
             return false;
         }
 
@@ -32,6 +33,11 @@ class EmergencyAccountOtpService
         ], now()->addMinutes(5));
 
         return true;
+    }
+
+    public function cooldownRemaining(int $actorId, string $action, string $target): int
+    {
+        return max(0, (int) Cache::get($this->key($actorId, $action, $target) . ':cooldown', 0) - now()->timestamp);
     }
 
     public function verify(int $actorId, string $action, string $target, string $code): bool
