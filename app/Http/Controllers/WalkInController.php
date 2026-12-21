@@ -214,7 +214,8 @@ class WalkInController extends Controller
                 'type' => $selection['label'], 'previous_approved_at' => $previous->approved_at->format('M d, Y, g:i A'),
             ];
         }
-        return ['category' => $submission->category ? app(\App\Services\HealthRecordCategoryFilter::class)->label($submission->category) : 'Not specified',
+        return ['submission_id' => $submission->id,
+            'category' => $submission->category ? app(\App\Services\HealthRecordCategoryFilter::class)->label($submission->category) : 'Not specified',
             'status' => strtolower((string) $submission->status), 'submitted' => (bool) $submission->submitted_at,
             'approved_at' => $submission->approved_at?->format('M d, Y, g:i A'), 'certificate_request' => $certificateRequest,
             'certificate_preparation_available' => (bool) $certificateRequest
@@ -2475,8 +2476,33 @@ class WalkInController extends Controller
         return 'Faculty';
     }
 
+    private function certificatePreparationDraftSubmission(array $draft, HealthProfile|EmployeeHealthProfile $profile): ?HealthFormSubmission
+    {
+        $submissionId = data_get($draft, 'certificate_preparation_submission_id')
+            ?: data_get($draft, 'medical_clearance.certificate_preparation_submission_id');
+        if (!is_numeric($submissionId) || (int) $submissionId < 1) return null;
+
+        $profileColumn = $profile instanceof EmployeeHealthProfile
+            ? 'employee_health_profile_id'
+            : 'health_profile_id';
+        $submission = HealthFormSubmission::query()
+            ->whereKey((int) $submissionId)
+            ->where($profileColumn, $profile->id)
+            ->where('user_id', $profile->user_id)
+            ->whereNotNull('submitted_at')
+            ->whereNull('approved_at')
+            ->first();
+
+        return $submission && in_array(strtolower((string) $submission->status), ['submitted', 'under_review'], true)
+            ? $submission
+            : null;
+    }
+
     private function employeeDraftPayload(EmployeeHealthProfile $profile, Request $request): array
     {
+        $draftData = is_array($profile->draft_data) ? $profile->draft_data : [];
+        $preparationSubmissionId = data_get($draftData, 'certificate_preparation_submission_id')
+            ?: data_get($draftData, 'medical_clearance.certificate_preparation_submission_id');
         $user = $profile->user;
         $name = trim((string) ($profile->name ?: trim(implode(' ', array_filter([
             $profile->first_name,
@@ -2524,6 +2550,8 @@ class WalkInController extends Controller
                     : $this->studentDraftTypeLabel($profile->health_form_category, $user?->student_type))
                 : trim((string) ($profile->health_form_category ?: 'Employee Health Form')),
             'status' => $status,
+            'draft_kind' => $preparationSubmissionId ? 'certificate_preparation' : 'health_form_assessment',
+            'certificate_preparation_submission_id' => $preparationSubmissionId ? (int) $preparationSubmissionId : null,
             'saved_at' => optional($profile->updated_at)->toIso8601String(),
             'search' => Str::lower(trim($name . ' ' . $email . ' ' . $employeeNumber)),
         ];
@@ -2569,6 +2597,13 @@ class WalkInController extends Controller
         $drafts = $this->employeeDraftQuery()
             ->get()
             ->filter(fn (EmployeeHealthProfile $profile) => is_array($profile->draft_data) && count($profile->draft_data) > 0)
+            ->filter(function (EmployeeHealthProfile $profile) {
+                $draft = is_array($profile->draft_data) ? $profile->draft_data : [];
+                $submissionId = data_get($draft, 'certificate_preparation_submission_id')
+                    ?: data_get($draft, 'medical_clearance.certificate_preparation_submission_id');
+
+                return !$submissionId || $this->certificatePreparationDraftSubmission($draft, $profile) !== null;
+            })
             ->map(fn (EmployeeHealthProfile $profile) => $this->employeeDraftPayload($profile, $request))
             ->values();
 
@@ -2580,8 +2615,13 @@ class WalkInController extends Controller
             ->latest('updated_at')
             ->get()
             ->filter(fn (HealthProfile $profile) => ($profile->final_review_draft_data['lookup_scope'] ?? null) === 'student_local'
-                && $this->isStudentOjtHealthProfileUser($profile->user))
+                && $this->isStudentOjtHealthProfileUser($profile->user)
+                && (!(data_get($profile->final_review_draft_data, 'certificate_preparation_submission_id')
+                    ?: data_get($profile->final_review_draft_data, 'medical_clearance.certificate_preparation_submission_id'))
+                    || $this->certificatePreparationDraftSubmission((array) $profile->final_review_draft_data, $profile) !== null))
             ->map(function (HealthProfile $profile) use ($request) {
+                $preparationSubmissionId = data_get($profile->final_review_draft_data, 'certificate_preparation_submission_id')
+                    ?: data_get($profile->final_review_draft_data, 'medical_clearance.certificate_preparation_submission_id');
                 $reference = trim((string) ($profile->student_number ?: $profile->user?->student_number
                     ?: $profile->reference_number ?: $profile->student_id));
                 $name = trim((string) ($profile->user?->name ?: implode(' ', array_filter([
@@ -2599,6 +2639,8 @@ class WalkInController extends Controller
                     'record_type' => 'Student',
                     'health_form_category' => $this->studentDraftCategory($profile),
                     'status' => 'Draft',
+                    'draft_kind' => $preparationSubmissionId ? 'certificate_preparation' : 'health_form_assessment',
+                    'certificate_preparation_submission_id' => $preparationSubmissionId ? (int) $preparationSubmissionId : null,
                     'saved_at' => optional($profile->updated_at)->toIso8601String(),
                     'search' => Str::lower($name . ' ' . $profile->user?->email . ' ' . $reference),
                 ];
@@ -2700,6 +2742,8 @@ class WalkInController extends Controller
             'certificate_details' => ['nullable', 'string', 'max:255'],
             'referral_type' => ['nullable', 'in:none,hospital_without_nurse,hospital_with_nurse,general,others'],
             'referral_details' => ['nullable', 'string', 'max:500'],
+            'laboratory_imaging_type' => ['nullable', 'in:laboratories_imaging,others'],
+            'laboratory_imaging_request' => ['nullable', 'string', 'max:500'],
             'item_id' => ['nullable', 'array', 'max:5'],
             'item_id.*' => ['nullable', 'integer', 'exists:items,id'],
             'issued_quantity' => ['nullable', 'array', 'max:5'],
@@ -3761,7 +3805,7 @@ PROMPT;
             $request->merge(array_fill_keys([
                 'condition_id', 'height', 'weight', 'temp', 'bp', 'pulse_rate',
                 'respiratory_rate', 'covid_status', 'covid_positive_date',
-                'referral_details',
+                'referral_details', 'laboratory_imaging_type', 'laboratory_imaging_request',
             ], null) + [
                 'referral_type' => 'none',
                 'item_id' => [],
@@ -3856,6 +3900,8 @@ PROMPT;
             ],
             'referral_type' => ['nullable', Rule::in(array_merge(['none'], $referralCodes, ['hospital_without_nurse', 'hospital_with_nurse', 'general', 'others']))],
             'referral_details' => 'required_if:referral_type,others|nullable|string|max:500',
+            'laboratory_imaging_type' => ['nullable', 'in:laboratories_imaging,others'],
+            'laboratory_imaging_request' => ['required_with:laboratory_imaging_type', 'nullable', 'string', 'max:500'],
             'item_id' => 'nullable|array|max:5',
             // Empty medicine rows are allowed; duplicate selected medicines are checked below.
             'item_id.*' => 'nullable|integer|exists:items,id',
@@ -4153,6 +4199,10 @@ PROMPT;
                 'certificate_details'  => $requiresCertificateDetails ? trim((string) $request->input('certificate_details')) : null,
                 'referral_type'        => $request->input('referral_type') ?: 'none',
                 'referral_details'     => $request->input('referral_type') === 'others' ? $request->input('referral_details') : null,
+                'laboratory_imaging_type' => in_array($request->input('laboratory_imaging_type'), ['laboratories_imaging', 'others'], true)
+                    ? $request->input('laboratory_imaging_type') : null,
+                'laboratory_imaging_request' => in_array($request->input('laboratory_imaging_type'), ['laboratories_imaging', 'others'], true)
+                    ? trim((string) $request->input('laboratory_imaging_request')) : null,
                 // Keep the first line in the legacy columns for existing reports and exports.
                 'medicine'             => $firstMedicine['medicine'] ?? 'None',
                 'item_id'              => $firstMedicine['item_id'] ?? null,

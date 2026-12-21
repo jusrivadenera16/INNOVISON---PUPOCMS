@@ -3,6 +3,7 @@
 use App\Http\Controllers\AdminAssistantController;
 use App\Http\Controllers\AdminController;
 use App\Http\Controllers\DeveloperTestAccountController;
+use App\Http\Controllers\EmergencyAccountController;
 use App\Http\Controllers\AdminGlobalSearchController;
 use App\Http\Controllers\AdminUserController;
 use App\Http\Controllers\AppointmentController;
@@ -564,6 +565,13 @@ Route::middleware(['admin.guard', 'account.active', 'idp.session', 'audit'])->gr
             Route::put('/admin/developer-tools/test-accounts/{userId}', [DeveloperTestAccountController::class, 'update'])->middleware('throttle:10,1')->name('admin.developer-tools.test-accounts.update');
             Route::delete('/admin/developer-tools/test-accounts/{userId}', [DeveloperTestAccountController::class, 'destroy'])->middleware('throttle:5,1')->name('admin.developer-tools.test-accounts.destroy');
             Route::get('/admin/api-testing', [AdminController::class, 'apiTesting'])->name('admin.api-testing');
+            Route::get('/admin/emergency-accounts', [EmergencyAccountController::class, 'index'])->name('admin.emergency-accounts');
+            Route::post('/admin/emergency-accounts/otp', [EmergencyAccountController::class, 'sendOtp'])->middleware('throttle:3,1')->name('admin.emergency-accounts.otp');
+            Route::post('/admin/emergency-accounts', [EmergencyAccountController::class, 'store'])->middleware('throttle:5,1')->name('admin.emergency-accounts.store');
+            Route::put('/admin/emergency-accounts/primary/password', [AdminController::class, 'resetPrimaryEmergencyPassword'])->middleware('throttle:5,1')->name('admin.emergency-accounts.primary.password');
+            Route::put('/admin/emergency-accounts/{account}/password', [EmergencyAccountController::class, 'resetPassword'])->middleware('throttle:5,1')->name('admin.emergency-accounts.password');
+            Route::delete('/admin/emergency-accounts/{account}', [EmergencyAccountController::class, 'destroy'])->middleware('throttle:5,1')->name('admin.emergency-accounts.destroy');
+            Route::put('/admin/emergency-accounts/requests/{changeRequest}/approve', [EmergencyAccountController::class, 'approve'])->middleware('throttle:5,1')->name('admin.emergency-accounts.requests.approve');
             Route::post('/admin/api-testing/sync-student-numbers', [AdminController::class, 'syncMissingStudentNumbers'])->name('admin.api-testing.sync-student-numbers');
             Route::get('/admin/api/health-monitor', [AdminController::class, 'apiHealthMonitor'])->name('admin.api.health-monitor');
             Route::get('/admin/api/error-logs', [AdminController::class, 'apiErrorLogs'])->name('admin.api.error-logs');
@@ -588,6 +596,7 @@ Route::middleware(['admin.guard', 'account.active', 'idp.session', 'audit'])->gr
     // Super Admin-only routes
     Route::middleware('role:superadmin')->group(function () {
         Route::put('/admin/api-testing/database/{table}/{id}', [AdminController::class, 'updateApiTestingDatabaseRecord'])->name('admin.api-testing.database.update');
+        Route::get('/admin/api-testing/database/users/{id}/health-profiles', [AdminController::class, 'apiTestingUserHealthProfiles'])->name('admin.api-testing.database.user.health-profiles');
 
         Route::get('/admin/student-assistants', [StudentAssistantController::class, 'index'])->name('admin.student-assistants.index');
         Route::post('/admin/student-assistants', [StudentAssistantController::class, 'store'])->name('admin.student-assistants.store');
@@ -615,6 +624,9 @@ Route::middleware(['admin.guard', 'account.active', 'idp.session', 'audit'])->gr
     Route::middleware('module.permission:settings.view')->group(function () {
         Route::get('/admin/settings', [AdminController::class, 'settings'])->name('admin.settings');
         Route::get('/admin/settings/personal-information', [AdminController::class, 'settingsPersonal'])->middleware('module.permission:settings.personal')->name('admin.settings.personal');
+        Route::post('/admin/settings/personal-information/emergency-password/request', [EmergencyAccountController::class, 'requestPasswordChange'])->middleware(['module.permission:settings.personal', 'throttle:3,1'])->name('admin.emergency-password.request');
+        Route::post('/admin/settings/personal-information/emergency-password/otp', [EmergencyAccountController::class, 'sendOwnOtp'])->middleware(['module.permission:settings.personal', 'throttle:3,1'])->name('admin.emergency-password.otp');
+        Route::put('/admin/settings/personal-information/emergency-password', [EmergencyAccountController::class, 'updateOwnPassword'])->middleware(['module.permission:settings.personal', 'throttle:5,1'])->name('admin.emergency-password.update');
         Route::get('/admin/settings/clinic-information', [AdminController::class, 'settingsClinic'])->middleware('module.permission:settings.clinic')->name('admin.settings.clinic');
         Route::get('/admin/settings/system-preferences', [AdminController::class, 'settingsPreferences'])->middleware('module.permission:settings.preferences')->name('admin.settings.preferences');
         Route::post('/admin/settings/system-preferences/school-year-reminder', [AdminController::class, 'handleSchoolYearReminder'])

@@ -387,7 +387,7 @@
                 </td>
                 <td>
                     <span class="meta-label">Date:</span>
-                    <span class="meta-value">{{ $generatedAt->format('M d, Y') }}</span>
+                    <span class="meta-value">{{ ($submissionDate ?? $generatedAt)->format('M d, Y') }}</span>
                 </td>
             </tr>
             <tr>

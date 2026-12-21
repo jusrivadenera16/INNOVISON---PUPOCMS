@@ -1237,6 +1237,8 @@
 
     .api-edit-content {
         width: min(720px, 100%);
+        max-height: min(90vh, 900px);
+        overflow-y: auto;
         border-radius: 24px;
         background: rgba(255,255,255,0.98);
         border: 1px solid rgba(127, 29, 45, 0.12);
@@ -1273,11 +1275,120 @@
         padding: 12px 14px;
     }
 
+    .api-edit-field input[readonly] {
+        background: #f1f3f6;
+        color: #485468;
+        cursor: default;
+    }
+
+    html[data-theme="dark"] .api-edit-field input[readonly] {
+        background: #202938;
+        color: #cbd5e1;
+    }
+
     .api-edit-actions {
         display: flex;
         justify-content: flex-end;
         gap: 10px;
         margin-top: 18px;
+    }
+
+    .api-profile-section {
+        margin-top: 24px;
+        padding-top: 18px;
+        border-top: 1px solid rgba(127, 29, 45, 0.16);
+    }
+
+    .api-profile-section h3 {
+        margin: 0 0 10px;
+        font-size: 16px;
+        color: #7f1d2d;
+    }
+
+    .api-profile-section p {
+        margin: 0 0 10px;
+        color: #64748b;
+        font-size: 13px;
+    }
+
+    .api-profile-section details {
+        margin-top: 8px;
+        border: 1px solid rgba(127, 29, 45, 0.16);
+        border-radius: 6px;
+        overflow: hidden;
+    }
+
+    .api-profile-section summary {
+        padding: 12px;
+        cursor: pointer;
+        font-weight: 700;
+        color: #7f1d2d;
+    }
+
+    .api-profile-section summary:hover,
+    .api-profile-section summary:focus-visible {
+        background: #ffdf60;
+        color: #650b1b;
+    }
+
+    .api-profile-fields {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 0 14px;
+        padding: 4px 12px 12px;
+    }
+
+    .api-profile-field {
+        min-width: 0;
+        padding: 8px 0;
+        border-top: 1px solid rgba(127, 29, 45, 0.1);
+        overflow-wrap: anywhere;
+    }
+
+    .api-profile-field small,
+    .api-profile-field strong {
+        display: block;
+    }
+
+    .api-profile-field small {
+        color: #64748b;
+        font-size: 11px;
+        text-transform: uppercase;
+    }
+
+    .api-profile-field strong {
+        margin-top: 3px;
+        color: #172033;
+        font-size: 13px;
+        font-weight: 600;
+        white-space: pre-wrap;
+    }
+
+    html[data-theme="dark"] .api-profile-section {
+        border-top-color: rgba(255, 255, 255, 0.15);
+    }
+
+    html[data-theme="dark"] .api-profile-section h3,
+    html[data-theme="dark"] .api-profile-section summary {
+        color: #f8fafc;
+    }
+
+    html[data-theme="dark"] .api-profile-section summary:hover,
+    html[data-theme="dark"] .api-profile-section summary:focus-visible {
+        color: #650b1b;
+    }
+
+    html[data-theme="dark"] .api-profile-section details,
+    html[data-theme="dark"] .api-profile-field {
+        border-color: rgba(255, 255, 255, 0.12);
+    }
+
+    html[data-theme="dark"] .api-profile-field strong {
+        color: #f8fafc;
+    }
+
+    @media (max-width: 600px) {
+        .api-profile-fields { grid-template-columns: 1fr; }
     }
 
     .api-search-form label {
@@ -2518,12 +2629,9 @@
             <button class="api-tab-button is-active" data-tab="tests">
                 <x-outline-icon name="code-bracket-square" /> API Tests
             </button>
-            <button class="api-tab-button" data-tab="health">
-                <x-outline-icon name="heart-pulse" /> Health Monitor
-            </button>
-            <button class="api-tab-button" data-tab="errors">
-                <x-outline-icon name="clipboard-document-list" /> Error Log
-            </button>
+            <a href="{{ route('admin.emergency-accounts') }}" class="api-tab-button">
+                <x-outline-icon name="shield-check" /> Emergency Accounts
+            </a>
             <button class="api-tab-button" data-tab="systems">
                 <x-outline-icon name="shield-check" /> System Status
             </button>
@@ -2970,69 +3078,6 @@
         </div>
         <!-- End Tab 1: API Tests -->
 
-        <!-- TAB 2: Health Monitor -->
-        <div class="api-tab-content" id="tab-health">
-            <button type="button" class="api-db-action-btn csp-api-testing-16" id="refreshHealthBtn">
-                🔄 Refresh Health Status
-            </button>
-            <div class="api-health-grid" id="healthGrid">
-                <div class="api-loading">
-                    <div class="api-loading-spinner"></div>
-                    <p>Checking system health...</p>
-                </div>
-            </div>
-        </div>
-        <!-- End Tab 2: Health Monitor -->
-
-        <!-- TAB 3: Error Log -->
-        <div class="api-tab-content" id="tab-errors">
-            <div class="csp-api-testing-15">
-                <div>
-                    <label for="errorHours" class="csp-api-testing-14">Hours</label>
-                    <select id="errorHours" class="csp-api-testing-13">
-                        <option value="1">Last 1 Hour</option>
-                        <option value="6">Last 6 Hours</option>
-                        <option value="24" selected>Last 24 Hours</option>
-                        <option value="168">Last 7 Days</option>
-                    </select>
-                </div>
-                <div>
-                    <label for="errorSystem" class="csp-api-testing-14">System</label>
-                    <select id="errorSystem" class="csp-api-testing-13">
-                        <option value="">All Systems</option>
-                        <option value="pupt">PUPT</option>
-                        <option value="dental">Dental</option>
-                        <option value="sis">SIS</option>
-                        <option value="puptas">PUPTAS</option>
-                        <option value="guisis">GuiSIS</option>
-                        <option value="one_portal">One Portal</option>
-                    </select>
-                </div>
-                <button type="button" class="api-db-action-btn" id="loadErrorsBtn">
-                    Load Errors
-                </button>
-                <div id="errorStats" class="csp-api-testing-12"></div>
-            </div>
-            <table class="api-error-log-table" id="errorTable">
-                <thead>
-                    <tr>
-                        <th>System</th>
-                        <th>Endpoint</th>
-                        <th>Error Code</th>
-                        <th>Affected Account</th>
-                        <th>Attempts</th>
-                        <th>Message</th>
-                        <th>Response Time</th>
-                        <th>Timestamp</th>
-                    </tr>
-                </thead>
-                <tbody id="errorBody">
-                    <tr><td colspan="8" class="csp-api-testing-8">Click "Load Errors" to fetch error logs</td></tr>
-                </tbody>
-            </table>
-        </div>
-        <!-- End Tab 3: Error Log -->
-
         <!-- TAB 4: System Status -->
         <div class="api-tab-content" id="tab-systems">
             <div class="api-health-grid" id="systemsGrid">
@@ -3056,6 +3101,11 @@
             @csrf
             @method('PUT')
             <div class="api-edit-grid" id="databaseEditFields"></div>
+            <section class="api-profile-section" id="databaseHealthProfiles" hidden>
+                <h3>Health Profiles</h3>
+                <p>Current profile data and saved health form versions. Read-only.</p>
+                <div id="databaseHealthProfilesContent" role="status" aria-live="polite"></div>
+            </section>
             <div class="api-edit-actions">
                 <button type="button" class="api-db-action-btn" id="closeDatabaseEditModal">Cancel</button>
                 <button type="submit" class="api-db-action-btn csp-api-testing-11">Save</button>
@@ -3085,9 +3135,7 @@
                 button.classList.add('is-active');
                 document.getElementById(`tab-${tabName}`).classList.add('is-active');
 
-                if (tabName === 'health') {
-                    loadHealthMonitor();
-                } else if (tabName === 'systems') {
+                if (tabName === 'systems') {
                     loadSystemStatus();
                 }
             });
@@ -3326,7 +3374,10 @@ Request: ${escapeApiLogValue(err.request_payload || 'N/A')}</pre>
         const dbEditModal = document.getElementById('databaseEditModal');
         const dbEditForm = document.getElementById('databaseEditForm');
         const dbEditFields = document.getElementById('databaseEditFields');
+        const dbHealthProfiles = document.getElementById('databaseHealthProfiles');
+        const dbHealthProfilesContent = document.getElementById('databaseHealthProfilesContent');
         const closeDbEditModal = document.getElementById('closeDatabaseEditModal');
+        let dbHealthProfileRequest;
 
         if (!form || !sourceField || !searchField || !systemField || !systemGroup) return;
 
@@ -3378,13 +3429,23 @@ Request: ${escapeApiLogValue(err.request_payload || 'N/A')}</pre>
         const fieldSets = {
             users: [
                 { name: 'first_name', label: 'First Name', type: 'text' },
+                { name: 'middle_name', label: 'Middle Name', type: 'text', readOnly: true },
                 { name: 'last_name', label: 'Last Name', type: 'text' },
+                { name: 'suffix_name', label: 'Suffix', type: 'text', readOnly: true },
                 { name: 'email', label: 'Email', type: 'email' },
+                { name: 'DOB', label: 'Date of Birth', type: 'text', readOnly: true },
+                { name: 'contact_no', label: 'Contact Number', type: 'text', readOnly: true },
                 { name: 'student_id', label: 'Student ID', type: 'text' },
                 { name: 'student_number', label: 'Student Number', type: 'text' },
                 { name: 'reference_number', label: 'Reference Number', type: 'text' },
+                { name: 'sis_reference_number', label: 'SIS Reference Number', type: 'text', readOnly: true },
                 { name: 'employee_number', label: 'Employee Number', type: 'text' },
+                { name: 'course', label: 'Course', type: 'text', readOnly: true },
+                { name: 'year', label: 'Year', type: 'text', readOnly: true },
+                { name: 'section', label: 'Section', type: 'text', readOnly: true },
                 { name: 'gender', label: 'Gender', type: 'text' },
+                { name: 'height', label: 'Height', type: 'text', readOnly: true },
+                { name: 'weight', label: 'Weight', type: 'text', readOnly: true },
                 {
                     name: 'clinic_account_type',
                     label: 'Account Type',
@@ -3397,6 +3458,7 @@ Request: ${escapeApiLogValue(err.request_payload || 'N/A')}</pre>
                         { value: 'faculty', label: 'Faculty' },
                         { value: 'non_teaching_staff', label: 'Non-teaching Staff / Admins' },
                         { value: 'dependent', label: 'Dependent' },
+                        { value: 'guest', label: 'Guest' },
                     ]
                 },
                 {
@@ -3425,8 +3487,11 @@ Request: ${escapeApiLogValue(err.request_payload || 'N/A')}</pre>
                         { value: 'transferee', label: 'Transferee' },
                     ]
                 },
-                { name: 'user_role', label: 'Role', type: 'select', options: ['student', 'student_assistant', 'admin', 'superadmin'] },
+                { name: 'user_type', label: 'User Type', type: 'text', readOnly: true },
+                { name: 'idp_role', label: 'IDP Role', type: 'text', readOnly: true },
+                { name: 'user_role', label: 'Role Destination', type: 'select', options: ['student', 'student_assistant', 'admin', 'superadmin'] },
                 { name: 'status', label: 'Status', type: 'select', options: ['active', 'inactive'] },
+                { name: 'is_health_profile_completed', label: 'Health Profile Completed', type: 'text', readOnly: true },
             ],
             admins: [
                 { name: 'first_name', label: 'First Name', type: 'text' },
@@ -3436,6 +3501,67 @@ Request: ${escapeApiLogValue(err.request_payload || 'N/A')}</pre>
                 { name: 'access_level', label: 'Access Level', type: 'text' },
                 { name: 'status', label: 'Status', type: 'select', options: ['active', 'inactive'] },
             ]
+        };
+
+        const appendDatabaseField = (container, label, value) => {
+            const field = document.createElement('div');
+            field.className = 'api-profile-field';
+            const name = document.createElement('small');
+            name.textContent = label;
+            const content = document.createElement('strong');
+            content.textContent = value === null || value === undefined || value === ''
+                ? 'Not recorded' : String(value);
+            field.append(name, content);
+            container.appendChild(field);
+        };
+
+        const appendProfileDetails = (container, label, fields) => {
+            const details = document.createElement('details');
+            const summary = document.createElement('summary');
+            summary.textContent = label;
+            details.appendChild(summary);
+            const grid = document.createElement('div');
+            grid.className = 'api-profile-fields';
+            if (fields.length) {
+                fields.forEach((field) => appendDatabaseField(grid, field.label, field.value));
+            } else {
+                appendDatabaseField(grid, 'Fields', 'No saved form fields');
+            }
+            details.appendChild(grid);
+            container.appendChild(details);
+        };
+
+        const loadDatabaseHealthProfiles = async (id) => {
+            dbHealthProfileRequest?.abort();
+            dbHealthProfileRequest = new AbortController();
+            dbHealthProfilesContent.textContent = 'Loading health profiles...';
+            try {
+                const response = await fetch(`{{ url('/admin/api-testing/database/users') }}/${encodeURIComponent(id)}/health-profiles`, {
+                    signal: dbHealthProfileRequest.signal,
+                    headers: { 'Accept': 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
+                    credentials: 'same-origin'
+                });
+                if (!response.ok) throw new Error('Unable to load health profiles');
+                const data = await response.json();
+                dbHealthProfilesContent.replaceChildren();
+                if (!data.profiles.length && !data.versions.length) {
+                    dbHealthProfilesContent.textContent = 'No health profiles or form versions found.';
+                    return;
+                }
+                data.profiles.forEach((profile) => appendProfileDetails(dbHealthProfilesContent, profile.label, profile.fields));
+                if (data.versions.length) {
+                    const heading = document.createElement('h3');
+                    heading.textContent = 'Health Form Versions';
+                    heading.style.marginTop = '18px';
+                    dbHealthProfilesContent.appendChild(heading);
+                    data.versions.forEach((version) => {
+                        const meta = [version.category, version.status, version.submitted_at].filter(Boolean).join(' | ');
+                        appendProfileDetails(dbHealthProfilesContent, `${version.label}${meta ? ' | ' + meta : ''}`, version.fields);
+                    });
+                }
+            } catch (error) {
+                if (error.name !== 'AbortError') dbHealthProfilesContent.textContent = 'Could not load health profiles. Reopen the record to retry.';
+            }
         };
 
         document.querySelectorAll('[data-db-edit]').forEach((button) => {
@@ -3454,6 +3580,7 @@ Request: ${escapeApiLogValue(err.request_payload || 'N/A')}</pre>
                 dbEditFields.innerHTML = '';
 
                 (fieldSets[table] || []).forEach((field) => {
+                    if (field.readOnly && !Object.prototype.hasOwnProperty.call(raw, field.name)) return;
                     const wrap = document.createElement('div');
                     wrap.className = 'api-edit-field';
                     if (field.type === 'select') {
@@ -3483,9 +3610,13 @@ Request: ${escapeApiLogValue(err.request_payload || 'N/A')}</pre>
                     } else {
                         control = document.createElement('input');
                         control.type = field.type;
-                        control.value = raw[field.name] || '';
+                        const value = raw[field.name];
+                        control.value = field.readOnly && typeof value === 'boolean'
+                            ? (value ? 'Yes' : 'No')
+                            : (value ?? '');
+                        control.readOnly = Boolean(field.readOnly);
                     }
-                    control.name = field.name;
+                    if (!field.readOnly) control.name = field.name;
                     control.required = Boolean(field.required);
                     wrap.appendChild(control);
                     dbEditFields.appendChild(wrap);
@@ -3507,14 +3638,24 @@ Request: ${escapeApiLogValue(err.request_payload || 'N/A')}</pre>
                 accountTypeField?.addEventListener('change', updateAccountSubtypeFields);
                 updateAccountSubtypeFields();
 
+                dbHealthProfileRequest?.abort();
+                dbHealthProfiles.hidden = table !== 'users';
+                if (table === 'users') {
+                    loadDatabaseHealthProfiles(id);
+                }
+
                 dbEditModal.classList.add('show');
             });
         });
 
         if (closeDbEditModal && dbEditModal) {
-            closeDbEditModal.addEventListener('click', () => dbEditModal.classList.remove('show'));
+            closeDbEditModal.addEventListener('click', () => {
+                dbHealthProfileRequest?.abort();
+                dbEditModal.classList.remove('show');
+            });
             dbEditModal.addEventListener('click', (event) => {
                 if (event.target === dbEditModal) {
+                    dbHealthProfileRequest?.abort();
                     dbEditModal.classList.remove('show');
                 }
             });

@@ -771,6 +771,40 @@ class ReportsController extends Controller
         $otherServices = $countsFor($consultations->filter(function ($consultation) use ($otherServiceNames): bool {
             return $otherServiceNames->contains(trim((string) $consultation->service));
         }));
+        $laboratoryImagingRecords = $consultations->filter(fn ($consultation) =>
+            $consultation->laboratory_imaging_type === 'laboratories_imaging'
+            && trim((string) $consultation->laboratory_imaging_request) !== ''
+        );
+        $laboratoryImagingDetails = $laboratoryImagingRecords
+            ->groupBy(fn ($consultation) => strtolower(trim((string) $consultation->laboratory_imaging_request)))
+            ->map(function (Collection $records) use ($countsFor): array {
+                $first = $records->first();
+
+                return [
+                    'name' => trim((string) $first->laboratory_imaging_request),
+                    'counts' => $countsFor($records),
+                ];
+            })
+            ->sortBy('name')
+            ->values()
+            ->all();
+        $otherRecommendationRecords = $consultations->filter(fn ($consultation) =>
+            $consultation->laboratory_imaging_type === 'others'
+            && trim((string) $consultation->laboratory_imaging_request) !== ''
+        );
+        $otherRecommendationDetails = $otherRecommendationRecords
+            ->groupBy(fn ($consultation) => strtolower(trim((string) $consultation->laboratory_imaging_request)))
+            ->map(function (Collection $records) use ($countsFor): array {
+                $first = $records->first();
+
+                return [
+                    'name' => trim((string) $first->laboratory_imaging_request),
+                    'counts' => $countsFor($records),
+                ];
+            })
+            ->sortBy('name')
+            ->values()
+            ->all();
 
         $onlineConsultations = $consultations->filter(
             fn ($consultation) => strtolower(trim((string) $consultation->consultation_source)) === 'online'
@@ -810,6 +844,14 @@ class ReportsController extends Controller
             'referrals' => $referrals,
             'clinic_document_services' => $clinicDocumentServices,
             'other_services' => $otherServices,
+            'laboratory_imaging' => [
+                'counts' => $countsFor($laboratoryImagingRecords),
+                'details' => $laboratoryImagingDetails,
+            ],
+            'other_recommendations' => [
+                'counts' => $countsFor($otherRecommendationRecords),
+                'details' => $otherRecommendationDetails,
+            ],
             'online_consultations' => $onlineRows,
         ];
     }
@@ -2852,6 +2894,7 @@ private function exportReportsPreview(Request $request, string $reportType)
 
     $dateFrom = $this->exportPreviewDate($request->query('date_from'), now()->startOfMonth());
     $dateTo = $this->exportPreviewDate($request->query('date_to'), now());
+    $submissionDate = $this->exportPreviewDate($request->query('submission_date'), now());
 
     if ($dateFrom->gt($dateTo)) {
         [$dateFrom, $dateTo] = [$dateTo, $dateFrom];
@@ -2861,6 +2904,7 @@ private function exportReportsPreview(Request $request, string $reportType)
     $baseExportQuery = [
         'date_from' => $dateFrom->toDateString(),
         'date_to' => $dateTo->toDateString(),
+        'submission_date' => $submissionDate->toDateString(),
     ];
     $healthFormsExtraQuery = collect([
         'course' => trim((string) $request->query('course', '')),
@@ -2973,6 +3017,7 @@ private function exportReportsPreview(Request $request, string $reportType)
         'hubUrl' => $hubUrl,
         'dateFrom' => $dateFrom,
         'dateTo' => $dateTo,
+        'submissionDate' => $submissionDate,
         'previewHeaders' => $previewHeaders,
         'previewRows' => $previewRows,
         'previewCount' => $previewCount,
@@ -3095,6 +3140,7 @@ private function exportPreviewTable(string $reportType, Carbon $dateFrom, Carbon
 
     if ($reportType === 'appointments') {
         $appointments = Appointment::query()
+            ->with(['user', 'consultation.medicalCondition'])
             ->whereBetween('date', [$dateFrom->toDateString(), $dateTo->toDateString()])
             ->orderByDesc('date')
             ->orderByDesc('time')
@@ -3103,12 +3149,13 @@ private function exportPreviewTable(string $reportType, Carbon $dateFrom, Carbon
             $appointment->apt_id ?: $appointment->id,
             $appointment->name ?: optional($appointment->user)->name ?: 'N/A',
             $appointment->service ?: 'N/A',
+            $appointment->consultation?->medicalCondition?->name ?: 'Not recorded',
             $appointment->date ? Carbon::parse($appointment->date)->format('M d, Y') : 'N/A',
             $appointment->time ? Carbon::parse($appointment->time)->format('g:i A') : 'N/A',
             ucfirst((string) $appointment->status),
         ]);
 
-        return [['Appointment ID', 'Patient', 'Service', 'Date', 'Time', 'Status'], $rows->take(10)->values(), $rows->count()];
+        return [['Appointment ID', 'Patient', 'Service', 'Medical Condition', 'Date', 'Time', 'Status'], $rows->take(10)->values(), $rows->count()];
     }
 
     if ($reportType === 'audit-trail') {
@@ -4203,6 +4250,7 @@ public function printReport(Request $request)
     $dateToInput = trim((string) $request->input('date_to', ''));
     $dateFrom = $dateFromInput !== '' ? Carbon::parse($dateFromInput)->startOfDay() : (clone $monthStart);
     $dateTo = $dateToInput !== '' ? Carbon::parse($dateToInput)->endOfDay() : (clone $monthEnd);
+    $submissionDate = $this->exportPreviewDate($request->input('submission_date'), now());
 
     if ($dateFrom->gt($dateTo)) {
         [$dateFrom, $dateTo] = [$dateTo, $dateFrom];
@@ -4257,9 +4305,7 @@ public function printReport(Request $request)
             default => "INVENTORY STOCK REPORT",
         };
         $data = $this->buildInventoryReportData($monthFilter, $inventoryScope);
-        $inventoryReportAsOf = $monthEnd->isCurrentMonth()
-            ? now()->endOfDay()
-            : (clone $monthEnd);
+        $inventoryReportAsOf = $dateTo->copy();
         $inventoryPreparedBy = auth('admin')->user() ?? auth()->user();
 
         if ($inventoryPreparedBy) {
@@ -4269,8 +4315,17 @@ public function printReport(Request $request)
     elseif ($type == 'appointment') {
     $title = "APPOINTMENT SUMMARY REPORT";
     // for date
-    $data = \App\Models\Appointment::whereBetween('date', [$dateFrom->toDateString(), $dateTo->toDateString()])
+    $data = \App\Models\Appointment::with(['user', 'consultation.medicalCondition'])
+            ->whereBetween('date', [$dateFrom->toDateString(), $dateTo->toDateString()])
             ->get();
+    $appointmentDispensings = \Illuminate\Support\Facades\Schema::hasTable('appointment_inventory_issuances')
+        ? \App\Models\AppointmentInventoryIssuance::query()
+            ->whereIn('appointment_id', $data->pluck('id'))
+            ->orderBy('issued_on')
+            ->orderBy('id')
+            ->get()
+            ->groupBy('appointment_id')
+        : collect();
     }
     elseif ($type == 'audit') {
         $title = "AUDIT TRAIL REPORT";
@@ -4323,6 +4378,7 @@ public function printReport(Request $request)
     if ($output === 'pdf' && class_exists(\Barryvdh\DomPDF\Facade\Pdf::class)) {
         $pdf = Pdf::loadView('admin.reports.print-reports', [
             'data' => $data,
+            'appointmentDispensings' => $appointmentDispensings ?? collect(),
             'type' => $type,
             'title' => $title,
             'monthFilter' => $monthFilter,
@@ -4336,6 +4392,7 @@ public function printReport(Request $request)
             'marServiceSummary' => $marServiceSummary ?? [],
             'dateFrom' => $dateFrom,
             'dateTo' => $dateTo,
+            'submissionDate' => $submissionDate,
             'isPdf' => true,
         ])->setPaper('a4', 'portrait');
 
@@ -4354,6 +4411,7 @@ public function printReport(Request $request)
 
     return response()->view('admin.reports.print-reports', [
         'data' => $data,
+        'appointmentDispensings' => $appointmentDispensings ?? collect(),
         'type' => $type,
         'title' => $title,
         'monthFilter' => $monthFilter,
@@ -4367,6 +4425,7 @@ public function printReport(Request $request)
         'marServiceSummary' => $marServiceSummary ?? [],
         'dateFrom' => $dateFrom,
         'dateTo' => $dateTo,
+        'submissionDate' => $submissionDate,
         'isPdf' => false,
         'pdfUnavailable' => $output === 'pdf',
     ])->withHeaders([

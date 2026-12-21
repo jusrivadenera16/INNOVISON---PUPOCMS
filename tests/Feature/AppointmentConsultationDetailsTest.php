@@ -118,6 +118,32 @@ class AppointmentConsultationDetailsTest extends TestCase
         $this->assertCount(1, $appointment->inventory_dispensing_payload['medicines']);
     }
 
+    public function test_summary_search_matches_medical_condition_and_actual_issued_items_only(): void
+    {
+        (require database_path('migrations/2026_12_04_000002_create_appointment_inventory_issuances_table.php'))->up();
+        DB::table('medical_conditions')->insert(['id' => 5, 'name' => 'Wound Care']);
+        DB::table('consultations')->where('id', 10)->update(['medical_condition_id' => 5]);
+        DB::table('consultation_medicines')->insert([
+            'consultation_id' => 10, 'medicine' => 'Prescribed Only', 'quantity' => 1, 'unit' => 'tablet',
+        ]);
+        DB::table('appointment_inventory_issuances')->insert([
+            ['appointment_id' => 20, 'item_name' => 'Sterile Bandage', 'item_category' => 'Supply',
+                'quantity' => 1, 'unit' => 'piece', 'issued_on' => '2026-11-29', 'request_token' => (string) \Illuminate\Support\Str::uuid()],
+            ['appointment_id' => 20, 'item_name' => 'Sterile Bandage', 'item_category' => 'Supply',
+                'quantity' => 1, 'unit' => 'piece', 'issued_on' => '2026-11-29', 'request_token' => (string) \Illuminate\Support\Str::uuid()],
+        ]);
+
+        foreach (['Wound Care', 'Sterile Bandage'] as $term) {
+            app()->instance('request', \Illuminate\Http\Request::create('/admin/appointments', 'GET', ['search' => $term]));
+            $page = app(AdminController::class)->appointments()->getData()['summaryPage'];
+            $this->assertSame(1, $page->total());
+            $this->assertSame(20, $page->first()->id);
+        }
+
+        app()->instance('request', \Illuminate\Http\Request::create('/admin/appointments', 'GET', ['search' => 'Prescribed Only']));
+        $this->assertSame(0, app(AdminController::class)->appointments()->getData()['summaryPage']->total());
+    }
+
     public function test_completed_appointment_includes_saved_medicines_supplies_and_encounter_details(): void
     {
         DB::table('consultation_medicines')->insert([

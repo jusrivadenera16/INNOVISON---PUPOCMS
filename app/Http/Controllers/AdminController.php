@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use Illuminate\Http\Request;
 use App\Models\User;
+use App\Models\EmergencyAccount;
 use App\Models\Announcement;
 use App\Models\Faq;
 use App\Models\Appointment;
@@ -58,6 +59,7 @@ use Illuminate\Validation\Rule;
 use App\Models\IntegrationClient;
 use App\Services\StudentNotificationMailer;
 use App\Services\EmergencyTwoFactorService;
+use App\Services\EmergencyAccountOtpService;
 use App\Services\MarClearanceIssuanceService;
 use App\Support\SensitiveLogRedactor;
 use App\Support\ClinicBranding;
@@ -2388,6 +2390,65 @@ class AdminController extends Controller
         $normalized = strtoupper($value);
 
         return in_array($normalized, ['', 'N/A', 'NA', 'NULL', 'NONE', 'UNKNOWN'], true) ? '' : $value;
+    }
+
+    public function apiTestingUserHealthProfiles(Request $request, int $id)
+    {
+        $actor = Auth::user();
+        abort_unless($actor instanceof User && $this->canAccessApiTesting($actor) && $this->isSuperadminAccount($actor), 403);
+
+        User::findOrFail($id);
+
+        $isFormField = static fn (string $key): bool => !preg_match(
+            '/(^id$|^user_id$|_user_id$|password|token|(^|_)pin($|_)|signature|photo|_encrypted$|_path$|_upload$|_document$|_proof$|^pdf_|^file_|^created_at$|^updated_at$|^deleted_at$|^final_review_|^notification_|^puptas_sync_|^resubmission_|^pullout_|^privacy_consent_|^medical_certificate$)/i',
+            $key
+        );
+        $fields = static function (array $values) use ($isFormField): array {
+            $result = [];
+            foreach ($values as $key => $value) {
+                if (!is_string($key) || !$isFormField($key)) {
+                    continue;
+                }
+                $result[] = [
+                    'label' => ucwords(str_replace('_', ' ', $key)),
+                    'value' => is_array($value) ? json_encode($value, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) : $value,
+                ];
+            }
+            return $result;
+        };
+
+        $profiles = [];
+        foreach ([
+            ['table' => 'health_profiles', 'model' => HealthProfile::class, 'label' => 'Student / Applicant Health Profile'],
+            ['table' => 'health_profile_emp', 'model' => EmployeeHealthProfile::class, 'label' => 'Employee Health Profile'],
+            ['table' => 'dependents_profiles', 'model' => \App\Models\DependentsProfile::class, 'label' => 'Dependent Profile'],
+            ['table' => 'guest_profiles', 'model' => \App\Models\GuestProfile::class, 'label' => 'Guest Profile'],
+        ] as $source) {
+            if (!Schema::hasTable($source['table'])) {
+                continue;
+            }
+            $profile = $source['model']::query()->where('user_id', $id)->first();
+            if ($profile) {
+                $profiles[] = ['label' => $source['label'], 'fields' => $fields($profile->toArray())];
+            }
+        }
+
+        $submissions = Schema::hasTable('health_form_submissions')
+            ? HealthFormSubmission::query()->where('user_id', $id)->orderByDesc('created_at')->orderByDesc('id')->get()
+            : collect();
+        $versionCount = $submissions->count();
+        $versions = $submissions->values()
+                ->map(function (HealthFormSubmission $submission, int $index) use ($fields, $versionCount): array {
+                    return [
+                        'label' => 'Version '.($versionCount - $index),
+                        'category' => $submission->category,
+                        'status' => $submission->status,
+                        'submitted_at' => optional($submission->submitted_at)->format('M d, Y g:i A'),
+                        'fields' => $fields($submission->snapshotProfile()),
+                    ];
+                })->all();
+
+        return response()->json(['profiles' => $profiles, 'versions' => $versions]);
     }
 
     public function updateApiTestingDatabaseRecord(Request $request, string $table, int $id)
@@ -8370,11 +8431,23 @@ public function updateClearance(Request $request, $id)
             $summaryQuery->where('status', $statusFilter);
         }
         if ($searchFilter !== '') {
-            $summaryQuery->where(function ($query) use ($searchFilter) {
+            $hasInventoryIssuances = Schema::hasTable('appointment_inventory_issuances');
+            $summaryQuery->where(function ($query) use ($searchFilter, $hasInventoryIssuances) {
                 $query->where('name', 'like', "%{$searchFilter}%")
                     ->orWhere('email', 'like', "%{$searchFilter}%")
                     ->orWhere('apt_id', 'like', "%{$searchFilter}%")
-                    ->orWhere('student_number', 'like', "%{$searchFilter}%");
+                    ->orWhere('student_number', 'like', "%{$searchFilter}%")
+                    ->orWhereHas('consultation.medicalCondition', function ($conditionQuery) use ($searchFilter) {
+                        $conditionQuery->where('name', 'like', "%{$searchFilter}%");
+                    });
+                if ($hasInventoryIssuances) {
+                    $query->orWhereExists(function ($issuanceQuery) use ($searchFilter) {
+                        $issuanceQuery->selectRaw('1')
+                            ->from('appointment_inventory_issuances')
+                            ->whereColumn('appointment_inventory_issuances.appointment_id', 'appointments.id')
+                            ->where('appointment_inventory_issuances.item_name', 'like', "%{$searchFilter}%");
+                    });
+                }
                 if (ctype_digit($searchFilter)) {
                     $query->orWhere('id', (int) $searchFilter);
                 }
@@ -8608,7 +8681,11 @@ public function updateClearance(Request $request, $id)
             ];
         });
 
-        return view('admin.appointments', compact('appointments', 'summaryPage', 'serviceOptions', 'period', 'dateFrom', 'dateTo', 'typeFilter', 'serviceFilter', 'statusFilter', 'searchFilter', 'perPage'));
+        $view = view('admin.appointments', compact('appointments', 'summaryPage', 'serviceOptions', 'period', 'dateFrom', 'dateTo', 'typeFilter', 'serviceFilter', 'statusFilter', 'searchFilter', 'perPage'));
+
+        return $request->ajax() && $request->boolean('summary_only')
+            ? $view->fragment('appointment-summary-table')
+            : $view;
     }
 
     public function inventory(?string $openedDraftId = null)
@@ -8766,7 +8843,14 @@ public function updateClearance(Request $request, $id)
             && Schema::hasTable('admins')
             && $this->isSuperadminAccount($admin);
 
-        return view('admin.settings-personal', compact('admin', 'settings', 'cmsProfile', 'reportIdentity', 'canEditReportCredentials', 'canEditReportPosition'));
+        $emergencyAccount = $admin && Schema::hasTable('emergency_accounts')
+            ? EmergencyAccount::query()->where('email', strtolower(trim((string) $admin->email)))->first()
+            : null;
+        $emergencyPasswordRequest = $emergencyAccount && Schema::hasTable('emergency_password_change_requests')
+            ? $emergencyAccount->passwordChangeRequests()->latest()->first()
+            : null;
+
+        return view('admin.settings-personal', compact('admin', 'settings', 'cmsProfile', 'reportIdentity', 'canEditReportCredentials', 'canEditReportPosition', 'emergencyAccount', 'emergencyPasswordRequest'));
     }
 
     private function myHealthProfileDocumentDefinitions(
@@ -11823,6 +11907,38 @@ public function inventorySummary()
         );
 
         return back()->with('success', 'Emergency access credentials updated.');
+    }
+
+    public function resetPrimaryEmergencyPassword(Request $request, EmergencyAccountOtpService $otp)
+    {
+        $user = $this->currentAdminUser();
+        abort_unless($user instanceof User && $this->canAccessApiTesting($user) && $this->isSuperadminAccount($user), 403);
+        $validated = $request->validate([
+            'password' => ['required', 'confirmed', 'max:255', \Illuminate\Validation\Rules\Password::min(12)->mixedCase()->numbers()->symbols()],
+            'otp' => ['required', 'digits:6'],
+        ]);
+        if (!$otp->verify((int) $user->getKey(), 'primary_reset', 'primary', $validated['otp'])) {
+            return back()->withErrors(['otp' => 'The code is invalid or expired.']);
+        }
+        if ($this->emergencyPasswordMatches($validated['password'])) {
+            return back()->withErrors(['password' => 'New password must differ from the current emergency password.']);
+        }
+
+        $passwordHash = Hash::make($validated['password']);
+        $this->writeEnvironmentValues([
+            'EMERGENCY_ADMIN_PASSWORD' => '',
+            'EMERGENCY_ADMIN_PASSWORD_HASH' => $passwordHash,
+        ]);
+        config(['services.emergency.password' => '', 'services.emergency.password_hash' => $passwordHash]);
+        $this->clearConfigurationCacheAfterEnvironmentWrite();
+
+        $email = strtolower(trim((string) config('services.emergency.email', '')));
+        if ($email !== '') {
+            User::query()->where('email', $email)->update(['password' => $passwordHash]);
+        }
+        $this->logDeveloperSecurityAction($user, 'Emergency Primary Password Reset', 'The primary emergency account password was changed.', 200);
+
+        return back()->with('success', 'Primary emergency password updated.');
     }
 
     public function updateMaintenancePolicy(Request $request)

@@ -1875,6 +1875,18 @@
         border-radius: 0 !important;
     }
 
+    #appointmentsSearchStatus {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        padding: 0;
+        margin: -1px;
+        overflow: hidden;
+        clip: rect(0, 0, 0, 0);
+        white-space: nowrap;
+        border: 0;
+    }
+
     .appointments-search-icon {
         width: 18px;
         height: 18px;
@@ -6242,8 +6254,8 @@
                 <span class="appointments-modern-icon"><x-outline-icon name="calendar-days" /></span>
                 <div class="appointments-modern-copy">
                     <span class="appointments-modern-label">Total Appointments</span>
-                    <strong>{{ $appointmentTotal }}</strong>
-                    <span>{{ $appointmentPeriodLabel }} + active</span>
+                    <strong id="appointmentsTotalCount">{{ $appointmentTotal }}</strong>
+                    <span id="appointmentsTotalPeriod">{{ $appointmentPeriodLabel }} + active</span>
                 </div>
             </div>
             <div class="appointments-modern-card is-condition">
@@ -6282,6 +6294,7 @@
                     <div class="appointments-search-wrap">
                         <x-outline-icon name="magnifying-glass" class="appointments-search-icon" />
                         <input type="search" id="searchInput" class="appointments-search-input" placeholder="Search summary appointments..." value="{{ $searchFilter }}">
+                        <span id="appointmentsSearchStatus" class="sr-only" role="status" aria-live="polite"></span>
                     </div>
                     <button type="button" class="btn-add-walkin appointments-search-toggle" id="appointmentsSearchToggle" aria-label="Open search" aria-expanded="false" aria-controls="searchInput">
                         <x-outline-icon name="magnifying-glass" />
@@ -6364,7 +6377,8 @@
             </div>
         </div>
         <div class="appointments-table-scroll" tabindex="0" aria-label="Appointments table. Scroll horizontally to view all columns.">
-        <table id="apptTable">
+        @fragment('appointment-summary-table')
+        <table id="apptTable" data-total-records="{{ $summaryPage->total() }}" data-last-page="{{ $summaryPage->lastPage() }}" data-first-item="{{ $summaryPage->firstItem() }}" data-last-item="{{ $summaryPage->lastItem() }}" data-current-page="{{ $summaryPage->currentPage() }}" data-total-appointments="{{ $appointmentTotal }}" data-total-period="{{ $appointmentPeriodLabel }} + active">
             <thead>
                 <tr>
                     <th>Full Name</th>
@@ -6535,6 +6549,7 @@
                 @endforelse
             </tbody>
         </table>
+        @endfragment
         </div>
         <div class="appointments-table-pagination" id="appointmentsTablePagination" aria-label="Appointments pagination">
             <span class="appointments-pagination-summary" id="appointmentsPaginationSummary" aria-live="polite"></span>
@@ -7794,10 +7809,16 @@
                 closeAppointmentQueueModal(this.dataset.appointmentCloseQueue);
             });
         });
-        document.querySelectorAll('[data-appointment-open-info]').forEach((button) => {
-            button.addEventListener('click', function() {
-                openInfoModal(this);
-            });
+        document.getElementById('apptTable')?.addEventListener('click', function(event) {
+            const button = event.target.closest('[data-appointment-open-info]');
+            if (button) {
+                openInfoModal(button);
+                return;
+            }
+            const row = event.target.closest('[data-appointment-row].appointment-row-clickable');
+            if (row && !event.target.closest('a, button, input, select, textarea, label')) {
+                openInfoModal(row);
+            }
         });
         document.querySelectorAll('[data-appointment-open-from-queue]').forEach((button) => {
             button.addEventListener('click', function() {
@@ -8042,7 +8063,8 @@
         const statusOptions = Array.from(document.querySelectorAll('#appointmentsStatusMenu .appointments-status-option'));
         const filterReset = document.getElementById('appointmentsFilterReset');
         const filterClose = document.getElementById('appointmentsFilterClose');
-        const appointmentRows = Array.from(document.querySelectorAll('[data-appointment-row]'));
+        const appointmentTable = document.getElementById('apptTable');
+        const appointmentSearchStatus = document.getElementById('appointmentsSearchStatus');
         const appointmentPagination = document.getElementById('appointmentsTablePagination');
         const appointmentPaginationSummary = document.getElementById('appointmentsPaginationSummary');
         const appointmentPaginationPrevious = document.getElementById('appointmentsPaginationPrevious');
@@ -8054,10 +8076,10 @@
         const appointmentPageSizeOptions = Array.from(document.querySelectorAll('[data-appointments-page-size]'));
         let currentAppointmentPage = @json($summaryPage->currentPage());
         let currentAppointmentPageSize = @json((string) $perPage);
-        const appointmentTotalRecords = @json($summaryPage->total());
-        const appointmentLastPage = @json($summaryPage->lastPage());
-        const appointmentFirstItem = @json($summaryPage->firstItem());
-        const appointmentLastItem = @json($summaryPage->lastItem());
+        let appointmentTotalRecords = @json($summaryPage->total());
+        let appointmentLastPage = @json($summaryPage->lastPage());
+        let appointmentFirstItem = @json($summaryPage->firstItem());
+        let appointmentLastItem = @json($summaryPage->lastItem());
         function navigateAppointments(updates) {
             const url = new URL(window.location.href);
             Object.entries(updates).forEach(function([key, value]) {
@@ -8212,11 +8234,51 @@
 
         if (searchInput) {
             let searchTimer;
+            let searchRequest;
             searchInput.addEventListener('input', function() {
                 clearTimeout(searchTimer);
-                searchTimer = setTimeout(function() {
-                    navigateAppointments({ search: searchInput.value.trim(), page: 1 });
-                }, 500);
+                searchRequest?.abort();
+                const term = searchInput.value.trim();
+                searchTimer = setTimeout(async function() {
+                    const url = new URL(window.location.href);
+                    if (term) url.searchParams.set('search', term);
+                    else url.searchParams.delete('search');
+                    url.searchParams.delete('page');
+                    const requestUrl = new URL(url);
+                    requestUrl.searchParams.set('summary_only', '1');
+                    searchRequest = new AbortController();
+                    appointmentTable?.setAttribute('aria-busy', 'true');
+                    if (appointmentSearchStatus) appointmentSearchStatus.textContent = 'Searching appointments...';
+                    try {
+                        const response = await fetch(requestUrl, {
+                            signal: searchRequest.signal,
+                            headers: { 'X-Requested-With': 'XMLHttpRequest', 'Accept': 'text/html' },
+                            credentials: 'same-origin'
+                        });
+                        if (!response.ok) throw new Error('Search failed');
+                        const page = new DOMParser().parseFromString(await response.text(), 'text/html');
+                        const nextTable = page.getElementById('apptTable');
+                        if (!nextTable || term !== searchInput.value.trim()) throw new Error('Search response is outdated');
+                        appointmentTable.querySelector('tbody').replaceWith(nextTable.querySelector('tbody'));
+                        appointmentTotalRecords = Number(nextTable.dataset.totalRecords);
+                        appointmentLastPage = Number(nextTable.dataset.lastPage);
+                        appointmentFirstItem = Number(nextTable.dataset.firstItem);
+                        appointmentLastItem = Number(nextTable.dataset.lastItem);
+                        currentAppointmentPage = Number(nextTable.dataset.currentPage);
+                        document.getElementById('appointmentsTotalCount').textContent = nextTable.dataset.totalAppointments;
+                        document.getElementById('appointmentsTotalPeriod').textContent = nextTable.dataset.totalPeriod;
+                        document.querySelector('#appointmentsFilterForm input[name="search"]').value = term;
+                        applyAppointmentFilters();
+                        window.history.replaceState({}, '', url);
+                        if (appointmentSearchStatus) appointmentSearchStatus.textContent = appointmentTotalRecords + ' appointments found';
+                    } catch (error) {
+                        if (error.name !== 'AbortError' && term === searchInput.value.trim() && appointmentSearchStatus) {
+                            appointmentSearchStatus.textContent = 'Search failed. Please try again.';
+                        }
+                    } finally {
+                        if (term === searchInput.value.trim()) appointmentTable?.removeAttribute('aria-busy');
+                    }
+                }, 400);
             });
 
             searchInput.addEventListener('focus', function() {
@@ -8398,15 +8460,6 @@
             });
         });
 
-        document.querySelectorAll('[data-appointment-row].appointment-row-clickable').forEach((row) => {
-            row.addEventListener('click', function(event) {
-                if (event.target.closest('a, button, input, select, textarea, label')) {
-                    return;
-                }
-
-                openInfoModal(row);
-            });
-        });
 
         document.querySelectorAll('#infoModal [data-copy-target]').forEach((button) => {
             button.addEventListener('click', function () {

@@ -2,12 +2,14 @@
 
 namespace App\Http\Middleware;
 
+use App\Models\EmergencyAccount;
 use App\Models\User;
 use Closure;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Schema;
 
 class EnsureIdpSessionIsActive
 {
@@ -15,6 +17,19 @@ class EnsureIdpSessionIsActive
 
     public function handle(Request $request, Closure $next)
     {
+        if ($request->hasSession() && $request->session()->has('emergency_login_source')
+            && !$this->emergencyCredentialStillValid($request)) {
+            foreach (['admin', 'student', 'web'] as $guard) {
+                Auth::guard($guard)->logout();
+            }
+            $request->session()->invalidate();
+            $request->session()->regenerateToken();
+
+            return redirect()->route('system-admin.emergency-login')->withErrors([
+                'email' => 'This emergency account changed or was removed. Please sign in again.',
+            ]);
+        }
+
         if (!(bool) config('services.idp.enabled', false)) {
             return $next($request);
         }
@@ -117,7 +132,45 @@ class EnsureIdpSessionIsActive
         $studentId = strtolower(trim((string) $user->student_id));
 
         return ($emergencyEmail !== '' && $email === $emergencyEmail)
-            || $studentId === 'emergency-admin';
+            || $studentId === 'emergency-admin'
+            || str_starts_with($studentId, 'emergency-admin-');
+    }
+
+    private function emergencyCredentialStillValid(Request $request): bool
+    {
+        $source = (string) $request->session()->get('emergency_login_source', '');
+        $email = strtolower(trim((string) $request->session()->get('emergency_login_email', '')));
+        $fingerprint = (string) $request->session()->get('emergency_login_credential_fingerprint', '');
+        $user = $this->authenticatedUser();
+        if (!$user || $email === '' || $fingerprint === ''
+            || !hash_equals($email, strtolower(trim((string) $user->email)))) {
+            return false;
+        }
+
+        if ($source === 'environment') {
+            if (!hash_equals($email, strtolower(trim((string) config('services.emergency.email', ''))))) {
+                return false;
+            }
+            $credential = trim((string) config('services.emergency.password_hash', ''))
+                ?: (string) config('services.emergency.password', '');
+
+            return $credential !== '' && hash_equals($fingerprint, hash('sha256', $credential));
+        }
+
+        if ($source !== 'database') {
+            return false;
+        }
+
+        try {
+            if (!Schema::hasTable('emergency_accounts')) {
+                return false;
+            }
+            $account = EmergencyAccount::query()->where('email', $email)->first();
+
+            return $account !== null && hash_equals($fingerprint, hash('sha256', $account->password_hash));
+        } catch (\Throwable) {
+            return false;
+        }
     }
 
     private function idpTokenStillValid(string $accessToken): bool

@@ -849,6 +849,36 @@
         </div>
     </form>
 
+    @if($emergencyAccount)
+        <section class="personal-info-section">
+            <div class="personal-section-heading"><x-outline-icon name="shield-check" /><span>Emergency Account Password</span></div>
+            <p>Request developer approval before changing the password for {{ $emergencyAccount->email }}.</p>
+            @if($emergencyPasswordRequest?->status === 'pending')
+                <p>Your password-change request is pending developer approval.</p>
+            @elseif($emergencyPasswordRequest?->status === 'approved' && $emergencyPasswordRequest->expires_at?->isFuture())
+                <p>Approved until {{ $emergencyPasswordRequest->expires_at->format('M d, Y g:i A') }}. Verify your emergency email to set a new password.</p>
+                <form method="POST" action="{{ route('admin.emergency-password.otp') }}">
+                    @csrf
+                    <button type="submit" class="settings-save-btn">Send Email OTP</button>
+                </form>
+                <form method="POST" action="{{ route('admin.emergency-password.update') }}" class="personal-fields-grid basic" autocomplete="off">
+                    @csrf
+                    @method('PUT')
+                    <div class="personal-field"><label for="emergency_current_password">Current password</label><input id="emergency_current_password" name="current_password" type="password" required></div>
+                    <div class="personal-field"><label for="emergency_new_password">New password</label><input id="emergency_new_password" name="password" type="password" minlength="12" required></div>
+                    <div class="personal-field"><label for="emergency_confirm_password">Confirm new password</label><input id="emergency_confirm_password" name="password_confirmation" type="password" minlength="12" required></div>
+                    <div class="personal-field"><label for="emergency_change_otp">Email OTP</label><input id="emergency_change_otp" name="otp" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" required></div>
+                    <div><button type="submit" class="settings-save-btn">Change Emergency Password</button></div>
+                </form>
+            @else
+                <form method="POST" action="{{ route('admin.emergency-password.request') }}">
+                    @csrf
+                    <button type="submit" class="settings-save-btn">Request Password Change</button>
+                </form>
+            @endif
+        </section>
+    @endif
+
     <div class="personal-note"><x-outline-icon name="information-circle" /> <span>Keep your personal information up to date to ensure accurate and secure communication within the clinic management system.</span></div>
 </div>
 

@@ -75,6 +75,7 @@ class MedicalClearanceIssuanceTest extends TestCase
                 'profile_snapshot' => ['medical_certificate_request' => ['purpose' => $choice['value'], 'label' => $choice['label']]]]);
             $preview = (new \ReflectionMethod(\App\Http\Controllers\WalkInController::class, 'clinicHealthFormPreview'))
                 ->invoke(app(\App\Http\Controllers\WalkInController::class), $profile);
+            $this->assertSame($pending->id, $preview['submission_id']);
             $this->assertTrue($preview['certificate_preparation_available']);
             $profile->forceFill(['submission_status' => 'submitted', 'clearance_status' => 'For Verification'])->save();
             $profileAttributes = $profile->getRawOriginal();

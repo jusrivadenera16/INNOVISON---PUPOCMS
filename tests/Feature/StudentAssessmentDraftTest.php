@@ -50,10 +50,12 @@ class StudentAssessmentDraftTest extends TestCase
             $table->id();
             $table->unsignedBigInteger('user_id')->nullable();
             $table->unsignedBigInteger('health_profile_id')->nullable();
+            $table->unsignedBigInteger('employee_health_profile_id')->nullable();
             $table->string('category')->nullable();
             $table->string('status');
             $table->json('profile_snapshot')->nullable();
             $table->timestamp('submitted_at')->nullable();
+            $table->timestamp('approved_at')->nullable();
             $table->timestamps();
         });
     }
@@ -101,6 +103,54 @@ class StudentAssessmentDraftTest extends TestCase
         ]));
         $this->assertSame(404, $response->getStatusCode());
         $this->assertNull($profile->fresh()->final_review_draft_data);
+    }
+
+    public function test_saved_certificate_preparation_drafts_only_list_while_their_request_is_still_pending(): void
+    {
+        $activeUser = User::forceCreate(['name' => 'Active Employee', 'user_type' => 'Employee']);
+        $activeProfile = EmployeeHealthProfile::forceCreate([
+            'user_id' => $activeUser->id,
+            'employee_number' => '13031',
+            'name' => 'Active Employee',
+            'draft_data' => [],
+        ]);
+        $activeSubmission = HealthFormSubmission::forceCreate([
+            'user_id' => $activeUser->id,
+            'employee_health_profile_id' => $activeProfile->id,
+            'category' => 'Employee',
+            'status' => 'under_review',
+            'submitted_at' => now(),
+        ]);
+        $activeProfile->update(['draft_data' => [
+            'certificate_preparation_submission_id' => $activeSubmission->id,
+            'medical_clearance' => ['certificate_preparation_submission_id' => $activeSubmission->id],
+        ]]);
+
+        $staleUser = User::forceCreate(['name' => 'Completed Employee', 'user_type' => 'Employee']);
+        $staleProfile = EmployeeHealthProfile::forceCreate([
+            'user_id' => $staleUser->id,
+            'employee_number' => '13032',
+            'name' => 'Completed Employee',
+            'draft_data' => [],
+        ]);
+        $staleSubmission = HealthFormSubmission::forceCreate([
+            'user_id' => $staleUser->id,
+            'employee_health_profile_id' => $staleProfile->id,
+            'category' => 'Employee',
+            'status' => 'approved',
+            'submitted_at' => now(),
+            'approved_at' => now(),
+        ]);
+        $staleProfile->update(['draft_data' => ['certificate_preparation_submission_id' => $staleSubmission->id]]);
+
+        $list = app(WalkInController::class)
+            ->employeeDrafts(Request::create('/admin/walkin/employee-drafts'))
+            ->getData(true);
+
+        $this->assertSame(1, $list['total']);
+        $this->assertSame('certificate_preparation', $list['drafts'][0]['draft_kind']);
+        $this->assertSame($activeSubmission->id, $list['drafts'][0]['certificate_preparation_submission_id']);
+        $this->assertSame('13031', $list['drafts'][0]['employee_number']);
     }
 
     public function test_student_draft_labels_follow_the_current_form_and_photo_urls_are_not_empty(): void

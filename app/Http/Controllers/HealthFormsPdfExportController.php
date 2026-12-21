@@ -33,6 +33,7 @@ class HealthFormsPdfExportController extends Controller
     private function filters(Request $request): array
     {
         $rules = ['date_from' => 'nullable|date_format:Y-m-d', 'date_to' => 'nullable|date_format:Y-m-d',
+            'submission_date' => 'nullable|date_format:Y-m-d',
             'bmi_categories' => 'nullable|array|max:5', 'bmi_categories.*' => 'string|in:underweight,normal,overweight,obese,no_bmi'];
         foreach (['course', 'user_type', 'gender', 'condition', 'status', 'year_level', 'identifier_type', 'sort', 'condition_keyword', 'condition_source', 'condition_match'] as $field) {
             $rules[$field] = 'nullable|string|max:500';
@@ -40,6 +41,7 @@ class HealthFormsPdfExportController extends Controller
         $filters = $request->validate($rules);
         $filters['date_from'] = ($filters['date_from'] ?? '') ?: now()->startOfMonth()->toDateString();
         $filters['date_to'] = ($filters['date_to'] ?? '') ?: now()->toDateString();
+        $filters['submission_date'] = ($filters['submission_date'] ?? '') ?: now()->toDateString();
         if ($filters['date_from'] > $filters['date_to']) [$filters['date_from'], $filters['date_to']] = [$filters['date_to'], $filters['date_from']];
         $sort = strtolower(trim($filters['sort'] ?? 'name_asc'));
         $filters['sort'] = in_array($sort, ['name_asc', 'name_desc', 'date_asc', 'date_desc'], true) ? $sort : 'name_asc';

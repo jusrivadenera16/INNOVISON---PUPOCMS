@@ -3423,6 +3423,43 @@
         letter-spacing: .04em;
         text-transform: uppercase;
     }
+    .clinical-recommendation-grid {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 18px;
+        margin-bottom: 14px;
+    }
+    .clinical-recommendation-column { min-width: 0; }
+    .clinical-recommendation-column .form-group { margin-bottom: 14px; }
+    .clinical-recommendation-column .form-group > label {
+        display: block;
+        margin: 0 0 7px;
+        color: #374151;
+        font-size: .72rem;
+        font-weight: 850;
+        letter-spacing: .04em;
+        text-transform: uppercase;
+    }
+    .clinical-recommendation-column .form-group > .form-control,
+    .clinical-recommendation-column .form-group .clinic-select-display {
+        min-height: 44px;
+        padding: 10px 44px 10px 14px;
+        border: 1px solid #d9e1ec;
+        border-radius: 8px;
+        background: #ffffff;
+        color: #111827;
+    }
+    .clinical-recommendation-column .form-group > .form-help {
+        display: block;
+        margin-top: 8px;
+        color: #9a3412;
+        font-size: .76rem;
+    }
+    .laboratory-imaging-request-group { display: none; }
+    .laboratory-imaging-request-group.is-visible { display: block; }
+    @media (max-width: 760px) {
+        .clinical-recommendation-grid { grid-template-columns: 1fr; }
+    }
     .clinical-findings-card > .form-group > .form-control,
     .clinical-findings-card > .form-group .clinic-select-display {
         min-height: 44px;
@@ -3497,6 +3534,14 @@
     html[data-theme="dark"] .clinical-findings-card > .form-group > label {
         color: #cbd5e1;
     }
+    html[data-theme="dark"] .clinical-recommendation-column .form-group > label { color: #cbd5e1; }
+    html[data-theme="dark"] .clinical-recommendation-column .form-group > .form-control,
+    html[data-theme="dark"] .clinical-recommendation-column .form-group .clinic-select-display {
+        border-color: #3b475b;
+        background: #182235;
+        color: #ffffff;
+    }
+    html[data-theme="dark"] .clinical-recommendation-column .form-group > .form-help { color: #fde68a; }
     html[data-theme="dark"] .clinical-findings-card > .form-group > .form-control,
     html[data-theme="dark"] .clinical-findings-card > .form-group .clinic-select-display {
         border-color: #3b475b;
@@ -5796,22 +5841,43 @@
                         <p>Document the patient's findings and assessments.</p>
                     </div>
                 </div>
-                <div class="form-group" data-document-service-hide>
-                    <label for="consultReferral">Referral</label>
-                    <select name="referral_type" id="consultReferral" class="form-control" data-clinic-select>
-                        <option value="none" {{ $draftValue('referral_type', 'none') === 'none' ? 'selected' : '' }}>No Referral</option>
-                        @foreach(($referralOptions ?? []) as $referralOption)
-                            <option value="{{ $referralOption->code }}" {{ $draftValue('referral_type') === $referralOption->code ? 'selected' : '' }}>{{ $referralOption->name }}</option>
-                        @endforeach
-                    </select>
-                    <div class="form-help">Use this when the patient needs care beyond the school clinic.</div>
-                </div>
-                <div class="form-group referral-details-group {{ $draftValue('referral_type', 'none') === 'others' ? 'is-visible' : '' }}" id="referralDetailsGroup" data-document-service-hide>
-                    <label for="consultReferralDetails">Referral Details</label>
-                    <input type="text" name="referral_details" id="consultReferralDetails" class="form-control" value="{{ $draftValue('referral_details') }}" maxlength="500" placeholder="Specify the referral destination or reason">
-                    @error('referral_details')
-                        <div class="form-error form-error-server">{{ $message }}</div>
-                    @enderror
+                <div class="clinical-recommendation-grid" data-document-service-hide>
+                    <div class="clinical-recommendation-column">
+                        <div class="form-group">
+                            <label for="consultLaboratoryImagingType">Additional Recommendation <span class="visit-field-badge is-muted">Optional</span></label>
+                            <select name="laboratory_imaging_type" id="consultLaboratoryImagingType" class="form-control" data-clinic-select>
+                                <option value="" {{ $draftValue('laboratory_imaging_type') === '' ? 'selected' : '' }}>None</option>
+                                <option value="laboratories_imaging" {{ $draftValue('laboratory_imaging_type') === 'laboratories_imaging' ? 'selected' : '' }}>Laboratories / Imaging</option>
+                                <option value="others" {{ $draftValue('laboratory_imaging_type') === 'others' ? 'selected' : '' }}>Others</option>
+                            </select>
+                        </div>
+                        <div class="form-group laboratory-imaging-request-group {{ $draftValue('laboratory_imaging_type') ? 'is-visible' : '' }}" id="laboratoryImagingRequestGroup">
+                            <label for="consultLaboratoryImagingRequest" id="consultLaboratoryImagingRequestLabel">{{ $draftValue('laboratory_imaging_type') === 'others' ? 'Other Recommendation' : 'Requested Test / Procedure' }}</label>
+                            <input type="text" name="laboratory_imaging_request" id="consultLaboratoryImagingRequest" class="form-control @error('laboratory_imaging_request') is-invalid @enderror" value="{{ $draftValue('laboratory_imaging_request') }}" maxlength="500" placeholder="{{ $draftValue('laboratory_imaging_type') === 'others' ? 'Type the recommendation' : 'Type the requested laboratory test or imaging procedure' }}" {{ $draftValue('laboratory_imaging_type') ? 'required' : 'disabled' }}>
+                            @error('laboratory_imaging_request')
+                                <div class="form-error form-error-server">{{ $message }}</div>
+                            @enderror
+                        </div>
+                    </div>
+                    <div class="clinical-recommendation-column">
+                        <div class="form-group">
+                            <label for="consultReferral">Referral</label>
+                            <select name="referral_type" id="consultReferral" class="form-control" data-clinic-select>
+                                <option value="none" {{ $draftValue('referral_type', 'none') === 'none' ? 'selected' : '' }}>No Referral</option>
+                                @foreach(($referralOptions ?? []) as $referralOption)
+                                    <option value="{{ $referralOption->code }}" {{ $draftValue('referral_type') === $referralOption->code ? 'selected' : '' }}>{{ $referralOption->name }}</option>
+                                @endforeach
+                            </select>
+                            <div class="form-help">Use this when the patient needs care beyond the school clinic.</div>
+                        </div>
+                        <div class="form-group referral-details-group {{ $draftValue('referral_type', 'none') === 'others' ? 'is-visible' : '' }}" id="referralDetailsGroup">
+                            <label for="consultReferralDetails">Referral Details</label>
+                            <input type="text" name="referral_details" id="consultReferralDetails" class="form-control" value="{{ $draftValue('referral_details') }}" maxlength="500" placeholder="Specify the referral destination or reason">
+                            @error('referral_details')
+                                <div class="form-error form-error-server">{{ $message }}</div>
+                            @enderror
+                        </div>
+                    </div>
                 </div>
                 <div class="form-group">
                     <label for="consultRemarks">Remarks / Assessment</label>
@@ -6203,6 +6269,8 @@
                                 if ($consultReferral !== '' && trim((string) ($consultation->referral_details ?? '')) !== '') {
                                     $consultReferral .= ': ' . trim((string) $consultation->referral_details);
                                 }
+                                $consultLaboratoryImagingRequest = trim((string) ($consultation->laboratory_imaging_request ?? ''));
+                                $consultLaboratoryImagingType = $consultation->laboratory_imaging_type === 'others' ? 'Other Recommendation' : 'Laboratories / Imaging';
                             @endphp
                             <tr>
                                 <td>{{ optional($consultation->consultation_date)->format('m/d/Y') ?: optional($consultation->created_at)->format('m/d/Y') ?: '-' }}</td>
@@ -6222,6 +6290,12 @@
                                         <span class="treatment-table-entry">
                                             <span class="treatment-table-entry-label">Referral</span>
                                             <span class="treatment-table-entry-value">{{ $consultReferral }}</span>
+                                        </span>
+                                    @endif
+                                    @if($consultLaboratoryImagingRequest !== '')
+                                        <span class="treatment-table-entry">
+                                            <span class="treatment-table-entry-label">{{ $consultLaboratoryImagingType }}</span>
+                                            <span class="treatment-table-entry-value">{{ $consultLaboratoryImagingRequest }}</span>
                                         </span>
                                     @endif
                                 </td>
@@ -6296,6 +6370,10 @@
         const referralSelect = document.getElementById('consultReferral');
         const referralDetailsGroup = document.getElementById('referralDetailsGroup');
         const referralDetailsInput = document.getElementById('consultReferralDetails');
+        const laboratoryImagingTypeSelect = document.getElementById('consultLaboratoryImagingType');
+        const laboratoryImagingRequestGroup = document.getElementById('laboratoryImagingRequestGroup');
+        const laboratoryImagingRequestInput = document.getElementById('consultLaboratoryImagingRequest');
+        const laboratoryImagingRequestLabel = document.getElementById('consultLaboratoryImagingRequestLabel');
         const covidStatusInputs = Array.from(document.querySelectorAll('input[name="covid_status"]'));
         const covidPositiveDateGroup = document.getElementById('covidPositiveDateGroup');
         const covidPositiveDateInput = document.getElementById('consultCovidPositiveDate');
@@ -6443,6 +6521,7 @@
             });
 
             syncReferralDetails();
+            syncLaboratoryImagingRequest();
             syncCovidPositiveDate();
             updateMedicineSelections();
             syncSupplyPanel();
@@ -6606,6 +6685,25 @@
             syncAddSubcategoryButton();
         }
 
+        const syncLaboratoryImagingRequest = function () {
+            const selectedType = laboratoryImagingTypeSelect?.value || '';
+            const isDocumentService = String(consultationServiceSelect?.value || '').trim().toLowerCase() === 'clinic document services';
+            const showRequest = ['laboratories_imaging', 'others'].includes(selectedType) && !isDocumentService;
+            laboratoryImagingRequestGroup?.classList.toggle('is-visible', showRequest);
+            if (laboratoryImagingRequestLabel) {
+                laboratoryImagingRequestLabel.textContent = selectedType === 'others' ? 'Other Recommendation' : 'Requested Test / Procedure';
+            }
+            if (laboratoryImagingRequestInput) {
+                laboratoryImagingRequestInput.required = showRequest;
+                laboratoryImagingRequestInput.disabled = !showRequest;
+                laboratoryImagingRequestInput.placeholder = selectedType === 'others'
+                    ? 'Type the recommendation'
+                    : 'Type the requested laboratory test or imaging procedure';
+            }
+        };
+
+        laboratoryImagingTypeSelect?.addEventListener('change', syncLaboratoryImagingRequest);
+
         const syncDocumentServiceFields = function () {
             const isDocumentService = String(consultationServiceSelect?.value || '').trim().toLowerCase() === 'clinic document services';
             documentServiceHideFields.forEach(function (field) {
@@ -6626,6 +6724,7 @@
                 syncCovidPositiveDate();
                 syncReferralDetails();
             }
+            syncLaboratoryImagingRequest();
             syncSupplyPanel();
         };
 
@@ -7546,6 +7645,7 @@
         updateMedicineSelections();
         syncSupplyPanel();
         syncDocumentServiceFields();
+        syncLaboratoryImagingRequest();
         syncReferralDetails();
         syncCovidPositiveDate();
         syncAllPopulatedFields();

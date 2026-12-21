@@ -12,12 +12,15 @@
     $footerBgSrc = $isPdfMode ? public_path('images/footer_bg_print.jpg') : asset('images/footer_bg.png');
     $footerBgAvailable = $isPdfMode ? file_exists(public_path('images/footer_bg_print.jpg')) : file_exists(public_path('images/footer_bg.png'));
     $marMonthStart = \Carbon\Carbon::parse(($monthFilter ?? now()->format('Y-m')) . '-01')->startOfMonth();
-    // The MAR data is filtered by the selected range, so the report's "as of"
-    // date must represent the selected end date rather than the start month.
-    $marReportAsOf = !empty($dateTo)
+    // The report's "as of" date follows the selected end date of its filter range.
+    $selectedReportAsOf = !empty($dateTo)
         ? \Carbon\Carbon::parse($dateTo)
         : ($marMonthStart->isCurrentMonth() ? now() : $marMonthStart->copy()->endOfMonth());
-    $marReportSubmittedAt = now();
+    $reportSubmissionDate = !empty($submissionDate)
+        ? \Carbon\Carbon::parse($submissionDate)
+        : now();
+    $marReportAsOf = $selectedReportAsOf;
+    $marReportSubmittedAt = $reportSubmissionDate;
     $resolveReportIdentity = static function ($staff, string $fallbackName = 'CLINIC STAFF', string $fallbackPosition = ''): array {
         $profile = data_get($staff, 'adminProfile') ?: $staff;
         $loggedInUser = auth('admin')->user() ?: auth()->user();
@@ -632,6 +635,33 @@
         margin: 0;
         border-collapse: collapse;
         table-layout: fixed;
+    }
+
+    .appointment-report-table th:nth-child(1),
+    .appointment-report-table td:nth-child(1) { width: 10%; }
+    .appointment-report-table th:nth-child(2),
+    .appointment-report-table td:nth-child(2) { width: 20%; }
+    .appointment-report-table th:nth-child(3),
+    .appointment-report-table td:nth-child(3) { width: 10%; }
+    .appointment-report-table th:nth-child(4),
+    .appointment-report-table td:nth-child(4) { width: 18%; }
+    .appointment-report-table th:nth-child(5),
+    .appointment-report-table td:nth-child(5) { width: 22%; }
+    .appointment-report-table th:nth-child(6),
+    .appointment-report-table td:nth-child(6) { width: 20%; }
+    .appointment-report-dispensed-line {
+        display: block;
+        overflow-wrap: anywhere;
+    }
+    .appointment-report-dispensed-line + .appointment-report-dispensed-line {
+        margin-top: 3px;
+    }
+    .appointment-report-detail-line {
+        display: block;
+        overflow-wrap: anywhere;
+    }
+    .appointment-report-detail-line + .appointment-report-detail-line {
+        margin-top: 3px;
     }
 
     .official-inventory-table thead {
@@ -1897,7 +1927,7 @@
         @elseif($type == 'appointment')
             APPOINTMENT REPORT
         @else
-            ACCOMPLISHMENT REPORT as of {{ date('F d, Y') }}
+            ACCOMPLISHMENT REPORT as of {{ $selectedReportAsOf->format('F d, Y') }}
         @endif
         </div>
 
@@ -1907,7 +1937,7 @@
                 <div class="info-row"><span class="label">Position:</span> <span class="value">Nurse</span></div>
             </div>
             <div class="info-right">
-                <div class="info-row"><span class="label">Date of Submission:</span> <span class="value">{{ date('m/d/Y') }}</span></div>
+                <div class="info-row"><span class="label">Date of Submission:</span> <span class="value">{{ $reportSubmissionDate->format('m/d/Y') }}</span></div>
                 <div class="info-row"><span class="label">Unit/Department:</span> <span class="value">Medical Services Unit</span></div>
             </div>
         </div>
@@ -2170,6 +2200,26 @@
                     <tr><td class="text-left report-label-indent">{{ chr(65 + $referralIndex) }}. {{ $referralRow['label'] }}</td><td>{{ $displayCount($referralRow['counts']['student']) }}</td><td>{{ $displayCount($referralRow['counts']['faculty']) }}</td><td>{{ $displayCount($referralRow['counts']['admin']) }}</td><td>{{ $displayCount($referralRow['counts']['dependent']) }}</td><td>{{ $displayCount(array_sum($referralRow['counts'])) }}</td></tr>
                 @endforeach
                 <tr class="bg-category"><td colspan="6">{{ $roman(5) }}. OTHERS</td></tr>
+                @php
+                    $laboratoryImagingSummary = $marServiceSummary['laboratory_imaging'] ?? [
+                        'counts' => ['student' => 0, 'faculty' => 0, 'admin' => 0, 'dependent' => 0],
+                        'details' => [],
+                    ];
+                @endphp
+                <tr><td class="text-left report-label-indent">1. Laboratories / Imaging</td><td>{{ $displayCount($laboratoryImagingSummary['counts']['student']) }}</td><td>{{ $displayCount($laboratoryImagingSummary['counts']['faculty']) }}</td><td>{{ $displayCount($laboratoryImagingSummary['counts']['admin']) }}</td><td>{{ $displayCount($laboratoryImagingSummary['counts']['dependent']) }}</td><td>{{ $displayCount(array_sum($laboratoryImagingSummary['counts'])) }}</td></tr>
+                @foreach($laboratoryImagingSummary['details'] as $detail)
+                    <tr><td class="text-left report-detail-indent">- {{ $detail['name'] }}</td><td>{{ $displayCount($detail['counts']['student']) }}</td><td>{{ $displayCount($detail['counts']['faculty']) }}</td><td>{{ $displayCount($detail['counts']['admin']) }}</td><td>{{ $displayCount($detail['counts']['dependent']) }}</td><td>{{ $displayCount(array_sum($detail['counts'])) }}</td></tr>
+                @endforeach
+                @php
+                    $otherRecommendationSummary = $marServiceSummary['other_recommendations'] ?? [
+                        'counts' => ['student' => 0, 'faculty' => 0, 'admin' => 0, 'dependent' => 0],
+                        'details' => [],
+                    ];
+                @endphp
+                <tr><td class="text-left report-label-indent">2. Other Recommendations</td><td>{{ $displayCount($otherRecommendationSummary['counts']['student']) }}</td><td>{{ $displayCount($otherRecommendationSummary['counts']['faculty']) }}</td><td>{{ $displayCount($otherRecommendationSummary['counts']['admin']) }}</td><td>{{ $displayCount($otherRecommendationSummary['counts']['dependent']) }}</td><td>{{ $displayCount(array_sum($otherRecommendationSummary['counts'])) }}</td></tr>
+                @foreach($otherRecommendationSummary['details'] as $detail)
+                    <tr><td class="text-left report-detail-indent">- {{ $detail['name'] }}</td><td>{{ $displayCount($detail['counts']['student']) }}</td><td>{{ $displayCount($detail['counts']['faculty']) }}</td><td>{{ $displayCount($detail['counts']['admin']) }}</td><td>{{ $displayCount($detail['counts']['dependent']) }}</td><td>{{ $displayCount(array_sum($detail['counts'])) }}</td></tr>
+                @endforeach
                 @if(array_sum($marServiceSummary['clinic_document_services']) > 0)
                     <tr><td class="text-left report-label-indent">A. Clinic Document Services</td><td>{{ $displayCount($marServiceSummary['clinic_document_services']['student']) }}</td><td>{{ $displayCount($marServiceSummary['clinic_document_services']['faculty']) }}</td><td>{{ $displayCount($marServiceSummary['clinic_document_services']['admin']) }}</td><td>{{ $displayCount($marServiceSummary['clinic_document_services']['dependent']) }}</td><td>{{ $displayCount(array_sum($marServiceSummary['clinic_document_services'])) }}</td></tr>
                 @endif
@@ -2374,7 +2424,7 @@
     @elseif($type == 'inventory')
         @php
             $inventoryScope = $inventoryScope ?? 'all';
-            $reportAsOf = $inventoryReportAsOf ?? \Carbon\Carbon::parse(($monthFilter ?? now()->format('Y-m')) . '-01')->endOfMonth();
+            $reportAsOf = $inventoryReportAsOf ?? $selectedReportAsOf;
             $preparedBy = $inventoryPreparedBy ?? null;
             $preparedByIdentity = $resolveReportIdentity($preparedBy);
             $preparedByName = $preparedByIdentity['name'];
@@ -2454,7 +2504,7 @@
                     </td>
                     <td>
                         <span class="meta-label">Date of Submission:</span>
-                        <span class="meta-value">{{ $reportAsOf->format('F d, Y') }}</span>
+                        <span class="meta-value">{{ $reportSubmissionDate->format('F d, Y') }}</span>
                     </td>
                 </tr>
                 <tr>
@@ -2553,7 +2603,7 @@
             $appointmentPreparedIdentity = $resolveReportIdentity($appointmentPreparedBy);
             $appointmentPreparedByName = $appointmentPreparedIdentity['name'];
             $appointmentPreparedByPosition = $appointmentPreparedIdentity['position'];
-            $appointmentReportAsOf = $dateTo ?? now();
+            $appointmentReportAsOf = $selectedReportAsOf;
         @endphp
 
         <footer class="official-inventory-page-footer">
@@ -2609,7 +2659,7 @@
                     </td>
                     <td>
                         <span class="meta-label">Date of Submission:</span>
-                        <span class="meta-value">{{ \Carbon\Carbon::parse($appointmentReportAsOf)->format('F d, Y') }}</span>
+                        <span class="meta-value">{{ $reportSubmissionDate->format('F d, Y') }}</span>
                     </td>
                 </tr>
                 <tr>
@@ -2624,35 +2674,48 @@
                 </tr>
             </table>
 
-            <table class="official-inventory-table">
-                <colgroup>
-                    <col class="report-column-13">
-                    <col class="report-column-27">
-                    <col class="report-column-17">
-                    <col class="report-column-28">
-                    <col class="report-column-15">
-                </colgroup>
+            <table class="official-inventory-table appointment-report-table">
                 <thead>
                     <tr>
                         <th>Date</th>
                         <th>Patient Name</th>
                         <th>User Type</th>
-                        <th>Purpose / Reason</th>
-                        <th>Status</th>
+                        <th>Service</th>
+                        <th>Complaint / Impression</th>
+                        <th>Treatment / Dispensed Items</th>
                     </tr>
                 </thead>
                 <tbody>
                     @forelse($data as $app)
+                        @php
+                            $appointmentComplaint = trim((string) data_get($app, 'consultation.reason_for_visit', ''));
+                            $appointmentMedicalCondition = trim((string) data_get($app, 'consultation.medicalCondition.name', ''));
+                            $appointmentImpression = $appointmentMedicalCondition !== ''
+                                ? $appointmentMedicalCondition
+                                : trim((string) data_get($app, 'consultation.comments', ''));
+                        @endphp
                         <tr>
                             <td class="date-cell">{{ $app->date ? \Carbon\Carbon::parse($app->date)->format('d-M-y') : '-' }}</td>
                             <td class="item-cell">{{ $app->name ?: optional($app->user)->name ?: 'N/A' }}</td>
                             <td class="unit-cell">{{ $app->user_type ?? 'N/A' }}</td>
-                            <td class="item-cell">{{ $app->service ?: $app->remarks ?: 'N/A' }}</td>
-                            <td class="unit-cell">{{ ucfirst((string) $app->status) }}</td>
+                            <td class="item-cell">{{ trim((string) ($app->service ?: data_get($app, 'consultation.service', ''))) ?: 'N/A' }}</td>
+                            <td class="item-cell">
+                                @if($appointmentComplaint !== '')
+                                    <span class="appointment-report-detail-line"><strong>Complaint:</strong> {{ $appointmentComplaint }}</span>
+                                @endif
+                                @if($appointmentImpression !== '')
+                                    <span class="appointment-report-detail-line"><strong>Impression:</strong> {{ $appointmentImpression }}</span>
+                                @endif
+                            </td>
+                            <td class="item-cell">
+                                @foreach(($appointmentDispensings ?? collect())->get($app->id, collect()) as $dispensing)
+                                    <span class="appointment-report-dispensed-line">{{ $dispensing->item_name }} - {{ (float) $dispensing->quantity }} {{ $dispensing->unit }}</span>
+                                @endforeach
+                            </td>
                         </tr>
                     @empty
                         <tr>
-                            <td class="report-empty-cell" colspan="5">No recorded appointments.</td>
+                            <td class="report-empty-cell" colspan="6">No recorded appointments.</td>
                         </tr>
                     @endforelse
                 </tbody>

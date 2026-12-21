@@ -645,6 +645,9 @@
     }
 
     .dev-mini-action {
+        display: inline-flex;
+        align-items: center;
+        text-decoration: none;
         min-height: 34px;
         padding: 7px 11px;
         border-radius: 10px;
@@ -2539,11 +2542,7 @@
                         <div class="dev-mini-line"><span>Password</span><span class="dev-option-pill">{{ $emergencyConfigured ? 'Configured' : 'Missing' }}</span></div>
                         <div class="dev-mini-line"><span>Source</span><span class="dev-option-pill">{{ $emergencySource }}</span></div>
                     </div>
-                    <form method="POST" action="{{ route('admin.emergency-credentials.update') }}" class="dev-compact-settings" id="devEmergencyCredentialsForm">
-                        @csrf
-                        @method('PUT')
-                        <input type="hidden" name="emergency_action" id="devEmergencyAction" value="reset">
-
+                    <div class="dev-compact-settings">
                         <div class="dev-setting-row">
                             <div class="dev-setting-row-head">
                                 <div>
@@ -2552,22 +2551,16 @@
                                 </div>
                             </div>
                         </div>
-
-                        <input type="hidden" name="emergency_role" value="{{ in_array($emergencyRole, ['superadmin', 'super_admin'], true) ? 'superadmin' : 'admin' }}">
                         <div class="dev-setting-row">
                             <div class="dev-setting-row-head">
                                 <div>
-                                    <span class="dev-setting-label">Reset Emergency Password</span>
-                                    <div class="dev-setting-subtext">Create a new fallback password when the current one is unknown or rotated.</div>
+                                    <span class="dev-setting-label">Emergency Accounts</span>
+                                    <div class="dev-setting-subtext">Manage the primary fallback and additional emergency accounts in one place.</div>
                                 </div>
-                                <button type="button" class="dev-mini-action" id="openEmergencyPasswordReset">Reset</button>
+                                <a class="dev-mini-action" href="{{ route('admin.emergency-accounts') }}">Manage</a>
                             </div>
                         </div>
-
-                        @error('new_emergency_password')
-                            <div class="dev-form-error">{{ $message }}</div>
-                        @enderror
-                    </form>
+                    </div>
                 </section>
 
                 <section class="dev-option-block">

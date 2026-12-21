@@ -4,8 +4,10 @@ namespace App\Http\Controllers\Auth;
 
 use App\Http\Controllers\Controller;
 use App\Models\ActivityLog;
+use App\Models\EmergencyAccount;
 use App\Models\User;
 use App\Services\EmergencyTwoFactorService;
+use App\Services\ModulePermissionService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -416,20 +418,34 @@ class EmergencyAuthController extends Controller
             ? $bootstrapPasswordHash
             : Hash::make($bootstrapPassword);
 
+        $emergencyIdentifier = 'emergency-admin-' . substr(hash('sha256', $bootstrapEmail), 0, 16);
         if (Schema::hasColumn('users', 'student_id') && empty($user->student_id)) {
-            $user->student_id = 'emergency-admin';
+            $user->student_id = $emergencyIdentifier;
         }
         if (Schema::hasColumn('users', 'student_number') && empty($user->student_number)) {
-            $user->student_number = 'emergency-admin';
+            $user->student_number = $emergencyIdentifier;
         }
         if (Schema::hasColumn('users', 'user_type')) {
             $user->user_type = $bootstrapRole === User::ROLE_ADMIN ? 'Assistant' : 'Regular';
+        }
+        if ($newUser && $bootstrapRole === User::ROLE_ADMIN && Schema::hasColumn('users', 'module_permissions')) {
+            $user->module_permissions = array_merge(
+                ModulePermissionService::DEFAULT_PERMISSIONS,
+                ['settings.view', 'settings.personal']
+            );
         }
 
         $user->save();
 
         $request->session()->regenerate();
         $this->clearMfaState($request);
+        if (in_array($account['source'] ?? '', ['environment', 'database'], true)) {
+            $request->session()->put('emergency_login_source', $account['source']);
+            $request->session()->put('emergency_login_email', $bootstrapEmail);
+            $request->session()->put('emergency_login_credential_fingerprint', hash('sha256',
+                $bootstrapPasswordHash !== '' ? $bootstrapPasswordHash : $bootstrapPassword
+            ));
+        }
         Auth::shouldUse('admin');
         Auth::guard('admin')->login($user, false);
 
@@ -599,7 +615,30 @@ class EmergencyAuthController extends Controller
                 'password' => $configPassword,
                 'password_hash' => $configPasswordHash,
                 'role' => $configRole,
+                'source' => 'environment',
             ];
+        }
+
+        // Keep the environment account available if the database is unavailable.
+        try {
+            if (Schema::hasTable('emergency_accounts')) {
+                foreach (EmergencyAccount::query()->get() as $storedAccount) {
+                    if (strtolower($configEmail) === strtolower($storedAccount->email)) {
+                        continue;
+                    }
+                    $accounts[] = [
+                        'email' => $storedAccount->email,
+                        'password' => '',
+                        'password_hash' => $storedAccount->password_hash,
+                        'role' => $storedAccount->role,
+                        'source' => 'database',
+                    ];
+                }
+            }
+        } catch (\Throwable $exception) {
+            Log::warning('Database emergency accounts could not be loaded; environment fallback remains available.', [
+                'exception' => get_class($exception),
+            ]);
         }
 
         return [

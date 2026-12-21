@@ -590,6 +590,14 @@
         text-transform: uppercase;
     }
 
+    .export-filter-hint {
+        margin: -2px 0 0;
+        color: #64748b;
+        font-size: 11px;
+        font-weight: 650;
+        line-height: 1.4;
+    }
+
     .export-date-input,
     .export-filter-select {
         width: 100%;
@@ -1060,6 +1068,15 @@
         color: #ffffff;
     }
 
+    html[data-theme="dark"] .export-filter-modal[data-report-type="appointments"] .export-date-input {
+        color-scheme: dark;
+    }
+
+    html[data-theme="dark"] .export-filter-modal[data-report-type="appointments"] .export-date-input:focus {
+        border-color: #facc15;
+        box-shadow: 0 0 0 3px rgba(250, 204, 21, .18);
+    }
+
     html[data-theme="dark"] .export-filter-custom-trigger,
     html[data-theme="dark"] .export-filter-custom-menu,
     html[data-theme="dark"] .export-filter-custom-option {
@@ -1349,7 +1366,7 @@
 </div>
 
 <div class="export-filter-backdrop" id="exportFilterModal" data-export-filter-backdrop>
-    <section class="export-filter-modal" role="dialog" aria-modal="true" aria-labelledby="exportFilterTitle">
+    <section class="export-filter-modal" data-report-type="{{ $reportType ?? '' }}" role="dialog" aria-modal="true" aria-labelledby="exportFilterTitle">
         <header class="export-filter-modal-head">
             <span class="export-filter-modal-icon">
                 <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" aria-hidden="true">
@@ -1358,7 +1375,7 @@
             </span>
             <div>
                 <h2 class="export-filter-modal-title" id="exportFilterTitle">Filter {{ $title }}</h2>
-                <p class="export-filter-modal-copy">Set the date range for the preview and generated export.</p>
+                <p class="export-filter-modal-copy">Set the report period and the dates printed on the exported report.</p>
             </div>
             <button type="button" class="export-filter-modal-close" data-close-export-filter aria-label="Close filter"><span aria-hidden="true">&times;</span></button>
         </header>
@@ -1370,8 +1387,26 @@
                 <input class="export-date-input" id="exportDateFrom" type="date" name="date_from" value="{{ $dateFrom->toDateString() }}">
             </div>
             <div class="export-filter-field">
-                <label for="exportDateTo">To Date</label>
+                <label for="exportDateTo">To Date / As of Date</label>
                 <input class="export-date-input" id="exportDateTo" type="date" name="date_to" value="{{ $dateTo->toDateString() }}">
+                <small class="export-filter-hint">
+                    @if(($reportType ?? '') === 'inventory')
+                        This changes the printed date; stock balances reflect the latest saved quantities, not a historical snapshot.
+                    @else
+                        Also used as the report's As of date.
+                    @endif
+                </small>
+            </div>
+            <div class="export-filter-field">
+                <label for="exportSubmissionDate">Date of Submission{{ ($reportType ?? '') === 'health-forms' ? ' (PDF)' : '' }}</label>
+                <input class="export-date-input" id="exportSubmissionDate" type="date" name="submission_date" value="{{ $submissionDate->toDateString() }}">
+                <small class="export-filter-hint">
+                    @if(($reportType ?? '') === 'health-forms')
+                        Used on the PDF report; spreadsheet exports retain their tabular layout.
+                    @else
+                        Printed separately from the selected report period.
+                    @endif
+                </small>
             </div>
             @if(($reportType ?? '') === 'health-forms')
                 @php

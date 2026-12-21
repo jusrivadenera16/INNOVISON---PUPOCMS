@@ -68,6 +68,51 @@ class MarClinicDocumentServicesTest extends TestCase
         $this->assertSame($summaryWithoutConfiguredDocumentService['other_services'], $summaryWithConfiguredDocumentService['other_services']);
     }
 
+    public function test_laboratories_imaging_and_other_recommendations_are_counted_separately_under_mar_others(): void
+    {
+        $laboratoryStudent = $this->consultation('General Consultation', 'student');
+        $laboratoryStudent->laboratory_imaging_type = 'laboratories_imaging';
+        $laboratoryStudent->laboratory_imaging_request = 'CBC';
+
+        $laboratoryFaculty = $this->consultation('General Consultation', 'faculty');
+        $laboratoryFaculty->laboratory_imaging_type = 'laboratories_imaging';
+        $laboratoryFaculty->laboratory_imaging_request = 'cbc';
+
+        $imagingAdmin = $this->consultation('General Consultation', 'admin');
+        $imagingAdmin->laboratory_imaging_type = 'laboratories_imaging';
+        $imagingAdmin->laboratory_imaging_request = 'Chest X-ray';
+
+        $withoutRequest = $this->consultation('General Consultation', 'student');
+        $withoutRequest->laboratory_imaging_type = 'laboratories_imaging';
+
+        $otherRecommendation = $this->consultation('General Consultation', 'dependent');
+        $otherRecommendation->laboratory_imaging_type = 'others';
+        $otherRecommendation->laboratory_imaging_request = 'Dietary counseling';
+
+        $method = new \ReflectionMethod(ReportsController::class, 'buildMarServiceSummary');
+        $summary = $method->invoke(
+            app(ReportsController::class),
+            now()->startOfMonth(),
+            now()->endOfMonth(),
+            new Collection([$laboratoryStudent, $laboratoryFaculty, $imagingAdmin, $withoutRequest, $otherRecommendation])
+        );
+
+        $this->assertSame(
+            ['student' => 1, 'faculty' => 1, 'admin' => 1, 'dependent' => 0],
+            $summary['laboratory_imaging']['counts']
+        );
+        $this->assertSame(['CBC', 'Chest X-ray'], array_column($summary['laboratory_imaging']['details'], 'name'));
+        $this->assertSame(
+            ['student' => 1, 'faculty' => 1, 'admin' => 0, 'dependent' => 0],
+            $summary['laboratory_imaging']['details'][0]['counts']
+        );
+        $this->assertSame(
+            ['student' => 0, 'faculty' => 0, 'admin' => 0, 'dependent' => 1],
+            $summary['other_recommendations']['counts']
+        );
+        $this->assertSame(['Dietary counseling'], array_column($summary['other_recommendations']['details'], 'name'));
+    }
+
     private function consultation(string $service, string $patientType): Consultation
     {
         $consultation = new Consultation(['service' => $service]);

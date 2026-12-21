@@ -238,6 +238,7 @@ class HealthFormsPdfExport
             'reportLevel' => $headings['level'] ?? '',
             'schoolYear' => $headings['school_year'] ?? ($from->format('Y').($from->year !== $to->year ? '-'.$to->format('Y') : '')),
             'dateFrom' => $from, 'dateTo' => $to, 'generatedAt' => Carbon::parse($context['generated_at']),
+            'submissionDate' => Carbon::parse($export->filters['submission_date'] ?? $context['generated_at']),
             'preparedByIdentityOverride' => $context['prepared_by'], 'showSignatures' => $last,
             'showLetterhead' => false,
         ])->setPaper('a4', 'portrait')->output();

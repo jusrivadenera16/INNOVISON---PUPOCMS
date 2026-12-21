@@ -12148,6 +12148,47 @@
         margin: 20px auto;
     }
 
+    /* Keep the lookup header fixed while the record content scrolls independently. */
+    #applicantRefModal .applicant-modal-shell {
+        display: flex;
+        flex-direction: column;
+        min-height: 0;
+        max-height: calc(100dvh - 40px);
+    }
+
+    #applicantRefModal .applicant-modal-head {
+        flex: 0 0 auto;
+    }
+
+    #applicantRefModal .applicant-modal-body.applicant-reference-body {
+        flex: 1 1 auto;
+        min-height: 0;
+        max-height: none;
+        overflow-y: auto;
+        overscroll-behavior: contain;
+        align-items: stretch;
+        justify-content: flex-start;
+        scroll-padding-top: 16px;
+    }
+
+    #applicantRefModal .applicant-modal-body.applicant-reference-body > * {
+        flex: 0 0 auto;
+    }
+
+    #applicantRefModal .applicant-reference-verification {
+        margin-top: 2px;
+    }
+
+    @media (max-width: 760px) {
+        #applicantRefModal .applicant-modal-shell {
+            max-height: calc(100dvh - 16px);
+        }
+
+        #applicantRefModal .applicant-modal-body.applicant-reference-body {
+            padding: 12px;
+        }
+    }
+
 </style>
 @endpush
 
@@ -15414,6 +15455,7 @@
         let currentRecordType = 'applicant';
         let currentClinicLookupData = null;
         let repeatClearanceReview = null;
+        let savedDraftResumeContext = null;
         const canReviewFinalSubmission = @json($canReviewFinalSubmission);
         const canEncodeApplicantAssessment = @json($canEncodeAssessment);
         const canLookupEmployeeRecords = @json($canLookupEmployeeRecords);
@@ -16064,6 +16106,7 @@
 
         function resetLookupState() {
             referenceLookupRequestId++;
+            savedDraftResumeContext = null;
             if (repeatClearanceReview || isClinicLookupMode()) modalShell?.classList.remove('is-final-review-workflow', 'is-final-review-toolbar-stuck', 'is-clinic-final-review');
             repeatClearanceReview = null;
             currentClinicLookupData = null;
@@ -18128,6 +18171,7 @@
         }
 
         function showLookupDetails(data, fallbackRef) {
+            if (applicantModalBody) applicantModalBody.scrollTop = 0;
             currentClinicLookupData = isClinicLookupMode() ? data : null;
             const reviewTitle = document.querySelector('[data-final-review-title]');
             if (reviewTitle) reviewTitle.textContent = isCertificatePreparationMode() ? 'Medical Certificate Preparation' : (isClinicLookupMode() ? 'Final Review' : 'Applicants Final Review');
@@ -18321,6 +18365,7 @@
         }
 
         function showApplicantReferenceVerification(data, reference, applicantName, hasCompletedHealthForm) {
+            if (applicantModalBody) applicantModalBody.scrollTop = 0;
             const fullName = String(applicantName || reference || (isClinicLookupMode() ? 'Patient' : 'Applicant')).trim();
             const formComplete = Boolean(hasCompletedHealthForm);
             const clinic = isClinicLookupMode();
@@ -18552,6 +18597,34 @@
                         || data.has_completed_health_form === 1
                         || data.has_completed_health_form === '1';
 
+                    const draftResumeContext = savedDraftResumeContext;
+                    if (draftResumeContext?.draftKind === 'certificate_preparation') {
+                        const expectedSubmissionId = Number(draftResumeContext.submissionId || 0);
+                        const matchingDraft = [data.employee_draft_data, data.student_assessment_draft_data].some(draft =>
+                            Number(draft?.certificate_preparation_submission_id
+                                || draft?.medical_clearance?.certificate_preparation_submission_id || 0) === expectedSubmissionId);
+                        const preview = data.health_form_preview || {};
+                        const pendingStatus = ['submitted', 'under_review'].includes(String(preview.status || '').toLowerCase());
+                        const isActivePreparation = expectedSubmissionId > 0
+                            && matchingDraft
+                            && Number(preview.submission_id || 0) === expectedSubmissionId
+                            && preview.certificate_preparation_available === true
+                            && pendingStatus
+                            && hasCompletedHealthForm
+                            && [true, 1, '1'].includes(data.has_reviewable_health_form);
+
+                        savedDraftResumeContext = null;
+                        if (!isActivePreparation) {
+                            setReferenceLookupMessage('error', 'This saved draft is no longer linked to an active pending medical certificate request. Refresh Saved Drafts before continuing.');
+                            return;
+                        }
+
+                        cachedLookupData = data;
+                        enterClinicFinalReview(certificatePreparationOnly);
+                    } else {
+                        savedDraftResumeContext = null;
+                    }
+
                     // Resume and explicit review links already identify a submitted record.
                     // Reuse the normal Final Review, but do not stop at the ID Lookup preview.
                     if (isClinicLookupMode() && openSubmittedReview === true && hasCompletedHealthForm
@@ -18689,6 +18762,7 @@
                         window.onMedicalCertificatePreparationReady?.();
                     }
                 } else {
+                    savedDraftResumeContext = null;
                     setReferenceLookupMessage('error', data.message || (isClinicLookupMode()
                         ? "No employee's record found with that ID number."
                         : 'No applicant found with that reference number.'));
@@ -18696,17 +18770,20 @@
             })
             .catch(() => {
                 if (requestId !== referenceLookupRequestId) return;
+                savedDraftResumeContext = null;
                 setReferenceLookupMessage('error', 'Unable to look up right now. Please try again.');
             });
         }
 
-        function enterClinicFinalReview() {
+        function enterClinicFinalReview(preparationOnly = false) {
             pendingReferenceLookup = null;
             if (referenceVerification) referenceVerification.hidden = true;
             entryPane?.classList.remove('is-reference-verification', 'is-reference-lookup');
             hideAlreadyApprovedResult();
-            if (lookupModalTitle) lookupModalTitle.textContent = 'Final Review';
-            if (lookupModalSubtitle) lookupModalSubtitle.textContent = 'Review the assessment and approve or save a draft.';
+            if (lookupModalTitle) lookupModalTitle.textContent = preparationOnly ? 'Medical Certificate Preparation' : 'Final Review';
+            if (lookupModalSubtitle) lookupModalSubtitle.textContent = preparationOnly
+                ? 'Resume the assessment for this pending request. Approval and issuance remain separate.'
+                : 'Review the assessment and approve or save a draft.';
             modalShell?.classList.remove('is-final-review-workflow', 'is-final-review-toolbar-stuck');
             modalShell?.classList.add('is-clinic-final-review');
         }
@@ -19970,13 +20047,18 @@
             detailsValue.className = 'employee-draft-id';
             detailsValue.textContent = draft.employee_number || 'N/A';
             const detailsMeta = document.createElement('span');
-            detailsMeta.textContent = `${draft.health_form_category || 'Employee Health Form'} - ${formatEmployeeDraftDate(draft.saved_at)}`;
+            const draftDescription = draft.draft_kind === 'certificate_preparation'
+                ? 'Medical Certificate Request'
+                : (draft.health_form_category || 'Employee Health Form');
+            detailsMeta.textContent = `${draftDescription} - ${formatEmployeeDraftDate(draft.saved_at)}`;
             detailsBlock.append(detailsLabel, detailsValue, detailsMeta);
 
             const resumeButton = document.createElement('button');
             resumeButton.type = 'button';
             resumeButton.className = 'applicant-final-review-btn employee-draft-resume-btn';
             resumeButton.dataset.employeeDraftReference = draft.employee_number || '';
+            resumeButton.dataset.employeeDraftKind = draft.draft_kind || 'health_form_assessment';
+            resumeButton.dataset.certificatePreparationSubmissionId = draft.certificate_preparation_submission_id || '';
             const resumeIcon = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
             resumeIcon.setAttribute('viewBox', '0 0 24 24');
             resumeIcon.setAttribute('aria-hidden', 'true');
@@ -20107,7 +20189,7 @@
             if (applicantModalBody) applicantModalBody.scrollTop = 0;
         }
 
-        function openEmployeeDraftReference(referenceNumber) {
+        function openEmployeeDraftReference(referenceNumber, draftContext = {}) {
             const reference = String(referenceNumber || '').trim();
             if (!reference) return;
 
@@ -20117,6 +20199,10 @@
             applyLookupMode('clinic');
             if (refInput) refInput.value = reference;
             setEntryMode(true);
+            savedDraftResumeContext = {
+                draftKind: draftContext.draftKind || 'health_form_assessment',
+                submissionId: draftContext.submissionId || null,
+            };
             doLookup(null, true);
         }
 
@@ -20421,7 +20507,10 @@
                 const button = event.target.closest('[data-employee-draft-reference]');
                 if (!button) return;
 
-                openEmployeeDraftReference(button.getAttribute('data-employee-draft-reference') || '');
+                openEmployeeDraftReference(button.getAttribute('data-employee-draft-reference') || '', {
+                    draftKind: button.dataset.employeeDraftKind,
+                    submissionId: button.dataset.certificatePreparationSubmissionId,
+                });
             });
         }
 
