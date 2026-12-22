@@ -43,6 +43,13 @@
             <label for="clinicCredentials">Credentials <span class="csp-user-management-account-access-section-1">(Optional)</span></label>
             <input type="text" name="clinic_credentials" id="clinicCredentials" maxlength="255" placeholder="e.g., MD, RN, PhD">
         </div>
+        <div class="um-field um-consultation-override-field">
+            <input type="hidden" name="allow_consultation_without_doctor" value="0">
+            <label for="allowConsultationWithoutDoctor">
+                <input type="checkbox" name="allow_consultation_without_doctor" id="allowConsultationWithoutDoctor" value="1">
+                <span>Allow Consultation When Doctor Is Unavailable</span>
+            </label>
+        </div>
         <section class="um-module-access-preview" id="moduleAccessPreview" hidden aria-labelledby="moduleAccessTitle">
             <div class="um-module-access-head">
                 <div>

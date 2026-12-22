@@ -473,6 +473,8 @@ Route::middleware(['admin.guard', 'account.active', 'idp.session', 'audit'])->gr
         Route::get('/admin/walkin/draft-photo/{employeeProfile}', [WalkInController::class, 'showEmployeeDraftPhoto'])->middleware('module.permission:walkin.employee_lookup')->name('walkin.draft-photo');
         Route::get('/admin/walkin/student-draft-photo/{healthProfile}', [WalkInController::class, 'showStudentDraftPhoto'])->middleware('module.permission:walkin.employee_lookup')->name('walkin.student-draft-photo');
         Route::get('/admin/walkin/consultation-drafts', [WalkInController::class, 'consultationDrafts'])->middleware('module.permission:walkin.scan_id')->name('walkin.consultation-drafts');
+        Route::get('/admin/walkin/consultation-candidates', [WalkInController::class, 'consultationCandidates'])->middleware('module.permission:walkin.scan_id')->name('walkin.consultation-candidates');
+        Route::get('/admin/walkin/consultation-photo/{source}/{profile}', [WalkInController::class, 'showConsultationCandidatePhoto'])->middleware(['module.permission:walkin.scan_id', 'signed'])->name('walkin.consultation-photo');
         Route::post('/admin/walkin/verify-id-ai', [WalkInController::class, 'verifyStudentIdWithAi'])->middleware(['module.permission:walkin.scan_id', 'throttle:10,1'])->name('walkin.verify-id-ai');
         Route::post('/admin/walkin/register', [WalkInController::class, 'registerStudent'])->middleware('module.permission:walkin.register_patient')->name('walkin.registerStudent');
         Route::get('/admin/walkin/form/{student_id}', [WalkInController::class, 'showWalkinForm'])->middleware('module.permission:walkin.scan_id|walkin.register_patient|walkin.encode_assessment')->name('walkin.form');
@@ -726,6 +728,8 @@ Route::middleware(['admin.guard', 'account.active', 'idp.session', 'audit'])->gr
         Route::get('/walkin/draft-photo/{employeeProfile}', [WalkInController::class, 'showEmployeeDraftPhoto'])->middleware('module.permission:walkin.employee_lookup')->name('walkin.draft-photo');
         Route::get('/walkin/student-draft-photo/{healthProfile}', [WalkInController::class, 'showStudentDraftPhoto'])->middleware('module.permission:walkin.employee_lookup')->name('walkin.student-draft-photo');
         Route::get('/walkin/consultation-drafts', [WalkInController::class, 'consultationDrafts'])->middleware('module.permission:walkin.scan_id')->name('walkin.consultation-drafts');
+        Route::get('/walkin/consultation-candidates', [WalkInController::class, 'consultationCandidates'])->middleware('module.permission:walkin.scan_id')->name('walkin.consultation-candidates');
+        Route::get('/walkin/consultation-photo/{source}/{profile}', [WalkInController::class, 'showConsultationCandidatePhoto'])->middleware(['module.permission:walkin.scan_id', 'signed'])->name('walkin.consultation-photo');
         Route::post('/walkin/verify-id-ai', [WalkInController::class, 'verifyStudentIdWithAi'])->middleware(['module.permission:walkin.scan_id', 'throttle:10,1'])->name('walkin.verify-id-ai');
         Route::post('/walkin/register', [WalkInController::class, 'registerStudent'])->middleware('module.permission:walkin.register_patient')->name('walkin.registerStudent');
         Route::get('/walkin/form/{student_id}', [WalkInController::class, 'showWalkinForm'])->middleware('module.permission:walkin.scan_id|walkin.register_patient|walkin.encode_assessment')->name('walkin.form');

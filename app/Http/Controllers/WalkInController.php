@@ -37,6 +37,7 @@ use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\URL;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 
@@ -1949,6 +1950,17 @@ class WalkInController extends Controller
         return $this->showApplicantDocument($studentProfile, 'student_photo');
     }
 
+    public function showConsultationCandidatePhoto(string $source, int $profile)
+    {
+        if ($source === 'employee') {
+            return $this->showEmployeeDocument(EmployeeHealthProfile::findOrFail($profile), 'student_photo');
+        }
+
+        abort_unless($source === 'health', 404);
+
+        return $this->showApplicantDocument(HealthProfile::findOrFail($profile), 'student_photo');
+    }
+
     public function showStudentDraftPhoto(HealthProfile $healthProfile)
     {
         abort_unless($this->isStudentOjtHealthProfileUser($healthProfile->user), 404);
@@ -2713,6 +2725,128 @@ class WalkInController extends Controller
         ]);
     }
 
+    public function consultationCandidates(Request $request)
+    {
+        $validated = $request->validate([
+            'patient_id' => ['required', 'string', 'max:120', 'regex:/^[A-Za-z0-9-]+$/'],
+        ]);
+        $lookup = strtoupper(trim($validated['patient_id']));
+        $matchedIds = collect();
+
+        $collectUserIds = function (string $table, array $columns) use ($lookup, $matchedIds): void {
+            if (!\Schema::hasTable($table)) return;
+
+            $availableColumns = array_values(array_filter(
+                $columns,
+                fn (string $column) => \Schema::hasColumn($table, $column)
+            ));
+            if (!$availableColumns) return;
+
+            DB::table($table)
+                ->where(function ($query) use ($availableColumns, $lookup) {
+                    foreach ($availableColumns as $column) {
+                        $query->orWhereRaw("UPPER(TRIM({$column})) = ?", [$lookup]);
+                    }
+                })
+                ->limit(50)
+                ->pluck($table === 'users' ? 'id' : 'user_id')
+                ->each(fn ($id) => $matchedIds->push((int) $id));
+        };
+
+        $collectUserIds('users', ['employee_number', 'student_number', 'reference_number', 'sis_reference_number', 'barcode', 'student_id']);
+        $collectUserIds('health_profiles', ['student_number', 'student_id', 'reference_number', 'sis_reference_number']);
+        $collectUserIds('health_profile_emp', ['employee_number', 'id_number']);
+        $collectUserIds('dependents_profiles', ['id_number', 'idp_user_id']);
+        $collectUserIds('guest_profiles', ['id_number', 'idp_user_id']);
+
+        // Health identity fields may live in encrypted mirror columns, so SQL equality
+        // alone cannot find every local match (or multiple dependents with one ID).
+        foreach ([
+            [HealthProfile::class, ['student_number', 'student_id', 'reference_number', 'sis_reference_number']],
+            [EmployeeHealthProfile::class, ['employee_number', 'id_number']],
+            [DependentsProfile::class, ['id_number', 'idp_user_id']],
+            [\App\Models\GuestProfile::class, ['id_number', 'idp_user_id']],
+        ] as [$profileClass, $fields]) {
+            if (!\Schema::hasTable((new $profileClass)->getTable())) continue;
+            $profileClass::query()->orderBy('id')->chunkById(200, function ($profiles) use ($fields, $lookup, $matchedIds) {
+                foreach ($profiles as $profile) {
+                    foreach ($fields as $field) {
+                        if (mb_strtoupper(trim((string) $profile->{$field})) === $lookup) {
+                            if ($profile->user_id) $matchedIds->push((int) $profile->user_id);
+                            break;
+                        }
+                    }
+                }
+                return $matchedIds->unique()->count() < 50;
+            });
+        }
+
+        if ($matchedIds->isEmpty()) {
+            $fallback = $this->findUserByEmployeeIdNumber($lookup);
+            if ($fallback) $matchedIds->push($fallback->id);
+        }
+
+        $relations = ['healthProfile', 'employeeHealthProfile', 'dependentProfile'];
+        if (\Schema::hasTable('guest_profiles')) $relations[] = 'guestProfile';
+
+        $candidates = User::query()
+            ->with($relations)
+            ->visibleForAdminHubRecords()
+            ->whereIn('id', $matchedIds->filter()->unique()->take(50)->all())
+            ->orderBy('name')
+            ->get()
+            ->map(function (User $user) use ($request, $lookup) {
+                $accountType = $user->clinicAccountTypeKey() ?: strtolower(trim((string) $user->user_type));
+                $userType = match ($accountType) {
+                    'non_teaching_staff' => 'Employee',
+                    'student' => 'Student',
+                    'faculty' => 'Faculty',
+                    'dependent' => 'Dependent',
+                    'guest' => 'Guest',
+                    'applicant' => 'Applicant',
+                    default => $accountType !== '' ? Str::title(str_replace('_', ' ', $accountType)) : 'Patient',
+                };
+                $photoSource = null;
+                $photoProfile = null;
+                if (filled($user->employeeHealthProfile?->student_photo)) {
+                    $photoSource = 'employee';
+                    $photoProfile = $user->employeeHealthProfile;
+                } elseif (filled($user->healthProfile?->student_photo)) {
+                    $photoSource = 'health';
+                    $photoProfile = $user->healthProfile;
+                }
+
+                return [
+                    'name' => trim((string) ($user->name ?: trim(($user->first_name ?? '') . ' ' . ($user->last_name ?? '')))) ?: 'Patient',
+                    'identifier' => trim((string) (
+                        $user->student_number
+                        ?: $user->employee_number
+                        ?: $user->dependentProfile?->id_number
+                        ?: ($user->relationLoaded('guestProfile') ? $user->guestProfile?->id_number : null)
+                        ?: $user->employeeHealthProfile?->id_number
+                        ?: $user->student_id
+                        ?: $lookup
+                    )),
+                    'course' => trim((string) ($user->healthProfile?->course_college ?: ($user->course ?? $user->course_college ?? ''))),
+                    'user_type' => $userType,
+                    'photo_url' => $photoProfile
+                        ? URL::temporarySignedRoute($this->walkinRouteName($request, 'consultation-photo'), now()->addMinutes(5), [
+                            'source' => $photoSource,
+                            'profile' => $photoProfile->id,
+                        ])
+                        : null,
+                    'consult_url' => URL::temporarySignedRoute($this->walkinRouteName($request, 'form'), now()->addMinutes(10), [
+                        'student_id' => $lookup,
+                        'selected_patient' => $user->id,
+                        'source' => 'walkin',
+                    ]),
+                ];
+            })
+            ->values();
+
+        return response()->json(['candidates' => $candidates, 'total' => $candidates->count()]);
+    }
+
     public function saveConsultationDraft(Request $request)
     {
         \App\Support\HeightMeasurement::normalizeRequest($request);
@@ -2853,7 +2987,12 @@ class WalkInController extends Controller
     // 2. SHOW WALKIN FORM
     public function showWalkinForm(Request $request, $student_id)
     {
-        $student = $this->findUserByIdentifier((string) $student_id);
+        if ($request->filled('selected_patient')) {
+            abort_unless($request->hasValidSignature(), 403);
+            $student = User::visibleForAdminHubRecords()->findOrFail($request->integer('selected_patient'));
+        } else {
+            $student = $this->findUserByIdentifier((string) $student_id);
+        }
         if (!$student) {
             $profile = $this->findHealthProfileByReference((string) $student_id);
             if ($profile) {
@@ -3793,7 +3932,10 @@ PROMPT;
     // 5. FINAL STORE
     public function store(Request $request)
     {
-        if (!app(\App\Services\ClinicWorkflowService::class)->doctorIsAvailable()) {
+        $staffMayConsultWithoutDoctor = (bool) (auth()->user()?->allow_consultation_without_doctor ?? false);
+        $workflow = app(\App\Services\ClinicWorkflowService::class);
+        if (!$workflow->doctorIsAvailable()
+            && (!$staffMayConsultWithoutDoctor || $workflow->activeClosure() !== null)) {
             return redirect()->back()->withInput()->with(
                 'error',
                 'This consultation cannot be finalized while the doctor is marked out. Please continue when the doctor is available.'

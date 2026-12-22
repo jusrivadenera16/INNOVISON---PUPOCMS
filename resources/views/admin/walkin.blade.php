@@ -833,6 +833,24 @@
         display: none;
     }
 
+    #applicantScanModal.is-camera-starting .ocr-camera-idle {
+        flex-direction: column;
+        gap: 12px;
+    }
+    #applicantScanModal.is-camera-starting .ocr-camera-idle::before {
+        content: '';
+        width: 26px;
+        height: 26px;
+        border: 3px solid rgba(255, 255, 255, .22);
+        border-top-color: #facc15;
+        border-radius: 50%;
+        animation: walkinCameraOpeningSpin .8s linear infinite;
+    }
+    @keyframes walkinCameraOpeningSpin { to { transform: rotate(360deg); } }
+    @media (prefers-reduced-motion: reduce) {
+        #applicantScanModal.is-camera-starting .ocr-camera-idle::before { animation: none; }
+    }
+
     .ocr-result-panel {
         margin-top: 18px;
         padding: 16px;
@@ -1380,10 +1398,19 @@
     }
 
     .manual-lookup-title {
+        display: flex;
+        align-items: center;
+        gap: 9px;
         margin: 0;
         color: #111827;
         font-size: 18px;
         font-weight: 900;
+    }
+    .manual-lookup-title svg {
+        width: 19px;
+        height: 19px;
+        flex: 0 0 auto;
+        color: #8b0000;
     }
 
     .manual-lookup-copy {
@@ -1500,6 +1527,9 @@
     html[data-theme="dark"] .manual-lookup-title,
     html[data-theme="dark"] .manual-lookup-copy {
         color: #f8fafc;
+    }
+    html[data-theme="dark"] .manual-lookup-title svg {
+        color: #facc15;
     }
 
     .registration-hub {
@@ -10705,7 +10735,7 @@
         gap: 18px;
         padding: 18px 20px;
         border-bottom: 1px solid #f1dfe0;
-        background: #8b0000;
+        background: linear-gradient(135deg, #70131B, #8f2230);
         color: #ffffff;
     }
     .consultation-drafts-dialog-head,
@@ -10725,9 +10755,9 @@
         height: 38px;
         flex: 0 0 38px;
         place-items: center;
-        border: 1px solid rgba(250, 204, 21, .7);
+        border: 1px solid rgba(255, 255, 255, .55);
         border-radius: 8px;
-        color: #facc15;
+        color: #ffffff;
     }
     .consultation-drafts-dialog-heading-icon svg {
         width: 19px;
@@ -10996,6 +11026,179 @@
         width: 18px;
         height: 18px;
     }
+    #applicantScanModal.is-consultation-workspace:not(.is-camera-mode) .applicant-modal-shell { width: min(1100px, 100%); }
+    #applicantScanModal.is-consultation-workspace:not(.is-camera-mode) .applicant-modal-grid { grid-template-columns: minmax(0, 1fr); }
+    #applicantScanModal.is-consultation-workspace:not(.is-camera-mode) #scanForm,
+    #applicantScanModal.is-consultation-workspace:not(.is-camera-mode) #applicantOcrDetectedContent { display: none !important; }
+    #applicantScanModal.is-consultation-workspace:not(.is-camera-mode) .applicant-modal-panel { padding: 0; border: 0; background: transparent; box-shadow: none; }
+    #applicantScanModal.is-consultation-workspace:not(.is-camera-mode) #applicantOcrReviewPanel { display: grid !important; grid-template-columns: minmax(0, .9fr) minmax(0, 1fr); gap: 12px; align-items: stretch; }
+    #applicantScanModal.is-consultation-workspace:not(.is-camera-mode) .manual-input-stack,
+    #applicantScanModal.is-consultation-workspace:not(.is-camera-mode) .ocr-consultation-drafts-shell { min-width: 0; height: 385px; margin: 0; overflow-y: auto; }
+    #applicantScanModal.is-consultation-workspace:not(.is-camera-mode) .manual-input-stack { padding: 12px; }
+    #applicantScanModal.is-consultation-workspace:not(.is-camera-mode) .ocr-consultation-drafts-shell { grid-template-rows: auto minmax(0, 1fr) auto; }
+    #applicantScanModal.is-consultation-workspace:not(.is-camera-mode) .ocr-consultation-drafts-preview { min-height: 0; overflow-y: auto; }
+    #applicantScanModal.is-consultation-workspace:not(.is-camera-mode) .ocr-consultation-drafts-preview:not(:has(.ocr-consultation-drafts-empty)) { align-content: start; }
+    #applicantScanModal.is-consultation-workspace:not(.is-camera-mode) .ocr-consultation-drafts-empty { align-self: center; }
+    #applicantScanModal.is-consultation-workspace .manual-lookup-form { grid-template-columns: minmax(0, 1fr); }
+    #applicantScanModal.is-consultation-workspace .manual-lookup-form .manual-find-btn { width: 100%; max-width: none; min-height: 42px; gap: 7px; }
+    #applicantScanModal.is-consultation-workspace .manual-lookup-form .manual-find-btn svg { width: 16px; height: 16px; }
+    #applicantScanModal.is-consultation-workspace .walkin-lookup-search-label { display: inline; font-size: 12px; font-weight: 800; }
+    #applicantScanModal.is-consultation-workspace.is-camera-mode .applicant-modal-grid { grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: 16px; align-items: stretch; }
+    #applicantScanModal.is-consultation-workspace.is-camera-mode #scanForm { display: block !important; min-width: 0; }
+    #applicantScanModal.is-consultation-workspace.is-camera-mode #applicantOcrReviewPanel { display: block !important; }
+    #applicantScanModal.is-consultation-workspace.is-camera-mode #applicantOcrDetectedContent { display: block !important; }
+    #applicantScanModal.is-consultation-workspace.is-camera-mode .manual-input-stack,
+    #applicantScanModal.is-consultation-workspace.is-camera-mode .ocr-consultation-drafts-shell { display: none !important; }
+    #applicantScanModal .walkin-scanner-heading { display: none; }
+    #applicantScanModal #btnBackToConsultationLookup { display: none; }
+    #applicantScanModal:not(.is-consultation-workspace) .walkin-scan-button-row { display: contents; }
+    #applicantScanModal.is-consultation-workspace.is-camera-mode .walkin-scanner-heading { display: flex; align-items: center; gap: 9px; min-height: 43px; padding: 10px 14px; background: linear-gradient(110deg, #780b20, #a30e2b); color: #fff; font-size: 14px; font-weight: 800; }
+    #applicantScanModal.is-consultation-workspace.is-camera-mode .walkin-scanner-heading svg { width: 19px; height: 19px; flex: none; }
+    #applicantScanModal.is-consultation-workspace.is-camera-mode #scanForm,
+    #applicantScanModal.is-consultation-workspace.is-camera-mode .applicant-modal-panel { overflow: hidden; border: 1px solid #e2e8f0; border-radius: 13px; background: #fff; box-shadow: 0 10px 25px rgba(15, 23, 42, .06); }
+    #applicantScanModal.is-consultation-workspace.is-camera-mode .applicant-modal-panel { padding: 0; }
+    #applicantScanModal.is-consultation-workspace.is-camera-mode .walkin-scan-surface { padding: 12px; border: 0; border-radius: 0; background: transparent; box-shadow: none; }
+    #applicantScanModal.is-consultation-workspace.is-camera-mode .scan-inline-note,
+    #applicantScanModal.is-consultation-workspace.is-camera-mode .ocr-camera-controls { display: none; }
+    #applicantScanModal.is-consultation-workspace.is-camera-mode.is-camera-unavailable .ocr-camera-controls { display: flex; margin: 10px 0 0; }
+    #applicantScanModal.is-consultation-workspace.is-camera-mode.is-camera-unavailable #btnCloseOcrCamera { display: none; }
+    #applicantScanModal.is-consultation-workspace.is-camera-mode .scanner-box { border-radius: 10px; }
+    #applicantScanModal.is-consultation-workspace.is-camera-mode #ocrScanActions { display: grid !important; gap: 10px; margin-top: 10px; }
+    #applicantScanModal.is-consultation-workspace.is-camera-mode #btnRunAiOcr { display: none; }
+    #applicantScanModal.is-consultation-workspace.is-camera-mode .walkin-scan-button-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    #applicantScanModal.is-consultation-workspace.is-camera-mode #btnBackToConsultationLookup { display: inline-flex; align-items: center; justify-content: center; gap: 7px; }
+    #applicantScanModal.is-consultation-workspace.is-camera-mode .walkin-scan-button-row .btn-ocr { position: relative; width: 100%; min-height: 38px; overflow: hidden; padding: 8px 10px; border-radius: 8px; transition: background .18s ease, border-color .18s ease, color .18s ease, transform .18s ease, box-shadow .18s ease; }
+    #applicantScanModal.is-consultation-workspace.is-camera-mode #btnBackToConsultationLookup { background: #8b1423; color: #fff; }
+    #applicantScanModal.is-consultation-workspace.is-camera-mode #btnRetryOcr { display: inline-flex; align-items: center; justify-content: center; gap: 7px; border: 1px solid #e5cbd0; background: #fff; box-shadow: none; color: #8b1423; }
+    #applicantScanModal.is-consultation-workspace.is-camera-mode .walkin-scan-button-row svg { width: 15px; height: 15px; }
+    #applicantScanModal.is-consultation-workspace.is-camera-mode .walkin-scan-button-row .btn-ocr::after { content: ''; position: absolute; top: -40%; left: -80%; width: 42%; height: 180%; background: linear-gradient(110deg, transparent, rgba(255, 249, 198, .8), transparent); transform: skewX(-18deg); transition: left .45s ease; pointer-events: none; }
+    #applicantScanModal.is-consultation-workspace.is-camera-mode #btnBackToConsultationLookup:hover,
+    #applicantScanModal.is-consultation-workspace.is-camera-mode #btnBackToConsultationLookup:focus-visible,
+    #applicantScanModal.is-consultation-workspace.is-camera-mode #btnRetryOcr:hover,
+    #applicantScanModal.is-consultation-workspace.is-camera-mode #btnRetryOcr:focus-visible { border-color: #facc15; background: #facc15; color: #70131b; box-shadow: 0 8px 18px rgba(112, 19, 27, .16); outline: none; }
+    #applicantScanModal.is-consultation-workspace.is-camera-mode .walkin-scan-button-row .btn-ocr:hover::after,
+    #applicantScanModal.is-consultation-workspace.is-camera-mode .walkin-scan-button-row .btn-ocr:focus-visible::after { left: 145%; }
+    #applicantScanModal.is-consultation-workspace.is-camera-mode #applicantOcrDetectedContent { padding: 0 12px 12px; }
+    #applicantScanModal.is-consultation-workspace.is-camera-mode .ocr-detected-heading { margin: 0 -12px 12px; min-height: 43px; padding: 10px 14px; border: 0; background: linear-gradient(110deg, #780b20, #a30e2b); }
+    #applicantScanModal.is-consultation-workspace.is-camera-mode .ocr-detected-heading-icon { width: 19px; height: 19px; border-radius: 0; background: none; box-shadow: none; }
+    #applicantScanModal.is-consultation-workspace.is-camera-mode .ocr-detected-data-kicker { color: #fff; font-size: 14px; letter-spacing: 0; text-transform: none; }
+    #applicantScanModal.is-consultation-workspace.is-camera-mode .ocr-detected-description,
+    #applicantScanModal.is-consultation-workspace.is-camera-mode .ocr-detected-result-badge { display: none; }
+    #applicantScanModal.is-consultation-workspace.is-camera-mode .walkin-ocr-confirm-actions #btnConfirmOcr { width: 100%; background: #8b1423; color: #fff; }
+    #applicantScanModal.is-consultation-workspace.is-camera-mode .walkin-consultation-switch { display: none; }
+    html[data-theme="dark"] #applicantScanModal.is-consultation-workspace.is-camera-mode #scanForm,
+    html[data-theme="dark"] #applicantScanModal.is-consultation-workspace.is-camera-mode .applicant-modal-panel { border-color: #334155; background: #111827; }
+    html[data-theme="dark"] #applicantScanModal.is-consultation-workspace.is-camera-mode #btnRetryOcr { border-color: #475569; background: #1e293b; color: #fda4af; }
+    html[data-theme="dark"] #applicantScanModal.is-consultation-workspace.is-camera-mode #btnBackToConsultationLookup:hover,
+    html[data-theme="dark"] #applicantScanModal.is-consultation-workspace.is-camera-mode #btnBackToConsultationLookup:focus-visible,
+    html[data-theme="dark"] #applicantScanModal.is-consultation-workspace.is-camera-mode #btnRetryOcr:hover,
+    html[data-theme="dark"] #applicantScanModal.is-consultation-workspace.is-camera-mode #btnRetryOcr:focus-visible { border-color: #facc15; background: #facc15; color: #70131b; }
+    .walkin-lookup-search-label { display: none; }
+    #applicantScanModal .walkin-consultation-switch { margin-top: 12px; padding: 14px; border: 1px solid #e2e8f0; border-radius: 11px; background: #fff; }
+    #applicantScanModal .walkin-consultation-switch[hidden] { display: none; }
+    #applicantScanModal .walkin-consultation-switch h4 { margin: 0 0 5px; color: #111827; font-size: 14px; font-weight: 800; }
+    #applicantScanModal .walkin-consultation-switch p { margin: 0 0 10px; color: #64748b; font-size: 11px; line-height: 1.4; }
+    #applicantScanModal .walkin-consultation-switch button { position: relative; display: inline-flex; align-items: center; justify-content: center; gap: 8px; width: min(100%, 230px); min-height: 42px; overflow: hidden; padding: 9px 14px; border: 1px solid #8b1423; border-radius: 8px; background: #8b1423; color: #fff; font: inherit; font-size: 12px; font-weight: 800; cursor: pointer; transition: background .18s ease, color .18s ease, transform .18s ease; }
+    #applicantScanModal .walkin-consultation-switch button svg { width: 17px; height: 17px; }
+    #applicantScanModal .walkin-consultation-switch button::after { content: ''; position: absolute; top: -40%; left: -80%; width: 42%; height: 180%; background: linear-gradient(110deg, transparent, rgba(255, 249, 198, .75), transparent); transform: skewX(-18deg); transition: left .45s ease; pointer-events: none; }
+    #applicantScanModal .walkin-consultation-switch button:hover,
+    #applicantScanModal .walkin-consultation-switch button:focus-visible { border-color: #facc15; background: #facc15; color: #70131b; transform: translateY(-1px); outline: none; }
+    #applicantScanModal .walkin-consultation-switch button:hover::after,
+    #applicantScanModal .walkin-consultation-switch button:focus-visible::after { left: 145%; }
+    #applicantScanModal.is-camera-mode .walkin-consultation-switch h4,
+    #applicantScanModal.is-camera-mode .walkin-consultation-switch p { display: none; }
+    html[data-theme="dark"] #applicantScanModal .walkin-consultation-switch { border-color: #334155; background: #111827; }
+    html[data-theme="dark"] #applicantScanModal .walkin-consultation-switch h4 { color: #f8fafc; }
+    html[data-theme="dark"] #applicantScanModal .walkin-consultation-switch p { color: #94a3b8; }
+    @media (max-width: 768px) {
+        #applicantScanModal.is-consultation-workspace:not(.is-camera-mode) #applicantOcrReviewPanel,
+        #applicantScanModal.is-consultation-workspace.is-camera-mode .applicant-modal-grid { grid-template-columns: minmax(0, 1fr); }
+    }
+    #applicantScanModal .manual-lookup-status.has-clinic-lookup-card {
+        display: block;
+        padding: 0;
+        border: 1px solid #bfdbfe;
+        border-radius: 11px;
+        background: #f8fbff;
+        color: #0f172a;
+        box-shadow: 0 8px 24px rgba(15, 23, 42, .06);
+    }
+    .clinic-lookup-loader { padding: 14px 15px 13px; }
+    .clinic-lookup-loader-head { display: flex; align-items: center; gap: 10px; }
+    .clinic-lookup-loader-icon {
+        display: grid;
+        place-items: center;
+        flex: none;
+        width: 34px;
+        height: 34px;
+        border: 1px solid #bae6fd;
+        border-radius: 9px;
+        background: #e0f2fe;
+        color: #0284c7;
+        animation: clinicLookupPulse 2s ease-in-out infinite;
+    }
+    .clinic-lookup-loader-icon svg { width: 18px; height: 18px; stroke: currentColor; stroke-width: 1.8; }
+    #applicantScanModal .clinic-lookup-loader h5 { margin: 0; color: #0f172a; font-size: 13px; font-weight: 800; line-height: 1.2; }
+    .clinic-lookup-loader-badge {
+        margin-left: auto;
+        padding: 4px 7px;
+        border: 1px solid #bae6fd;
+        border-radius: 999px;
+        background: #e0f2fe;
+        color: #0369a1;
+        font-size: 9px;
+        font-weight: 900;
+        letter-spacing: .07em;
+        white-space: nowrap;
+    }
+    .clinic-lookup-loader-progress { height: 3px; overflow: hidden; margin: 12px 0 11px; border-radius: 999px; background: #dbeafe; }
+    .clinic-lookup-loader-progress::after {
+        content: '';
+        display: block;
+        width: 42%;
+        height: 100%;
+        border-radius: inherit;
+        background: linear-gradient(90deg, transparent, #22d3ee, #67e8f9);
+        animation: clinicLookupScan 1.8s ease-in-out infinite;
+    }
+    #applicantScanModal .manual-lookup-status.is-success .clinic-lookup-loader-progress::after { width: 100%; background: #34d399; animation: none; }
+    #applicantScanModal .manual-lookup-status:is(.is-error, .is-invalid) .clinic-lookup-loader-progress::after { width: 42%; background: #fb7185; animation: none; }
+    .clinic-lookup-loader-steps { display: grid; gap: 5px; margin: 0; padding: 0; list-style: none; }
+    #applicantScanModal .clinic-lookup-loader-steps li { display: flex; align-items: center; gap: 8px; color: #64748b; font-size: 11px; font-weight: 600; }
+    .clinic-lookup-loader-steps li span { display: inline-grid; place-items: center; flex: none; width: 15px; font-size: 13px; line-height: 1; }
+    #applicantScanModal .clinic-lookup-loader-steps .is-complete { color: #047857; }
+    #applicantScanModal .clinic-lookup-loader-steps .is-active { color: #0284c7; font-weight: 800; }
+    #applicantScanModal .clinic-lookup-loader-steps .is-error { color: #be123c; font-weight: 800; }
+    .clinic-lookup-loader-steps .is-active span { animation: clinicLookupPulse 1.5s ease-in-out infinite; }
+    #applicantScanModal .clinic-lookup-loader-help { margin: 10px 0 0; color: #64748b; font-size: 10px; font-weight: 500; line-height: 1.35; }
+    #applicantScanModal .manual-lookup-status.has-clinic-lookup-card.is-success { border-color: #a7f3d0; background: #f0fdf4; color: #065f46; }
+    #applicantScanModal .manual-lookup-status.has-clinic-lookup-card:is(.is-error, .is-invalid) { border-color: #fecdd3; background: #fff7f8; color: #9f1239; }
+    #applicantScanModal .manual-lookup-status.is-success .clinic-lookup-loader-icon { border-color: #a7f3d0; background: #dcfce7; color: #047857; animation: none; }
+    #applicantScanModal .manual-lookup-status:is(.is-error, .is-invalid) .clinic-lookup-loader-icon { border-color: #fecdd3; background: #ffe4e6; color: #be123c; animation: none; }
+    #applicantScanModal .manual-lookup-status.is-success .clinic-lookup-loader-badge { border-color: #a7f3d0; background: #dcfce7; color: #047857; }
+    #applicantScanModal .manual-lookup-status:is(.is-error, .is-invalid) .clinic-lookup-loader-badge { border-color: #fecdd3; background: #ffe4e6; color: #be123c; }
+    html[data-theme="dark"] #applicantScanModal .manual-lookup-status.has-clinic-lookup-card { border-color: #334155; background: #111827; color: #e5edf8; box-shadow: 0 8px 24px rgba(2, 8, 23, .16); }
+    html[data-theme="dark"] #applicantScanModal .manual-lookup-status.has-clinic-lookup-card.is-success { border-color: #176c58; background: #102b29; color: #86efac; }
+    html[data-theme="dark"] #applicantScanModal .manual-lookup-status.has-clinic-lookup-card:is(.is-error, .is-invalid) { border-color: #7f3646; background: #321c29; color: #fda4af; }
+    html[data-theme="dark"] #applicantScanModal .clinic-lookup-loader-icon { border-color: rgba(56, 189, 248, .28); background: rgba(14, 165, 233, .1); color: #38bdf8; }
+    html[data-theme="dark"] #applicantScanModal .manual-lookup-status.is-success .clinic-lookup-loader-icon { border-color: #176c58; background: #164039; color: #86efac; }
+    html[data-theme="dark"] #applicantScanModal .manual-lookup-status.is-error .clinic-lookup-loader-icon { border-color: #7f3646; background: #4b2535; color: #fda4af; }
+    html[data-theme="dark"] #applicantScanModal .clinic-lookup-loader h5 { color: #f8fafc; }
+    html[data-theme="dark"] #applicantScanModal .clinic-lookup-loader-badge { border-color: rgba(56, 189, 248, .3); background: rgba(14, 165, 233, .11); color: #7dd3fc; }
+    html[data-theme="dark"] #applicantScanModal .manual-lookup-status.is-success .clinic-lookup-loader-badge { border-color: #176c58; background: #164039; color: #86efac; }
+    html[data-theme="dark"] #applicantScanModal .manual-lookup-status.is-error .clinic-lookup-loader-badge { border-color: #7f3646; background: #4b2535; color: #fda4af; }
+    html[data-theme="dark"] #applicantScanModal .clinic-lookup-loader-progress { background: #243447; }
+    html[data-theme="dark"] #applicantScanModal .clinic-lookup-loader-steps li { color: #94a3b8; }
+    html[data-theme="dark"] #applicantScanModal .clinic-lookup-loader-steps .is-complete { color: #86efac; }
+    html[data-theme="dark"] #applicantScanModal .clinic-lookup-loader-steps .is-active { color: #67e8f9; }
+    html[data-theme="dark"] #applicantScanModal .clinic-lookup-loader-steps .is-error { color: #fda4af; }
+    html[data-theme="dark"] #applicantScanModal .clinic-lookup-loader-help { color: #94a3b8; }
+    @keyframes clinicLookupScan { from { transform: translateX(-110%); } to { transform: translateX(250%); } }
+    @keyframes clinicLookupPulse { 50% { opacity: .55; } }
+    @media (prefers-reduced-motion: reduce) {
+        .clinic-lookup-loader-icon, .clinic-lookup-loader-steps .is-active span, .clinic-lookup-loader-progress::after { animation: none; }
+        .clinic-lookup-loader-progress::after { width: 55%; background: #22d3ee; }
+    }
     .ocr-consultation-drafts-shell {
         display: grid;
         gap: 12px;
@@ -11017,15 +11220,17 @@
         align-items: center;
         gap: 7px;
         margin: 0;
-        color: #8b0000;
-        font-size: 11px;
+        color: #111827;
+        font-size: 18px;
         font-weight: 900;
-        letter-spacing: .06em;
-        text-transform: uppercase;
+        letter-spacing: 0;
+        text-transform: none;
     }
     .ocr-consultation-drafts-kicker svg {
-        width: 16px;
-        height: 16px;
+        width: 19px;
+        height: 19px;
+        flex: 0 0 auto;
+        color: #8b0000;
     }
     .ocr-consultation-drafts-copy {
         margin: 4px 0 0;
@@ -11133,6 +11338,7 @@
         min-height: auto;
         justify-self: end;
         padding: 1px 0 0;
+        font-size: 13px;
         border: 0;
         border-radius: 0;
         background: transparent;
@@ -11155,6 +11361,51 @@
         color: #64748b;
         font-size: 11px;
         text-align: center;
+    }
+    #applicantScanModal .ocr-consultation-drafts-shell.is-showing-patients { grid-template-rows: minmax(0, 1fr); }
+    #applicantScanModal .ocr-consultation-drafts-shell.is-showing-patients .ocr-consultation-drafts-heading,
+    #applicantScanModal .ocr-consultation-drafts-shell.is-showing-patients .ocr-consultation-drafts-preview,
+    #applicantScanModal .ocr-consultation-drafts-shell.is-showing-patients .ocr-consultation-drafts-view-all { display: none; }
+    #applicantScanModal .consultation-patient-results { min-height: 0; overflow-y: auto; display: grid; align-content: start; gap: 10px; padding: 2px; }
+    #applicantScanModal .consultation-patient-results[hidden] { display: none; }
+    .consultation-patient-results-heading { color: #475569; font-size: 11px; font-weight: 800; }
+    .consultation-patient-card { overflow: hidden; border: 1px solid #e2e8f0; border-radius: 12px; background: #fff; box-shadow: 0 5px 14px rgba(15, 23, 42, .1); }
+    .consultation-patient-card-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 49px; padding: 9px 13px; background: linear-gradient(110deg, #760019, #9b0027); color: #fff; }
+    #applicantScanModal .consultation-patient-card-title { display: inline-flex; align-items: center; gap: 9px; color: #fff !important; font-size: 15px; font-weight: 800; }
+    .consultation-patient-check { display: grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; background: #fff; color: #8b001b; font-size: 17px; line-height: 1; }
+    .consultation-patient-verified { display: inline-flex; align-items: center; gap: 5px; padding: 4px 9px; border-radius: 999px; background: #dcfce7; color: #047857; font-size: 10px; font-weight: 800; white-space: nowrap; }
+    .consultation-patient-verified span { display: grid; place-items: center; width: 15px; height: 15px; border-radius: 50%; background: #059669; color: #fff; font-size: 11px; }
+    .consultation-patient-card-body { display: grid; grid-template-columns: 106px minmax(0, 1fr); gap: 14px; align-items: start; padding: 14px; }
+    .consultation-patient-photo-wrap { display: grid; place-items: center; min-height: 126px; padding-right: 13px; border-right: 1px solid #e2e8f0; }
+    .consultation-patient-photo { display: grid; place-items: center; width: 82px; height: 82px; border: 3px solid #fff; border-radius: 50%; object-fit: cover; background: #f6e3e5; color: #8b0000; box-shadow: 0 2px 9px rgba(15, 23, 42, .22); font-size: 20px; font-weight: 800; }
+    .consultation-patient-information { min-width: 0; }
+    .consultation-patient-name { color: #1b1520; font-size: 19px; font-weight: 900; line-height: 1.2; overflow-wrap: anywhere; }
+    .consultation-patient-identifier { margin-top: 3px; color: #4b5563; font-size: 12px; font-weight: 700; overflow-wrap: anywhere; }
+    .consultation-patient-divider { height: 1px; margin: 9px 0; background: #e5e7eb; }
+    .consultation-patient-program-label { color: #6b7280; font-size: 10px; font-weight: 800; letter-spacing: .05em; text-transform: uppercase; }
+    .consultation-patient-program { margin-top: 2px; color: #251923; font-size: 12px; font-weight: 800; line-height: 1.35; }
+    .consultation-patient-type { margin-top: 3px; color: #64748b; font-size: 11px; }
+    .consultation-patient-card-footer { display: flex; justify-content: flex-end; padding: 0 13px 13px; }
+    #applicantScanModal .consultation-patient-consult { display: inline-flex; align-items: center; justify-content: center; gap: 7px; min-height: 36px; padding: 7px 14px; border-radius: 8px; background: #8b001b; color: #fff !important; opacity: 1 !important; font-size: 12px; font-weight: 800; text-decoration: none; transition: background .2s, color .2s, transform .2s, box-shadow .2s; }
+    #applicantScanModal .consultation-patient-consult span,
+    #applicantScanModal .consultation-patient-consult svg { color: inherit !important; opacity: 1 !important; }
+    .consultation-patient-consult svg { width: 16px; height: 16px; stroke: currentColor; stroke-width: 1.8; fill: none; }
+    #applicantScanModal .consultation-patient-consult:hover,
+    #applicantScanModal .consultation-patient-consult:focus-visible { background: #facc15; color: #70131b !important; transform: translateY(-2px); box-shadow: 0 6px 14px rgba(112, 19, 27, .2); }
+    html[data-theme="dark"] #applicantScanModal .consultation-patient-card { border-color: #334155; background: #182235; }
+    html[data-theme="dark"] #applicantScanModal .consultation-patient-photo-wrap { border-color: #334155; }
+    html[data-theme="dark"] #applicantScanModal .consultation-patient-name,
+    html[data-theme="dark"] #applicantScanModal .consultation-patient-program { color: #f8fafc; }
+    html[data-theme="dark"] #applicantScanModal .consultation-patient-identifier,
+    html[data-theme="dark"] #applicantScanModal .consultation-patient-program-label,
+    html[data-theme="dark"] #applicantScanModal .consultation-patient-type,
+    html[data-theme="dark"] #applicantScanModal .consultation-patient-results-heading { color: #cbd5e1; }
+    html[data-theme="dark"] #applicantScanModal .consultation-patient-divider { background: #334155; }
+    @media (max-width: 620px) {
+        .consultation-patient-card-body { grid-template-columns: 80px minmax(0, 1fr); gap: 9px; padding: 11px; }
+        .consultation-patient-photo-wrap { min-height: 108px; padding-right: 8px; }
+        .consultation-patient-photo { width: 64px; height: 64px; }
+        .consultation-patient-name { font-size: 15px; }
     }
     html[data-theme="dark"] #applicantScanModal .ocr-consultation-drafts-shell {
         border-color: #334155;
@@ -13455,7 +13706,7 @@
         <div class="applicant-modal-shell">
             <div class="applicant-modal-head">
                 <div class="applicant-modal-head-main">
-                    <div id="headerIcon" class="applicant-modal-head-badge">AP</div>
+                    <div id="headerIcon" class="applicant-modal-head-badge">C</div>
                     <div class="applicant-modal-head-copy">
                         <h3 id="headerTitle">Consultation</h3>
                         <p id="headerSubtitle">Use OCR or manual Patient ID Number lookup to open a consultation record.</p>
@@ -13477,6 +13728,7 @@
                 <div class="applicant-modal-grid">
                     {{-- Left Column: Scanner (No Frame) --}}
                     <div id="scanForm" class="walkin-scan-contents">
+                        <div class="walkin-scanner-heading"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M4.5 7.5h3l1.5-2.25h6l1.5 2.25h3A1.5 1.5 0 0 1 21 9v9a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 18V9a1.5 1.5 0 0 1 1.5-1.5Z"/><circle cx="12" cy="13.5" r="3"/></svg> Patient ID Scanner</div>
                         <div id="scanStage" class="scan-stage">
                             <div id="scanner-container-scan" class="scan-surface walkin-scan-surface">
                                 <p id="scanInlineNote" class="scan-inline-note">OCR mode is active. Align the physical ID inside the frame and continue once the Patient ID Number and name are matched locally.</p>
@@ -13491,7 +13743,7 @@
                                             <div class="ocr-guide"></div>
                                             <div class="ocr-guide-label">Align Patient ID Number and Name</div>
                                         </div>
-                                        <div id="ocrCameraIdle" class="ocr-camera-idle">Camera is Closed. Select Start Camera when you are ready to scan the physical ID.</div>
+                                        <div id="ocrCameraIdle" class="ocr-camera-idle" role="status" aria-live="polite">Camera is Closed. Select Start Camera when you are ready to scan the physical ID.</div>
                                     </div>
                                     <div class="ocr-camera-controls">
                                         <button type="button" id="btnStartOcrCamera" class="btn-ocr btn-ocr-primary">Start Camera</button>
@@ -13499,7 +13751,10 @@
                                     </div>
                                     <div class="ocr-actions walkin-initially-hidden" id="ocrScanActions">
                                         <button type="button" id="btnRunAiOcr" class="btn-ocr btn-ocr-primary walkin-ocr-reading-button">Reading Patient ID</button>
-                                        <button type="button" id="btnRetryOcr" class="btn-ocr btn-ocr-secondary">Clear OCR Result</button>
+                                        <div class="walkin-scan-button-row">
+                                            <button type="button" id="btnBackToConsultationLookup" class="btn-ocr btn-ocr-secondary"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" d="M5 5l14 14M19 5 5 19"/></svg>Close Camera</button>
+                                            <button type="button" id="btnRetryOcr" class="btn-ocr btn-ocr-secondary"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M4 7h16M9 7V4h6v3m3 0-.8 13H6.8L6 7m4 4v5m4-5v5"/></svg>Clear OCR Result</button>
+                                        </div>
                                     </div>
                                 </div>
                             </div>
@@ -13518,7 +13773,7 @@
                                         </svg>
                                     </span>
                                     <div>
-                                        <p class="ocr-detected-data-kicker">Detected Data</p>
+                                        <p class="ocr-detected-data-kicker">Detected Patient Information</p>
                                         <p class="ocr-detected-description">Captured from OCR scan and arranged for final review.</p>
                                     </div>
                                 </div>
@@ -13544,12 +13799,12 @@
                             </div>
                             </div>
                             <div class="manual-input-stack">
-                                <h4 class="manual-lookup-title">Patient ID Number Lookup</h4>
+                                <h4 class="manual-lookup-title"><x-outline-icon name="magnifying-glass" /> Patient Lookup</h4>
                                 <p class="manual-lookup-copy">Use the Patient ID Number saved in local clinic records when OCR cannot read the physical ID clearly.</p>
                                 <form id="walkinFormManual" class="manual-lookup-form">
                                     <input type="text" id="student_id_manual" placeholder="Enter Patient ID Number" class="form-control" required>
                                     <button type="submit" id="manualFindBtn" class="manual-find-btn" disabled aria-label="Find record" title="Find record">
-                                        <x-outline-icon name="magnifying-glass" />
+                                        <x-outline-icon name="magnifying-glass" /><span class="walkin-lookup-search-label">Search Patient</span>
                                     </button>
                                 </form>
                                 <div id="manualLookupStatus" class="manual-lookup-status" role="status" aria-live="polite"></div>
@@ -13557,7 +13812,7 @@
                             <section class="ocr-consultation-drafts-shell" aria-labelledby="ocrConsultationDraftsTitle">
                                     <div class="ocr-consultation-drafts-heading">
                                         <div>
-                                            <p class="ocr-consultation-drafts-kicker"><x-outline-icon name="document-text" /> Consultation Drafts</p>
+                                            <p class="ocr-consultation-drafts-kicker" id="ocrConsultationDraftsTitle"><x-outline-icon name="document-text" /> Consultation Drafts</p>
                                             <p class="ocr-consultation-drafts-copy">Continue your unfinished consultation records.</p>
                                         </div>
                                         <span class="ocr-consultation-drafts-count" id="ocrConsultationDraftsCount">0 Total</span>
@@ -13565,6 +13820,7 @@
                                     <div class="ocr-consultation-drafts-preview" id="ocrConsultationDraftsPreview">
                                         <div class="ocr-consultation-drafts-empty">No consultation drafts found.</div>
                                     </div>
+                                    <div class="consultation-patient-results" id="consultationPatientResults" aria-live="polite" hidden></div>
                                     <button type="button" class="ocr-consultation-drafts-view-all" id="btnViewAllConsultationDrafts">
                                         <span>View all drafts</span>
                                         <span aria-hidden="true">&rarr;</span>
@@ -13573,6 +13829,13 @@
                         </div>
                         <canvas id="ocrCanvas" class="walkin-initially-hidden"></canvas>
                     </div>
+                </div>
+                <div class="walkin-consultation-switch" id="walkinConsultationSwitch" hidden>
+                    <h4>Need to scan a physical ID?</h4>
+                    <p>Use the camera scanner to automatically read the Patient ID Number through OCR.</p>
+                    <button type="button" id="walkinToggleCameraMode" aria-label="Open Camera Scanner" aria-expanded="false">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M4.5 7.5h3l1.5-2.25h6l1.5 2.25h3A1.5 1.5 0 0 1 21 9v9a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 18V9a1.5 1.5 0 0 1 1.5-1.5Z"/><circle cx="12" cy="13.5" r="3"/></svg><span id="walkinToggleCameraLabel">Open Camera Scanner</span>
+                    </button>
                 </div>
             </div>
         </div>
@@ -13586,7 +13849,7 @@
                         <x-outline-icon name="document-text" />
                     </span>
                     <div>
-                        <h2 id="consultationDraftsTitle">Consultations Drafts</h2>
+                        <h2 id="consultationDraftsTitle">Consultation Drafts</h2>
                         <p>Resume unfinished consultation records saved from the clinic form.</p>
                     </div>
                 </div>
@@ -13657,7 +13920,7 @@
     
     @if($currentMode !== 'assisted')
     <div id="dynamicHeader" class="mode-header bg-scan">
-        <div id="headerIcon" class="mode-header-badge">{{ $currentMode === 'applicant' ? 'AP' : 'SB' }}</div>
+        <div id="headerIcon" class="mode-header-badge">{{ $currentMode === 'applicant' ? 'AP' : 'C' }}</div>
         <div class="mode-header-copy">
             <h3 id="headerTitle" class="walkin-mode-title">
                 {{ $currentMode === 'applicant' ? 'Applicant Scan Ready' : 'Consultation' }}
@@ -13978,7 +14241,7 @@
     ] : [];
     const scannerConfig = {
         fps: 20,
-        qrbox: { width: 400, height: 160 },
+        qrbox: { width: 400, height: 220 },
         aspectRatio: 1.777778
     };
     const ocrSkipWords = ['POLYTECHNIC', 'UNIVERSITY', 'OF', 'THE', 'PHILIPPINES', 'TAGUIG', 'CAMPUS', 'STUDENT', 'IDENTIFICATION', 'CARD', 'ID', 'NO', 'NUMBER'];
@@ -14000,6 +14263,10 @@
         const openScanLookupModalBtn = document.getElementById('openScanLookupModal');
         const openApplicantScanModalBtn = document.getElementById('openApplicantScanModal');
         const closeApplicantScanModalBtn = document.getElementById('closeApplicantScanModal');
+        const consultationSwitch = document.getElementById('walkinConsultationSwitch');
+        const toggleCameraModeBtn = document.getElementById('walkinToggleCameraMode');
+        const toggleCameraModeLabel = document.getElementById('walkinToggleCameraLabel');
+        const backToConsultationLookupBtn = document.getElementById('btnBackToConsultationLookup');
         const startOcrCameraBtn = document.getElementById('btnStartOcrCamera');
         const closeOcrCameraBtn = document.getElementById('btnCloseOcrCamera');
         const ocrCameraIdle = document.getElementById('ocrCameraIdle');
@@ -14019,6 +14286,8 @@
         const consultationDraftsCount = document.getElementById('ocrConsultationDraftsCount');
         const consultationDraftsPreview = document.getElementById('ocrConsultationDraftsPreview');
         const consultationDraftsShell = document.querySelector('.ocr-consultation-drafts-shell');
+        const consultationPatientResults = document.getElementById('consultationPatientResults');
+        let manualLookupSequence = 0;
         const viewAllConsultationDraftsButton = document.getElementById('btnViewAllConsultationDrafts');
         const consultationDraftsModal = document.getElementById('consultationDraftsModal');
         const closeConsultationDraftsButton = document.getElementById('closeConsultationDraftsModal');
@@ -14293,12 +14562,19 @@
         }
 
         function setOcrCameraState(isActive, isStarting = false) {
+            if (applicantScanModal) {
+                applicantScanModal.classList.toggle('is-camera-starting', isStarting);
+                applicantScanModal.classList.toggle('is-camera-unavailable', !isActive && !isStarting && applicantScanModal.classList.contains('is-camera-mode'));
+            }
             if (startOcrCameraBtn) {
                 startOcrCameraBtn.disabled = isActive || isStarting;
                 startOcrCameraBtn.textContent = isStarting ? 'Opening Camera...' : 'Start Camera';
             }
             if (closeOcrCameraBtn) closeOcrCameraBtn.disabled = !isActive;
             if (ocrCameraIdle) ocrCameraIdle.classList.toggle('is-hidden', isActive);
+            if (ocrCameraIdle && isStarting) {
+                ocrCameraIdle.textContent = 'Opening camera...';
+            }
             if (ocrCameraIdle && !isActive && !isStarting) {
                 ocrCameraIdle.textContent = 'Camera is Closed. Select Start Camera when you are ready to scan the physical ID.';
             }
@@ -14313,9 +14589,10 @@
 
             setOcrCameraState(false, true);
             mainScanner = createScanner("readerScan");
+            const openingScanner = mainScanner;
 
             try {
-                await mainScanner.start(
+                await openingScanner.start(
                     { facingMode: "environment" },
                     scannerConfig,
                     (decodedText) => {
@@ -14326,6 +14603,13 @@
                         verifyUser(decodedText);
                     }
                 );
+                if (!applicantScanModal?.classList.contains('show') || (applicantScanModal.classList.contains('is-consultation-workspace') && !applicantScanModal.classList.contains('is-camera-mode'))) {
+                    await openingScanner.stop().catch(() => {});
+                    if (mainScanner === openingScanner) mainScanner = null;
+                    currentVideoTrack = null;
+                    setOcrCameraState(false);
+                    return;
+                }
                 attachVideoTrack();
                 setOcrCameraState(true);
                 buildStatus('Live OCR is scanning. Hold the physical ID steady inside the frame.', 'info');
@@ -14855,8 +15139,67 @@
             const status = document.getElementById('manualLookupStatus');
             if (!status) return;
 
-            status.className = 'manual-lookup-status is-visible is-' + type;
+            const isConsultationLookup = Boolean(status.closest('#applicantScanModal'));
+            status.className = 'manual-lookup-status is-visible is-' + type + (isConsultationLookup ? ' has-clinic-lookup-card' : '');
             status.replaceChildren();
+
+            if (isConsultationLookup) {
+                status.innerHTML = `
+                    <div class="clinic-lookup-loader">
+                        <div class="clinic-lookup-loader-head">
+                            <span class="clinic-lookup-loader-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><circle cx="10.75" cy="10.75" r="6.75"/><path d="m16 16 4 4M8.5 10.75h4.5m-2.25-2.25V13" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+                            <h5 class="clinic-lookup-loader-title"></h5>
+                            <span class="clinic-lookup-loader-badge"></span>
+                        </div>
+                        <div class="clinic-lookup-loader-progress" aria-hidden="true"></div>
+                        <ol class="clinic-lookup-loader-steps"></ol>
+                        <p class="clinic-lookup-loader-help"></p>
+                    </div>`;
+                const title = status.querySelector('.clinic-lookup-loader-title');
+                const badge = status.querySelector('.clinic-lookup-loader-badge');
+                const steps = status.querySelector('.clinic-lookup-loader-steps');
+                const help = status.querySelector('.clinic-lookup-loader-help');
+                const addStep = (label, state, icon) => {
+                    const item = document.createElement('li');
+                    item.className = state;
+                    const marker = document.createElement('span');
+                    marker.setAttribute('aria-hidden', 'true');
+                    marker.textContent = icon;
+                    item.append(marker, document.createTextNode(label));
+                    steps.appendChild(item);
+                };
+                if (type === 'validating') {
+                    title.textContent = 'Searching Clinic Records';
+                    badge.textContent = 'IN PROGRESS';
+                    addStep('Validating Patient ID...', 'is-active', '◉');
+                    help.textContent = 'Checking the Patient ID format.';
+                } else if (type === 'matching' || type === 'loading') {
+                    title.textContent = 'Searching Clinic Records';
+                    badge.textContent = 'IN PROGRESS';
+                    addStep('Patient ID validated', 'is-complete', '✓');
+                    addStep('Matching patient records...', 'is-active', '◉');
+                    help.textContent = 'Please wait while we search the local clinic database.';
+                } else if (type === 'opening' || type === 'success') {
+                    title.textContent = 'Patient Record Found';
+                    badge.textContent = type === 'opening' ? 'OPENING' : 'FOUND';
+                    addStep('Patient ID validated', 'is-complete', '✓');
+                    addStep('Matching patient records complete', 'is-complete', '✓');
+                    addStep(type === 'opening' ? 'Opening consultation record...' : 'Record found', type === 'opening' ? 'is-active' : 'is-complete', type === 'opening' ? '◉' : '✓');
+                    help.textContent = message;
+                } else if (type === 'invalid') {
+                    title.textContent = 'Check Patient ID';
+                    badge.textContent = 'REVIEW';
+                    addStep('Validating Patient ID...', 'is-error', '⊖');
+                    help.textContent = message;
+                } else {
+                    title.textContent = 'Clinic Record Lookup Failed';
+                    badge.textContent = 'REVIEW';
+                    addStep('Patient ID validated', 'is-complete', '✓');
+                    addStep('Matching patient records...', 'is-error', '⊖');
+                    help.textContent = message;
+                }
+                return;
+            }
 
             if (type === 'loading') {
                 const spinner = document.createElement('span');
@@ -14884,6 +15227,109 @@
             return studentNumberPattern.test(normalized) || employeeNumberPattern.test(normalized);
         }
 
+        function clearConsultationPatientResults() {
+            manualLookupSequence += 1;
+            consultationPatientResults?.replaceChildren();
+            consultationPatientResults?.setAttribute('hidden', '');
+            consultationDraftsShell?.classList.remove('is-showing-patients');
+        }
+
+        function showConsultationPatientResults(candidates) {
+            if (!consultationPatientResults || !consultationDraftsShell) return;
+            consultationPatientResults.replaceChildren();
+            if (candidates.length > 1) {
+                const heading = document.createElement('div');
+                heading.className = 'consultation-patient-results-heading';
+                heading.textContent = `${candidates.length} matching patient records — review before consulting`;
+                consultationPatientResults.appendChild(heading);
+            }
+            candidates.forEach((patient) => {
+                const card = document.createElement('article');
+                card.className = 'consultation-patient-card';
+                const header = document.createElement('div');
+                header.className = 'consultation-patient-card-head';
+                const title = document.createElement('strong');
+                title.className = 'consultation-patient-card-title';
+                const check = document.createElement('span');
+                check.className = 'consultation-patient-check';
+                check.setAttribute('aria-hidden', 'true');
+                check.textContent = '✓';
+                title.append(check, document.createTextNode('Patient Found'));
+                const verified = document.createElement('span');
+                verified.className = 'consultation-patient-verified';
+                verified.innerHTML = '<span aria-hidden="true">✓</span>Verified';
+                header.append(title, verified);
+                const body = document.createElement('div');
+                body.className = 'consultation-patient-card-body';
+                const photoWrap = document.createElement('div');
+                photoWrap.className = 'consultation-patient-photo-wrap';
+                const photo = patient.photo_url ? document.createElement('img') : document.createElement('span');
+                photo.className = 'consultation-patient-photo';
+                if (patient.photo_url) {
+                    photo.src = patient.photo_url;
+                    photo.alt = `${patient.name} profile photo`;
+                    photo.addEventListener('error', () => { photo.replaceWith(Object.assign(document.createElement('span'), { className: 'consultation-patient-photo', textContent: consultationDraftInitials(patient.name) })); }, { once: true });
+                } else {
+                    photo.textContent = consultationDraftInitials(patient.name);
+                }
+                photoWrap.appendChild(photo);
+                const information = document.createElement('div');
+                information.className = 'consultation-patient-information';
+                const addLine = (className, value) => {
+                    const line = document.createElement('div');
+                    line.className = className;
+                    line.textContent = value || '';
+                    information.appendChild(line);
+                };
+                addLine('consultation-patient-name', patient.name);
+                const identifierLabel = String(patient.user_type || '').toLowerCase() === 'student' ? 'Student ID' : 'Patient ID';
+                addLine('consultation-patient-identifier', `${identifierLabel}: ${patient.identifier || 'Not specified'}`);
+                const divider = document.createElement('div');
+                divider.className = 'consultation-patient-divider';
+                information.appendChild(divider);
+                addLine('consultation-patient-program-label', 'Program');
+                addLine('consultation-patient-program', patient.course || 'Not specified');
+                addLine('consultation-patient-type', patient.user_type || 'Patient');
+                body.append(photoWrap, information);
+                const footer = document.createElement('div');
+                footer.className = 'consultation-patient-card-footer';
+                const consult = document.createElement('a');
+                consult.className = 'consultation-patient-consult';
+                consult.href = patient.consult_url;
+                consult.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3v6a4 4 0 0 0 8 0V3M5 3h4m4 0h4M11 13v2a5 5 0 0 0 10 0v-2" stroke-linecap="round" stroke-linejoin="round"/><circle cx="21" cy="11" r="2"/></svg><span>Consult Patient</span>';
+                consult.addEventListener('click', () => setManualLookupStatus('opening', `Opening ${patient.name}'s consultation record...`));
+                footer.appendChild(consult);
+                card.append(header, body, footer);
+                consultationPatientResults.appendChild(card);
+            });
+            consultationPatientResults.removeAttribute('hidden');
+            consultationDraftsShell.classList.add('is-showing-patients');
+        }
+
+        function lookupConsultationCandidates(normalizedId) {
+            clearConsultationPatientResults();
+            const sequence = manualLookupSequence;
+            setManualLookupStatus('validating', '');
+            $('#manualFindBtn').prop('disabled', true).attr('aria-label', 'Finding record');
+            window.setTimeout(() => {
+                if (sequence !== manualLookupSequence) return;
+                setManualLookupStatus('matching', '');
+                $.get("{{ url($basePrefix . '/walkin/consultation-candidates') }}", { patient_id: normalizedId })
+                    .done((response) => {
+                        if (sequence !== manualLookupSequence) return;
+                        const candidates = Array.isArray(response.candidates) ? response.candidates : [];
+                        if (candidates.length) {
+                            showConsultationPatientResults(candidates);
+                            setManualLookupStatus('success', `${candidates.length} record${candidates.length === 1 ? '' : 's'} found. Review the profile and select Consult.`);
+                        } else {
+                            setManualLookupStatus('error', 'No local patient record matched that ID number. Check the number and try again.');
+                        }
+                    })
+                    .fail(() => { if (sequence === manualLookupSequence) setManualLookupStatus('error', 'Unable to check local clinic records right now. Please try again.'); })
+                    .always(() => { if (sequence === manualLookupSequence) $('#manualFindBtn').prop('disabled', false).attr('aria-label', 'Find record'); });
+            }, 250);
+        }
+
         function verifyUser(id, studentName = '', autoProceed = false, verificationSource = 'ocr') {
             const isManualLookup = verificationSource === 'manual';
             const normalizedId = String(id || '').trim();
@@ -14891,11 +15337,16 @@
             if (!isSupportedClinicIdNumber(normalizedId)) {
                 const invalidMessage = 'Enter a valid Patient ID Number from local clinic records.';
                 if (isManualLookup) {
-                    setManualLookupStatus('error', invalidMessage);
+                    setManualLookupStatus('invalid', invalidMessage);
                     $('#manualFindBtn').prop('disabled', false).attr('aria-label', 'Find record');
                 } else {
                     buildStatus(invalidMessage, 'error');
                 }
+                return;
+            }
+
+            if (isManualLookup && intakeTarget === 'consultation') {
+                lookupConsultationCandidates(normalizedId);
                 return;
             }
 
@@ -14997,7 +15448,7 @@
                         ? 'Choose OCR scanning or manual Patient ID Number entry to identify the saved local clinic record.'
                         : 'Use OCR or manual Patient ID Number lookup to open a consultation record.'
             );
-            $('#headerIcon').text(isApplicantFlow ? 'AP' : 'SB');
+            $('#headerIcon').text(isApplicantFlow ? 'AP' : 'C');
             $('#scanInlineNote').text(
                 isApplicantFlow
                         ? 'OCR mode is active. Align the physical ID inside the frame and continue once the Patient ID Number and name are matched locally.'
@@ -15009,8 +15460,27 @@
             $('#applicantOcrReviewPanel').show();
         }
 
+        function setConsultationCameraMode(isOpen) {
+            if (!applicantScanModal) return;
+            applicantScanModal.classList.toggle('is-camera-mode', isOpen);
+            if (consultationSwitch) consultationSwitch.hidden = intakeTarget !== 'consultation';
+            if (toggleCameraModeBtn) {
+                toggleCameraModeBtn.setAttribute('aria-expanded', String(isOpen));
+                toggleCameraModeBtn.setAttribute('aria-label', isOpen ? 'Close Camera' : 'Open Camera Scanner');
+            }
+            if (toggleCameraModeLabel) toggleCameraModeLabel.textContent = isOpen ? 'Close Camera' : 'Open Camera Scanner';
+        }
+
         function openIntakeScanModal(target = 'consultation') {
             intakeTarget = target;
+            clearConsultationPatientResults();
+            const manualStatus = document.getElementById('manualLookupStatus');
+            if (manualStatus) {
+                manualStatus.className = 'manual-lookup-status';
+                manualStatus.replaceChildren();
+            }
+            if (applicantScanModal) applicantScanModal.classList.toggle('is-consultation-workspace', target === 'consultation');
+            setConsultationCameraMode(false);
             scanMethod = 'ocr';
             manualStudentNumberEdited = false;
             manualStudentNameEdited = false;
@@ -15033,10 +15503,39 @@
         }
 
         function closeApplicantScanModal() {
+            clearConsultationPatientResults();
             if (applicantScanModal) {
                 applicantScanModal.classList.remove('show');
             }
+            setConsultationCameraMode(false);
             stopMainScanner();
+        }
+
+        if (toggleCameraModeBtn) {
+            toggleCameraModeBtn.addEventListener('click', async function () {
+                if (applicantScanModal?.classList.contains('is-camera-mode')) {
+                    setConsultationCameraMode(false);
+                    stopMainScanner();
+                    return;
+                }
+                clearConsultationPatientResults();
+                setConsultationCameraMode(true);
+                $('#ocrStatus').removeClass('success error').addClass('info').text('Camera is ready. Align the physical ID inside the frame.');
+                toggleCameraModeBtn.disabled = true;
+                try {
+                    await startMainScanner();
+                } finally {
+                    toggleCameraModeBtn.disabled = false;
+                    if (!applicantScanModal.classList.contains('show') || !applicantScanModal.classList.contains('is-camera-mode')) stopMainScanner();
+                }
+            });
+        }
+
+        if (backToConsultationLookupBtn) {
+            backToConsultationLookupBtn.addEventListener('click', function () {
+                setConsultationCameraMode(false);
+                stopMainScanner();
+            });
         }
 
         if (openScanLookupModalBtn) {
@@ -15122,6 +15621,7 @@
         });
 
         $('#student_id_manual').on('input', function() {
+            clearConsultationPatientResults();
             const value = $(this).val().trim();
             $('#manualFindBtn').prop('disabled', value === '');
             const manualStatus = document.getElementById('manualLookupStatus');

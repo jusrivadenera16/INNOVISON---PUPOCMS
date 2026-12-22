@@ -163,7 +163,7 @@ class EmergencyAccountController extends Controller
         $developer = $this->developer();
         $validated = $request->validate([
             'email' => ['required', 'email', 'max:255'],
-            'password' => ['required', 'confirmed', 'max:255', Password::min(12)->mixedCase()->numbers()->symbols()],
+            'password' => ['required', 'max:255', Password::min(12)->mixedCase()->numbers()->symbols()],
         ]);
         $email = strtolower(trim($validated['email']));
         abort_if($email === strtolower(trim((string) config('services.emergency.email', ''))), 422, 'The primary emergency email is already configured.');

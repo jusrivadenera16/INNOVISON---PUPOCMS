@@ -265,6 +265,17 @@
         .password-toggle [hidden] {
             display: none;
         }
+        .password-toggle[aria-pressed="true"] { color: #8b0000; }
+        .password-guide {
+            padding: 11px 13px;
+            border: 1px solid rgba(139, 0, 0, .15);
+            border-radius: 7px;
+            background: #fff8f8;
+            color: #5e6472;
+            font-size: 11px;
+            line-height: 1.5;
+        }
+        .password-guide strong { display: block; margin-bottom: 3px; color: #7d0010; }
         .submit {
             min-height: 52px;
             border: 0;
@@ -994,7 +1005,7 @@
                                 <path stroke-linecap="round" stroke-linejoin="round" d="M16.5 10.5V7.875a4.5 4.5 0 1 0-9 0V10.5m9 0A2.25 2.25 0 0 1 18.75 12.75v4.5A2.25 2.25 0 0 1 16.5 19.5h-9A2.25 2.25 0 0 1 5.25 17.25v-4.5A2.25 2.25 0 0 1 7.5 10.5m9 0h-9" />
                             </svg>
                             <input type="password" name="password" id="password" class="has-password-toggle" placeholder="Enter emergency password" required>
-                            <button type="button" class="password-toggle" id="passwordToggle" aria-label="Show password" title="Show password" aria-pressed="false">
+                            <button type="button" class="password-toggle" data-password-toggle="password" aria-label="Show password" title="Show password" aria-pressed="false">
                                 <svg data-password-show xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" aria-hidden="true">
                                     <path stroke-linecap="round" stroke-linejoin="round" d="M2.25 12s3.75-6.75 9.75-6.75S21.75 12 21.75 12 18 18.75 12 18.75 2.25 12 2.25 12Z" />
                                     <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z" />
@@ -1014,18 +1025,24 @@
                     </button>
                 </form>
                 @elseif($step === 'temporary-password')
-                    <p class="verification-meta">MFA verified for {{ $email }}. Choose a new password for emergency login only; your regular CareSync password will not change.</p>
                     <form method="POST" action="{{ route('system-admin.emergency-login.temporary-password.update') }}" autocomplete="off">
                         @csrf
                         <div class="field">
                             <label for="temporaryNewPassword">New emergency password</label>
-                            <div class="input-wrap"><input type="password" name="password" id="temporaryNewPassword" minlength="12" maxlength="255" required autocomplete="new-password"></div>
+                            <div class="input-wrap">
+                                <input type="password" name="password" id="temporaryNewPassword" class="has-password-toggle" minlength="12" maxlength="255" required autocomplete="new-password">
+                                <button type="button" class="password-toggle" data-password-toggle="temporaryNewPassword" aria-label="Show new emergency password" title="Show password" aria-pressed="false"><svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M2.25 12s3.75-6.75 9.75-6.75S21.75 12 21.75 12 18 18.75 12 18.75 2.25 12 2.25 12Z" /><path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z" /></svg></button>
+                            </div>
                         </div>
                         <div class="field">
                             <label for="temporaryConfirmPassword">Confirm new password</label>
-                            <div class="input-wrap"><input type="password" name="password_confirmation" id="temporaryConfirmPassword" minlength="12" maxlength="255" required autocomplete="new-password"></div>
+                            <div class="input-wrap">
+                                <input type="password" name="password_confirmation" id="temporaryConfirmPassword" class="has-password-toggle" minlength="12" maxlength="255" required autocomplete="new-password">
+                                <button type="button" class="password-toggle" data-password-toggle="temporaryConfirmPassword" aria-label="Show confirmed emergency password" title="Show password" aria-pressed="false"><svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M2.25 12s3.75-6.75 9.75-6.75S21.75 12 21.75 12 18 18.75 12 18.75 2.25 12 2.25 12Z" /><path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z" /></svg></button>
+                            </div>
                         </div>
                         <button type="submit" class="submit">Set Password</button>
+                        <p class="password-guide"><strong>Password guide</strong>Use at least 12 characters with uppercase and lowercase letters, a number, and a symbol.</p>
                     </form>
                 @elseif($step === 'enroll')
                     <div class="enrollment-grid">
@@ -1223,22 +1240,22 @@
     </footer>
     @include('partials.system_footer')
     <script nonce="{{ request()->attributes->get('csp_nonce') }}">
-        document.getElementById('passwordToggle')?.addEventListener('click', function () {
-            const passwordInput = document.getElementById('password');
-            const showIcon = this.querySelector('[data-password-show]');
-            const hideIcon = this.querySelector('[data-password-hide]');
+        document.querySelectorAll('[data-password-toggle]').forEach(button => button.addEventListener('click', function () {
+            const passwordInput = document.getElementById(this.dataset.passwordToggle);
             const shouldShow = passwordInput?.type === 'password';
 
             if (!passwordInput) return;
 
             passwordInput.type = shouldShow ? 'text' : 'password';
-            showIcon.hidden = shouldShow;
-            hideIcon.hidden = !shouldShow;
-            this.setAttribute('aria-label', shouldShow ? 'Hide password' : 'Show password');
+            const showIcon = this.querySelector('[data-password-show]');
+            const hideIcon = this.querySelector('[data-password-hide]');
+            if (showIcon && hideIcon) { showIcon.hidden = shouldShow; hideIcon.hidden = !shouldShow; }
+            const fieldName = passwordInput.id === 'temporaryNewPassword' ? 'new emergency password' : passwordInput.id === 'temporaryConfirmPassword' ? 'confirmed emergency password' : 'password';
+            this.setAttribute('aria-label', `${shouldShow ? 'Hide' : 'Show'} ${fieldName}`);
             this.setAttribute('title', shouldShow ? 'Hide password' : 'Show password');
             this.setAttribute('aria-pressed', shouldShow ? 'true' : 'false');
             passwordInput.focus({ preventScroll: true });
-        });
+        }));
 
         document.querySelectorAll('[data-otp-field]').forEach((field) => {
             const digits = Array.from(field.querySelectorAll('.otp-digit'));

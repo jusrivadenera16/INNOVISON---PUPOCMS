@@ -382,6 +382,7 @@ class AdminUserController extends Controller
             'clinic_position' => ['nullable', Rule::in(['Doctor', 'Nurse', 'Other'])],
             'clinic_position_other' => ['nullable', 'string', 'max:255', 'required_if:clinic_position,Other'],
             'clinic_credentials' => ['nullable', 'string', 'max:255'],
+            'allow_consultation_without_doctor' => ['sometimes', 'boolean'],
             'module_permissions' => ['nullable', 'array'],
             'module_permissions.*' => ['string', Rule::in(app(ModulePermissionService::class)->all())],
         ]);
@@ -499,6 +500,10 @@ class AdminUserController extends Controller
 
         if (Schema::hasColumn('users', 'status')) {
             $user->status = $request->status;
+        }
+        if ($managementView === 'account-access' && $request->has('allow_consultation_without_doctor')
+            && Schema::hasColumn('users', 'allow_consultation_without_doctor')) {
+            $user->allow_consultation_without_doctor = $request->boolean('allow_consultation_without_doctor');
         }
         if (Schema::hasColumn('users', 'module_permissions')) {
             $user->module_permissions = $normalizedRequestedRole === User::ROLE_SUPERADMIN
@@ -619,6 +624,7 @@ class AdminUserController extends Controller
             'clinic_position' => ['nullable', Rule::in(['Doctor', 'Nurse', 'Other'])],
             'clinic_position_other' => ['nullable', 'string', 'max:255', 'required_if:clinic_position,Other'],
             'clinic_credentials' => ['nullable', 'string', 'max:255'],
+            'allow_consultation_without_doctor' => ['sometimes', 'boolean'],
             'module_permissions' => ['nullable', 'array'],
             'module_permissions.*' => ['string', Rule::in(app(ModulePermissionService::class)->all())],
             'first_name' => ['nullable', 'string', 'max:255'],
@@ -765,6 +771,10 @@ class AdminUserController extends Controller
         }
         if (Schema::hasColumn('users', 'status')) {
             $user->status = $request->status;
+        }
+        if ($managementView === 'account-access' && $request->has('allow_consultation_without_doctor')
+            && Schema::hasColumn('users', 'allow_consultation_without_doctor')) {
+            $user->allow_consultation_without_doctor = $request->boolean('allow_consultation_without_doctor');
         }
         if (Schema::hasColumn('users', 'module_permissions')) {
             $user->module_permissions = $normalizedRequestedRole === User::ROLE_SUPERADMIN
@@ -1350,6 +1360,7 @@ class AdminUserController extends Controller
                         'admin_profile_name' => (string) ($linkedAdmin?->name ?? ''),
                         'report_position' => (string) ($linkedAdmin?->report_position ?? ''),
                         'report_credentials' => (string) ($linkedAdmin?->report_credentials ?? ''),
+                        'allow_consultation_without_doctor' => (bool) ($user->allow_consultation_without_doctor ?? false),
                         'admin_hub_profile_id' => $linkedAdminHub?->id,
                         'admin_hub_profile_name' => (string) ($linkedAdminHub?->name ?? ''),
                         'admin_uuid' => $adminUuid,

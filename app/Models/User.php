@@ -357,6 +357,7 @@ class User extends Authenticatable
     'notification_system_enabled',
     'admin_appointment_email_alerts',
     'module_permissions',
+    'allow_consultation_without_doctor',
 
 ];
 
@@ -381,6 +382,7 @@ class User extends Authenticatable
         'notification_system_enabled' => 'boolean',
         'admin_appointment_email_alerts' => 'boolean',
         'module_permissions' => 'array',
+        'allow_consultation_without_doctor' => 'boolean',
     ];
 
     protected static function booted(): void

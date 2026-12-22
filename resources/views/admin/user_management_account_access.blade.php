@@ -781,6 +781,30 @@
         margin-bottom: 12px;
     }
 
+    #settingsModal .um-consultation-override-field label {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        color: #172033;
+        text-transform: none;
+        letter-spacing: 0;
+        cursor: pointer;
+    }
+
+    #settingsModal .um-consultation-override-field input[type="checkbox"] {
+        width: 18px;
+        height: 18px;
+        margin: 0;
+        padding: 0;
+        flex: none;
+        accent-color: #861322;
+        cursor: pointer;
+    }
+
+    html[data-theme="dark"] #settingsModal .um-consultation-override-field label {
+        color: #f8fafc;
+    }
+
     #lookupModal .um-table {
         min-width: 760px;
     }
@@ -1854,6 +1878,7 @@
     const detailUpdated = document.getElementById('detailUpdated');
     const detailRole = document.getElementById('detailRole');
     const detailStatus = document.getElementById('detailStatus');
+    const allowConsultationWithoutDoctor = document.getElementById('allowConsultationWithoutDoctor');
     const moduleAccessPreview = document.getElementById('moduleAccessPreview');
     const moduleAccessRoleSummary = document.getElementById('moduleAccessRoleSummary');
     const moduleAccessSelectionSummary = document.getElementById('moduleAccessSelectionSummary');
@@ -2267,6 +2292,9 @@
         setClinicPosition(meta.report_position || '');
         if (clinicCredentials) {
             clinicCredentials.value = String(meta.report_credentials || '');
+        }
+        if (allowConsultationWithoutDoctor) {
+            allowConsultationWithoutDoctor.checked = meta.allow_consultation_without_doctor === true;
         }
         const inheritedModulePermissions = Array.isArray(onboardingOptions.modulePermissions)
             ? onboardingOptions.modulePermissions

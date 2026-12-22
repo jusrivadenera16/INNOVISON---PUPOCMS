@@ -926,7 +926,6 @@
             @if($isPrimaryEmergencyDeveloper)
                 <div class="personal-fields-grid personal-password-action"><button type="button" class="settings-save-btn" data-primary-password-open>Reset Password</button></div>
             @else
-            <p>Request developer approval before changing the password for {{ $emergencyAccount->email }}.</p>
             @if($emergencyPasswordRequest?->status === 'pending')
                 <p>Your password-change request is pending developer approval.</p>
             @elseif($emergencyPasswordRequest?->status === 'approved' && $emergencyPasswordRequest->expires_at?->isFuture())

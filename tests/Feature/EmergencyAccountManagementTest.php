@@ -368,7 +368,6 @@ class EmergencyAccountManagementTest extends TestCase
         $storeRequest = Request::create('/admin/emergency-accounts', 'POST', [
             'email' => 'new@example.test',
             'password' => 'NewStrongPassword#123',
-            'password_confirmation' => 'NewStrongPassword#123',
         ]);
         $storeRequest->setLaravelSession($session);
         $controller->store($storeRequest);

@@ -116,6 +116,42 @@ class WalkInLocalSisReferenceLookupTest extends TestCase
         $this->assertSame(1, $user->id);
     }
 
+    public function test_consultation_lookup_returns_separate_signed_choices_for_matching_users(): void
+    {
+        DB::table('users')->insert([
+            ['id' => 11, 'student_number' => '2025-00523-TG-1', 'name' => 'First Patient', 'email' => 'first@example.test'],
+            ['id' => 12, 'student_number' => '2025-00523-TG-1', 'name' => 'Second Patient', 'email' => 'second@example.test'],
+        ]);
+
+        $request = Request::create('/admin/walkin/consultation-candidates?patient_id=2025-00523-TG-1', 'GET');
+        $payload = app(WalkInController::class)->consultationCandidates($request)->getData(true);
+
+        $this->assertSame(2, $payload['total']);
+        $this->assertSame(['First Patient', 'Second Patient'], array_column($payload['candidates'], 'name'));
+        $this->assertStringContainsString('selected_patient=11', $payload['candidates'][0]['consult_url']);
+        $this->assertStringContainsString('selected_patient=12', $payload['candidates'][1]['consult_url']);
+        $this->assertNotSame($payload['candidates'][0]['consult_url'], $payload['candidates'][1]['consult_url']);
+        $this->assertStringContainsString('signature=', $payload['candidates'][0]['consult_url']);
+    }
+
+    public function test_consultation_lookup_includes_matches_saved_on_health_profiles(): void
+    {
+        DB::table('users')->insert([
+            ['id' => 21, 'name' => 'Profile Patient One', 'email' => 'profile-one@example.test'],
+            ['id' => 22, 'name' => 'Profile Patient Two', 'email' => 'profile-two@example.test'],
+        ]);
+        DB::table('health_profiles')->insert([
+            ['user_id' => 21, 'student_number' => '2025-00523-TG-1'],
+            ['user_id' => 22, 'student_number' => '2025-00523-TG-1'],
+        ]);
+
+        $request = Request::create('/admin/walkin/consultation-candidates?patient_id=2025-00523-TG-1', 'GET');
+        $payload = app(WalkInController::class)->consultationCandidates($request)->getData(true);
+
+        $this->assertSame(2, $payload['total']);
+        $this->assertSame(['Profile Patient One', 'Profile Patient Two'], array_column($payload['candidates'], 'name'));
+    }
+
     public function test_it_returns_local_sis_matches_without_calling_puptas(): void
     {
         Http::fake();

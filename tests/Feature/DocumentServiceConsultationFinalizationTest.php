@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Http\Controllers\WalkInController;
+use App\Models\User;
 use App\Services\ClinicWorkflowService;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Http\Request;
@@ -90,6 +91,51 @@ class DocumentServiceConsultationFinalizationTest extends TestCase
             $this->assertSame(['student_number'], array_keys($exception->errors()));
             foreach (['condition_id', 'covid_status', 'item_id', 'issued_quantity'] as $field) {
                 $this->assertEmpty($request->input($field));
+            }
+        }
+    }
+
+    public function test_doctor_out_override_only_allows_consultation_finalization(): void
+    {
+        $workflow = Mockery::mock(ClinicWorkflowService::class);
+        $workflow->shouldReceive('doctorIsAvailable')->andReturn(false);
+        $workflow->shouldReceive('activeClosure')->andReturn(null);
+        $this->app->instance(ClinicWorkflowService::class, $workflow);
+
+        $staff = new User(['user_role' => User::ROLE_ADMIN]);
+        auth()->setUser($staff);
+
+        foreach (['walkin', 'online'] as $source) {
+            $request = Request::create('/admin/walkin/store', 'POST', [
+                'source' => $source,
+                'service' => 'General Consultation',
+                'remarks' => 'Clinical assessment.',
+            ]);
+
+            $staff->allow_consultation_without_doctor = false;
+            $blocked = app(WalkInController::class)->store($request);
+            $this->assertTrue($blocked->isRedirection());
+
+            $staff->allow_consultation_without_doctor = true;
+            try {
+                app(WalkInController::class)->store($request);
+                $this->fail('The missing patient identifier should fail validation.');
+            } catch (ValidationException $exception) {
+                $this->assertArrayHasKey('student_number', $exception->errors());
+            }
+        }
+
+        foreach (['Clinic Document Services', 'General Consultation'] as $service) {
+            $documentRequest = Request::create('/admin/walkin/store', 'POST', [
+                'service' => $service,
+                'certificate_type' => 'none',
+                'remarks' => 'Document service assessment.',
+            ]);
+            try {
+                app(WalkInController::class)->store($documentRequest);
+                $this->fail('The missing patient identifier should fail validation.');
+            } catch (ValidationException $exception) {
+                $this->assertArrayHasKey('student_number', $exception->errors());
             }
         }
     }

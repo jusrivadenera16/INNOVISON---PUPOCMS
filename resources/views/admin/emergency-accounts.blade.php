@@ -91,7 +91,8 @@
     .ea-dialog-head h2 { margin: 0 0 4px; font-size: 16px; text-transform: uppercase; }
     .ea-dialog-head p { margin: 0; font-size: 12px; }
     .ea-modal .ea-dialog-head h2, .ea-modal .ea-dialog-head p { color: #fff !important; }
-    .ea-close { display: grid; place-items: center; width: 32px; height: 32px; border: 0; border-radius: 50%; background: #ffffff12; color: #fff; font-size: 25px; cursor: pointer; }
+    .ea-close { display: inline-flex; align-items: center; justify-content: center; flex: none; width: 32px; height: 32px; padding: 0; border: 0; border-radius: 50%; background: #ffffff12; color: #fff; font-size: 25px; line-height: 1; cursor: pointer; }
+    .ea-close svg { display: block; width: 17px; height: 17px; flex: none; }
     .ea-dialog-body { overflow-y: auto; min-height: 0; padding: 18px; }
     .ea-manage-body { padding: 20px 22px; background: #fff; }
     .ea-manage-profile { display: flex; align-items: center; gap: 14px; padding: 13px 16px; border: 1px solid #e5e7ee; border-radius: 13px; }
@@ -107,7 +108,8 @@
     .ea-manage-section h3 svg { width: 23px; height: 23px; }
     .ea-manage-count { margin-left: auto; padding: 4px 9px; border-radius: 99px; background: #fce7ed; color: #8f1020; font-size: 10px; }
     .ea-security-grid { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 12px; }
-    .ea-security-card { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 5px; min-height: 183px; padding: 14px; border: 1px solid #e3e5ec; border-radius: 11px; background: #fff; text-align: center; font: inherit; }
+    .ea-security-card { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 5px; min-height: 183px; padding: 14px; border: 1px solid #e3e5ec; border-radius: 11px; background: #fff; text-align: center; font: inherit; transition: transform .2s ease, border-color .2s ease, box-shadow .2s ease; }
+    .ea-security-card:hover, .ea-security-card:focus-within { transform: translateY(-4px) scale(1.01); border-color: #eab7c0; box-shadow: 0 14px 26px rgba(112, 19, 27, .13); }
     .ea-auth-name-link { padding: 2px 6px; border: 0; background: transparent; color: #8f1020; font: inherit; font-size: 10px; font-weight: 800; text-decoration: underline; cursor: pointer; }
     .ea-auth-name-link:hover, .ea-auth-name-link:focus-visible { color: #70131b; background: #fff2b2; outline: none; }
     .ea-security-icon { width: 66px; height: 66px; }
@@ -188,6 +190,23 @@
     .ea-field { display: grid; gap: 6px; margin-bottom: 12px; }
     #eaAddVerifyStep form + form { margin-top: 9px; }
     .ea-field label { color: #344257; font-size: 12px; font-weight: 800; }
+    .ea-otp-digits { display: flex; gap: 8px; max-width: 326px; }
+    .ea-field .ea-otp-digits input { width: min(48px, calc((100% - 40px) / 6)); flex: 0 1 48px; height: 52px; padding: 0; text-align: center; font-size: 21px; font-weight: 800; }
+    .ea-otp-error { margin: 6px 0 0; color: #a51d2b; font-size: 11px; font-weight: 700; }
+    .ea-otp-error:empty { display: none; }
+    html[data-theme="dark"] .ea-otp-error { color: #fda4af; }
+    .ea-temp-tools { display: flex; flex-wrap: wrap; gap: 7px; margin: 8px 0 0; }
+    .ea-temp-tools .ea-btn { min-height: 31px; padding: 5px 10px; font-size: 11px; }
+    .ea-temp-password-row { display: flex; align-items: center; gap: 8px; min-width: 0; }
+    .ea-temp-password-wrap { position: relative; flex: 1; min-width: 0; }
+    .ea-field .ea-temp-password-wrap input { padding-right: 46px; }
+    .ea-temp-eye { position: absolute; top: 50%; right: 6px; display: inline-flex; align-items: center; justify-content: center; width: 32px; height: 32px; padding: 0; border: 0; border-radius: 6px; background: transparent; color: #9ca3af; transform: translateY(-50%); cursor: pointer; }
+    .ea-temp-eye.is-active { color: #8f1020; }
+    .ea-temp-copy { display: inline-flex; align-items: center; justify-content: center; flex: none; width: 37px; height: 37px; padding: 0; border: 1px solid #e7b0b8; border-radius: 7px; background: #fff; color: #8f1020; cursor: pointer; }
+    .ea-temp-copy.is-copied { background: #facc15; border-color: #facc15; color: #70131b; }
+    .ea-temp-eye svg, .ea-temp-copy svg { display: block; width: 18px; height: 18px; }
+    .ea-temp-eye:focus-visible, .ea-temp-copy:focus-visible { outline: 2px solid #8f1020; outline-offset: 2px; }
+    .ea-temp-status { min-height: 16px; margin: 7px 0 12px; }
     .ea-form-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
     .ea-note { margin: 8px 0 14px; color: #718095; font-size: 12px; line-height: 1.5; }
     .ea-divider { margin: 18px 0; border: 0; border-top: 1px solid #e5e8ee; }
@@ -195,12 +214,14 @@
     html[data-theme="dark"] .ea { color: #f2f5fb; }
     html[data-theme="dark"] .ea-hero, html[data-theme="dark"] .ea-stat, html[data-theme="dark"] .ea-panel, html[data-theme="dark"] .ea-dialog, html[data-theme="dark"] .ea-dialog-foot, html[data-theme="dark"] .ea-steps { background: #111c2f; border-color: #364258; }
     html[data-theme="dark"] .ea-manage-body, html[data-theme="dark"] .ea-manage-action, html[data-theme="dark"] .ea-manage-profile, html[data-theme="dark"] .ea-security-card { background: #111c2f; border-color: #364258; }
+    html[data-theme="dark"] .ea-security-card:hover, html[data-theme="dark"] .ea-security-card:focus-within { border-color: #8193ae; box-shadow: 0 16px 30px rgba(0, 0, 0, .3), 0 0 0 1px rgba(148, 163, 184, .12); }
     html[data-theme="dark"] .ea-manage-profile h3, html[data-theme="dark"] .ea-security-card strong, html[data-theme="dark"] .ea-manage-action-copy strong { color: #f4f6fb; }
     html[data-theme="dark"] .ea-manage-profile p, html[data-theme="dark"] .ea-security-card small, html[data-theme="dark"] .ea-manage-action-copy small, html[data-theme="dark"] .ea-manage-note { color: #bbc7d9; }
     html[data-theme="dark"] .ea-manage-section h3, html[data-theme="dark"] .ea-manage-action > svg { color: #facc15; }
     html[data-theme="dark"] .ea-manage-avatar, html[data-theme="dark"] .ea-security-icon, html[data-theme="dark"] .ea-manage-action-icon, html[data-theme="dark"] .ea-manage-count { background: #342433; color: #facc15; }
     html[data-theme="dark"] .ea-manage-note { border-color: #364258; }
     html[data-theme="dark"] .ea-auth-empty { border-color: #364258; color: #bbc7d9; }
+    @media (prefers-reduced-motion: reduce) { .ea-security-card { transition: none; } .ea-security-card:hover, .ea-security-card:focus-within { transform: none; } }
     html[data-theme="dark"] .ea-reset-body, html[data-theme="dark"] .ea-reset-send, html[data-theme="dark"] .ea-reset-input { background: #111c2f; border-color: #364258; }
     html[data-theme="dark"] .ea-reset-identity { background: #2b2432; }
     html[data-theme="dark"] .ea-reset-identity strong, html[data-theme="dark"] .ea-reset-step h3, html[data-theme="dark"] .ea-reset-input input { color: #f4f6fb; }
@@ -221,6 +242,8 @@
     html[data-theme="dark"] .ea-table td, html[data-theme="dark"] .ea-toolbar, html[data-theme="dark"] .ea-footer, html[data-theme="dark"] .ea-directory { border-color: #364258; }
     html[data-theme="dark"] .ea-table tbody tr:hover { background: #1a2a40; }
     html[data-theme="dark"] .ea-search input, html[data-theme="dark"] .ea-select, html[data-theme="dark"] .ea-field input, html[data-theme="dark"] .ea-candidate, html[data-theme="dark"] .ea-selected-profile { background: #17243a; border-color: #45536b; color: #fff; }
+    html[data-theme="dark"] .ea-temp-copy { background: #17243a; border-color: #45536b; color: #f8cbd2; }
+    html[data-theme="dark"] .ea-temp-copy.is-copied { background: #facc15; border-color: #facc15; color: #70131b; }
     html[data-theme="dark"] .ea-candidate:hover, html[data-theme="dark"] .ea-candidate.is-selected { background: #3b2635; border-color: #facc15; }
     html[data-theme="dark"] .ea-icon, html[data-theme="dark"] .ea-avatar { color: #facc15; background: #2b1e2a; border-color: #4a3443; }
     html[data-theme="dark"] .ea-btn-ghost, html[data-theme="dark"] .ea-back { background: #17243a; color: #facc15; border-color: #8c6a27; }
@@ -280,14 +303,14 @@
 </section></div>
 
 <div class="ea-modal" id="addAccountModal" aria-hidden="true"><section class="ea-dialog" role="dialog" aria-modal="true" aria-labelledby="eaAddTitle">
-    <header class="ea-dialog-head"><div><h2 id="eaAddTitle">Add Emergency Account</h2><p>Select a Super Admin, verify their email, and set a temporary emergency password.</p></div><button class="ea-close" type="button" data-ea-close aria-label="Close">×</button></header>
+    <header class="ea-dialog-head"><div><h2 id="eaAddTitle">Add Emergency Account</h2><p>Select a Super Admin, verify their email, and set a temporary emergency password.</p></div><button class="ea-close ea-sweep" type="button" data-ea-close aria-label="Close" title="Close"><x-outline-icon name="x-mark" /></button></header>
     <div class="ea-steps"><span class="ea-step" data-ea-add-step="send"><b>1</b> Select Super Admin</span><span class="ea-step" data-ea-add-step="otp"><b>2</b> Verify Email OTP</span><span class="ea-step" data-ea-add-step="password"><b>3</b> Temporary Password</span></div>
     <div class="ea-dialog-body"><div class="ea-add-grid"><div class="ea-directory"><label class="ea-field"><span class="ea-stat-label">Search Account</span><input id="eaCandidateSearch" type="search" placeholder="Search by name or email" aria-label="Search Super Admin accounts"></label><p class="ea-note">Active Super Admin accounts from the Users table.</p><div class="ea-directory-list" id="eaCandidateList">
         @forelse($candidates as $candidate)<button class="ea-candidate" type="button" data-ea-candidate data-email="{{ $candidate->email }}" data-name="{{ $candidate->name ?: trim($candidate->first_name . ' ' . $candidate->last_name) }}" data-search="{{ strtolower(($candidate->name ?? '') . ' ' . $candidate->email) }}"><span class="ea-avatar">{{ strtoupper(substr($candidate->name ?: $candidate->email, 0, 1)) }}</span><span><strong>{{ $candidate->name ?: trim($candidate->first_name . ' ' . $candidate->last_name) }}</strong><small>{{ $candidate->email }}</small></span></button>@empty<div class="ea-empty">No active Super Admin accounts found.</div>@endforelse
     </div></div><div class="ea-selection"><h3>Selected Profile</h3><div class="ea-selection-empty" id="eaSelectionEmpty">No user selected yet</div><div id="eaSelectionForm" hidden><div class="ea-selected-profile"><strong id="eaSelectedName"></strong><small id="eaSelectedEmail"></small><small>Super Admin · Active</small></div>
         <div id="eaAddSendStep"><form method="POST" action="{{ route('admin.emergency-accounts.otp') }}" id="eaAddOtpForm">@csrf<input type="hidden" name="action" value="add"><input type="hidden" name="target" id="eaAddOtpTarget"><button class="ea-btn ea-btn-ghost" type="submit">Send OTP to Selected Email</button></form><p class="ea-note">A six-digit code will be sent to this account's email.</p></div>
-        <div id="eaAddVerifyStep" hidden><p class="ea-note">Enter the code sent to <strong id="eaVerifyEmailLabel"></strong>. The password fields unlock only after verification.</p><form method="POST" action="{{ route('admin.emergency-accounts.otp.verify') }}" autocomplete="off">@csrf<input type="hidden" name="email" id="eaVerifyEmail"><div class="ea-field"><label for="eaAddOtp">Email OTP</label><input id="eaAddOtp" name="otp" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" required autocomplete="one-time-code"></div><button class="ea-btn" type="submit">Confirm OTP</button></form><form method="POST" action="{{ route('admin.emergency-accounts.otp') }}">@csrf<input type="hidden" name="action" value="add"><input type="hidden" name="target" id="eaResendOtpTarget"><button class="ea-btn ea-btn-ghost" type="submit">Resend OTP</button></form></div>
-        <div id="eaAddPasswordStep" hidden><p class="ea-note">Set a temporary emergency password. The owner must change it after their first MFA verification. Their regular CareSync password will not change.</p><form method="POST" action="{{ route('admin.emergency-accounts.store') }}" autocomplete="off">@csrf<input type="hidden" name="email" id="eaAddEmail"><div class="ea-field"><label for="eaAddPassword">Temporary emergency password</label><input id="eaAddPassword" name="password" type="password" minlength="12" required autocomplete="new-password"></div><div class="ea-field"><label for="eaAddConfirm">Confirm temporary password</label><input id="eaAddConfirm" name="password_confirmation" type="password" minlength="12" required autocomplete="new-password"></div><button class="ea-btn" type="submit">Add Emergency Account</button></form></div>
+        <div id="eaAddVerifyStep" hidden><p class="ea-note">Enter the code sent to <strong id="eaVerifyEmailLabel"></strong>. The password fields unlock only after verification.</p><form method="POST" action="{{ route('admin.emergency-accounts.otp.verify') }}" id="eaAddVerifyForm" autocomplete="off">@csrf<input type="hidden" name="email" id="eaVerifyEmail"><input type="hidden" name="otp" id="eaAddOtp"><div class="ea-field"><label id="eaAddOtpLabel" for="eaAddOtpDigit1">Email OTP</label><div class="ea-otp-digits" role="group" aria-labelledby="eaAddOtpLabel">@for($digit = 1; $digit <= 6; $digit++)<input id="eaAddOtpDigit{{ $digit }}" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="1" autocomplete="{{ $digit === 1 ? 'one-time-code' : 'off' }}" aria-label="Digit {{ $digit }}" data-ea-otp-digit>@endfor</div><p class="ea-otp-error" id="eaAddOtpError" role="alert"></p></div><button class="ea-btn" type="submit">Confirm OTP</button></form><form method="POST" action="{{ route('admin.emergency-accounts.otp') }}">@csrf<input type="hidden" name="action" value="add"><input type="hidden" name="target" id="eaResendOtpTarget"><button class="ea-btn ea-btn-ghost" type="submit">Resend OTP</button></form></div>
+        <div id="eaAddPasswordStep" hidden><p class="ea-note">A strong temporary password is generated automatically. You can edit it before adding the account. The owner must change it after their first MFA verification.</p><form method="POST" action="{{ route('admin.emergency-accounts.store') }}" autocomplete="off">@csrf<input type="hidden" name="email" id="eaAddEmail"><div class="ea-field"><label for="eaAddPassword">Temporary emergency password</label><div class="ea-temp-password-row"><div class="ea-temp-password-wrap"><input id="eaAddPassword" name="password" type="password" minlength="12" maxlength="255" required autocomplete="new-password" spellcheck="false"><button class="ea-temp-eye" type="button" id="eaShowTemporaryPassword" aria-label="Show temporary password" title="Show password" aria-pressed="false"><x-outline-icon name="eye" /></button></div><button class="ea-temp-copy ea-sweep" type="button" id="eaCopyTemporaryPassword" aria-label="Copy temporary password" title="Copy password"><x-outline-icon name="clipboard-document-list" /></button></div></div><div class="ea-temp-tools"><button class="ea-btn ea-btn-ghost" type="button" id="eaGenerateTemporaryPassword">Generate New</button></div><p class="ea-note ea-temp-status" id="eaTemporaryPasswordStatus" role="status" aria-live="polite"></p><button class="ea-btn" type="submit">Add Emergency Account</button></form></div>
     </div></div></div></div>
 </section></div>
 
@@ -321,8 +344,8 @@ document.addEventListener('DOMContentLoaded', () => {
         if (!window.confirm('Reject this emergency password-change request?')) event.preventDefault();
     }));
     const modals = Array.from(document.querySelectorAll('.ea-modal'));
-    const open = (id) => { const modal = document.getElementById(id); if (!modal) return; modals.forEach(item => { if (item !== modal) { item.classList.remove('is-open'); item.setAttribute('aria-hidden', 'true'); } }); modal.classList.add('is-open'); modal.setAttribute('aria-hidden', 'false'); document.body.style.overflow = 'hidden'; modal.querySelector('button, input')?.focus(); };
-    const close = (modal) => { modal.classList.remove('is-open'); modal.setAttribute('aria-hidden', 'true'); if (!modals.some(item => item.classList.contains('is-open'))) document.body.style.overflow = ''; };
+    const open = (id) => { const modal = document.getElementById(id); if (!modal) return; modals.forEach(item => { if (item !== modal) { item.classList.remove('is-open'); item.setAttribute('aria-hidden', 'true'); } }); modal.classList.add('is-open'); modal.setAttribute('aria-hidden', 'false'); document.body.style.overflow = 'hidden'; if (id === 'addAccountModal' && !document.getElementById('eaAddPasswordStep').hidden && !temporaryPassword.value) generateTemporaryPassword(); (id === 'addAccountModal' && !document.getElementById('eaAddVerifyStep').hidden ? otpDigits[0] : modal.querySelector('button, input'))?.focus(); };
+    const close = (modal) => { if (modal.id === 'addAccountModal') { temporaryPassword.value = ''; temporaryPassword.type = 'password'; showTemporaryPassword.classList.remove('is-active'); showTemporaryPassword.setAttribute('aria-pressed', 'false'); showTemporaryPassword.setAttribute('aria-label', 'Show temporary password'); showTemporaryPassword.title = 'Show password'; resetCopyFeedback(); temporaryPasswordStatus.textContent = ''; clearOtp(); } modal.classList.remove('is-open'); modal.setAttribute('aria-hidden', 'true'); if (!modals.some(item => item.classList.contains('is-open'))) document.body.style.overflow = ''; };
     document.querySelectorAll('[data-ea-open]').forEach(button => button.addEventListener('click', () => open(button.dataset.eaOpen)));
     document.querySelectorAll('[data-ea-close]').forEach(button => button.addEventListener('click', () => close(button.closest('.ea-modal'))));
     modals.forEach(modal => modal.addEventListener('click', event => { if (event.target === modal) close(modal); }));
@@ -336,13 +359,100 @@ document.addEventListener('DOMContentLoaded', () => {
     const verifiedEmail = @json($verifiedAddEmail);
     const previousStage = @json(session('ea_add_stage', ''));
     const previousTarget = @json(old('target', old('email', '')));
+    const otpDigits = Array.from(document.querySelectorAll('[data-ea-otp-digit]'));
+    const otpValue = document.getElementById('eaAddOtp');
+    const otpError = document.getElementById('eaAddOtpError');
+    const syncOtp = () => {
+        otpValue.value = otpDigits.map(input => input.value).join('');
+        if (otpValue.value.length === 6) otpError.textContent = '';
+    };
+    const clearOtp = () => { otpDigits.forEach(input => { input.value = ''; }); otpValue.value = ''; otpError.textContent = ''; };
+    const fillOtp = (start, text) => {
+        const incoming = text.replace(/\D/g, '').slice(0, otpDigits.length - start);
+        if (!incoming) { otpDigits[start].value = ''; syncOtp(); return; }
+        [...incoming].forEach((digit, offset) => { otpDigits[start + offset].value = digit; });
+        syncOtp();
+        otpDigits[Math.min(start + incoming.length, otpDigits.length - 1)].focus();
+    };
+    otpDigits.forEach((input, index) => {
+        input.addEventListener('input', () => {
+            const value = input.value.replace(/\D/g, '');
+            if (value.length > 1) { fillOtp(index, value); return; }
+            input.value = value;
+            syncOtp();
+            if (value && index < otpDigits.length - 1) otpDigits[index + 1].focus();
+        });
+        input.addEventListener('paste', event => { event.preventDefault(); fillOtp(index, event.clipboardData?.getData('text') || ''); });
+        input.addEventListener('keydown', event => {
+            if (event.key === 'Backspace' && !input.value && index > 0) { event.preventDefault(); otpDigits[index - 1].value = ''; otpDigits[index - 1].focus(); syncOtp(); }
+            if (event.key === 'ArrowLeft' && index > 0) { event.preventDefault(); otpDigits[index - 1].focus(); }
+            if (event.key === 'ArrowRight' && index < otpDigits.length - 1) { event.preventDefault(); otpDigits[index + 1].focus(); }
+        });
+        input.addEventListener('focus', () => input.select());
+    });
+    document.getElementById('eaAddVerifyForm').addEventListener('submit', event => {
+        syncOtp();
+        if (otpValue.value.length === 6) return;
+        event.preventDefault();
+        otpError.textContent = 'Enter all six digits to continue.';
+        (otpDigits.find(input => !input.value) || otpDigits[0]).focus();
+    });
+    const temporaryPassword = document.getElementById('eaAddPassword');
+    const temporaryPasswordStatus = document.getElementById('eaTemporaryPasswordStatus');
+    const showTemporaryPassword = document.getElementById('eaShowTemporaryPassword');
+    const copyTemporaryPassword = document.getElementById('eaCopyTemporaryPassword');
+    const resetCopyFeedback = () => { copyTemporaryPassword.classList.remove('is-copied'); copyTemporaryPassword.setAttribute('aria-label', 'Copy temporary password'); copyTemporaryPassword.title = 'Copy password'; };
+    let selectedEmail = '';
+    const generateTemporaryPassword = () => {
+        if (!window.crypto?.getRandomValues) {
+            temporaryPasswordStatus.textContent = 'Automatic generation is unavailable in this browser. Enter a strong password manually.';
+            return;
+        }
+        const groups = ['ABCDEFGHJKLMNPQRSTUVWXYZ', 'abcdefghijkmnopqrstuvwxyz', '23456789', '!@#$%&*?'];
+        const alphabet = groups.join('');
+        const randomIndex = length => window.crypto.getRandomValues(new Uint32Array(1))[0] % length;
+        const characters = groups.map(group => group[randomIndex(group.length)]);
+        while (characters.length < 20) characters.push(alphabet[randomIndex(alphabet.length)]);
+        for (let index = characters.length - 1; index > 0; index--) {
+            const other = randomIndex(index + 1);
+            [characters[index], characters[other]] = [characters[other], characters[index]];
+        }
+        temporaryPassword.value = characters.join('');
+        resetCopyFeedback();
+        temporaryPasswordStatus.textContent = 'Generated. Copy this password before adding the account.';
+    };
+    document.getElementById('eaGenerateTemporaryPassword').addEventListener('click', generateTemporaryPassword);
+    temporaryPassword.addEventListener('input', resetCopyFeedback);
+    showTemporaryPassword.addEventListener('click', () => {
+        const visible = temporaryPassword.type === 'password';
+        temporaryPassword.type = visible ? 'text' : 'password';
+        showTemporaryPassword.classList.toggle('is-active', visible);
+        showTemporaryPassword.setAttribute('aria-pressed', String(visible));
+        showTemporaryPassword.setAttribute('aria-label', visible ? 'Hide temporary password' : 'Show temporary password');
+        showTemporaryPassword.title = visible ? 'Hide password' : 'Show password';
+    });
+    copyTemporaryPassword.addEventListener('click', async () => {
+        if (!temporaryPassword.value) return;
+        try {
+            await navigator.clipboard.writeText(temporaryPassword.value);
+            copyTemporaryPassword.classList.add('is-copied');
+            copyTemporaryPassword.setAttribute('aria-label', 'Temporary password copied');
+            copyTemporaryPassword.title = 'Copied';
+            temporaryPasswordStatus.textContent = 'Copied. Share it securely with the account owner.';
+        } catch {
+            temporaryPasswordStatus.textContent = 'Copy is unavailable. Use the eye icon to show and copy the password manually.';
+        }
+    });
     const showAddStage = stage => {
         document.getElementById('eaAddSendStep').hidden = stage !== 'send';
         document.getElementById('eaAddVerifyStep').hidden = stage !== 'otp';
         document.getElementById('eaAddPasswordStep').hidden = stage !== 'password';
+        if (stage === 'password' && !temporaryPassword.value) generateTemporaryPassword();
         document.querySelectorAll('[data-ea-add-step]').forEach(step => step.classList.toggle('is-active', step.dataset.eaAddStep === stage));
     };
     const selectCandidate = candidate => {
+        if (selectedEmail && selectedEmail !== candidate.dataset.email.toLowerCase()) { temporaryPassword.value = ''; clearOtp(); }
+        selectedEmail = candidate.dataset.email.toLowerCase();
         candidates.forEach(item => item.classList.toggle('is-selected', item === candidate));
         document.getElementById('eaSelectedName').textContent = candidate.dataset.name;
         document.getElementById('eaSelectedEmail').textContent = candidate.dataset.email;
