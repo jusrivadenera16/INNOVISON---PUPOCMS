@@ -11362,10 +11362,20 @@
         font-size: 11px;
         text-align: center;
     }
-    #applicantScanModal .ocr-consultation-drafts-shell.is-showing-patients { grid-template-rows: minmax(0, 1fr); }
-    #applicantScanModal .ocr-consultation-drafts-shell.is-showing-patients .ocr-consultation-drafts-heading,
-    #applicantScanModal .ocr-consultation-drafts-shell.is-showing-patients .ocr-consultation-drafts-preview,
-    #applicantScanModal .ocr-consultation-drafts-shell.is-showing-patients .ocr-consultation-drafts-view-all { display: none; }
+    #applicantScanModal .manual-input-stack.is-showing-patients { display: grid; grid-template-rows: auto minmax(0, 1fr); align-content: start; gap: 10px; overflow: hidden !important; }
+    #applicantScanModal .manual-input-stack.is-showing-patients > .manual-lookup-title,
+    #applicantScanModal .manual-input-stack.is-showing-patients > .manual-lookup-copy,
+    #applicantScanModal .manual-input-stack.is-showing-patients > .manual-lookup-form,
+    #applicantScanModal .manual-input-stack.is-showing-patients > .manual-lookup-status { display: none !important; }
+    #applicantScanModal .consultation-patient-results-toolbar { display: none; align-items: center; justify-content: space-between; gap: 8px; }
+    #applicantScanModal .manual-input-stack.is-showing-patients .consultation-patient-results-toolbar { display: flex; }
+    #applicantScanModal .consultation-patient-results-toolbar strong { color: #111827; font-size: 14px; font-weight: 800; }
+    #applicantScanModal .consultation-search-again { position: relative; overflow: hidden; min-height: 32px; padding: 5px 10px; border: 1px solid #8b001b; border-radius: 7px; background: #8b001b; color: #fff; font-size: 11px; font-weight: 800; cursor: pointer; transition: background .2s, color .2s, transform .2s; }
+    #applicantScanModal .consultation-search-again::after { content: ''; position: absolute; inset: -30% auto -30% -60%; width: 40%; background: linear-gradient(110deg, transparent, rgba(255, 249, 198, .8), transparent); transform: skewX(-18deg); transition: left .45s; pointer-events: none; }
+    #applicantScanModal .consultation-search-again:hover,
+    #applicantScanModal .consultation-search-again:focus-visible { border-color: #facc15; background: #facc15; color: #70131b; outline: none; transform: translateY(-1px); }
+    #applicantScanModal .consultation-search-again:hover::after,
+    #applicantScanModal .consultation-search-again:focus-visible::after { left: 140%; }
     #applicantScanModal .consultation-patient-results { min-height: 0; overflow-y: auto; display: grid; align-content: start; gap: 10px; padding: 2px; }
     #applicantScanModal .consultation-patient-results[hidden] { display: none; }
     .consultation-patient-results-heading { color: #475569; font-size: 11px; font-weight: 800; }
@@ -11401,6 +11411,7 @@
     html[data-theme="dark"] #applicantScanModal .consultation-patient-type,
     html[data-theme="dark"] #applicantScanModal .consultation-patient-results-heading { color: #cbd5e1; }
     html[data-theme="dark"] #applicantScanModal .consultation-patient-divider { background: #334155; }
+    html[data-theme="dark"] #applicantScanModal .consultation-patient-results-toolbar strong { color: #f8fafc; }
     @media (max-width: 620px) {
         .consultation-patient-card-body { grid-template-columns: 80px minmax(0, 1fr); gap: 9px; padding: 11px; }
         .consultation-patient-photo-wrap { min-height: 108px; padding-right: 8px; }
@@ -13808,6 +13819,11 @@
                                     </button>
                                 </form>
                                 <div id="manualLookupStatus" class="manual-lookup-status" role="status" aria-live="polite"></div>
+                                <div class="consultation-patient-results-toolbar" id="consultationPatientResultsToolbar">
+                                    <strong>Patient Lookup</strong>
+                                    <button type="button" class="consultation-search-again" id="consultationSearchAgain">Search Again</button>
+                                </div>
+                                <div class="consultation-patient-results" id="consultationPatientResults" aria-live="polite" hidden></div>
                             </div>
                             <section class="ocr-consultation-drafts-shell" aria-labelledby="ocrConsultationDraftsTitle">
                                     <div class="ocr-consultation-drafts-heading">
@@ -13820,7 +13836,6 @@
                                     <div class="ocr-consultation-drafts-preview" id="ocrConsultationDraftsPreview">
                                         <div class="ocr-consultation-drafts-empty">No consultation drafts found.</div>
                                     </div>
-                                    <div class="consultation-patient-results" id="consultationPatientResults" aria-live="polite" hidden></div>
                                     <button type="button" class="ocr-consultation-drafts-view-all" id="btnViewAllConsultationDrafts">
                                         <span>View all drafts</span>
                                         <span aria-hidden="true">&rarr;</span>
@@ -14287,6 +14302,8 @@
         const consultationDraftsPreview = document.getElementById('ocrConsultationDraftsPreview');
         const consultationDraftsShell = document.querySelector('.ocr-consultation-drafts-shell');
         const consultationPatientResults = document.getElementById('consultationPatientResults');
+        const consultationPatientLookupShell = document.querySelector('#applicantScanModal .manual-input-stack');
+        const consultationSearchAgain = document.getElementById('consultationSearchAgain');
         let manualLookupSequence = 0;
         const viewAllConsultationDraftsButton = document.getElementById('btnViewAllConsultationDrafts');
         const consultationDraftsModal = document.getElementById('consultationDraftsModal');
@@ -14369,7 +14386,7 @@
                     empty.textContent = 'No consultation drafts found.';
                     consultationDraftsPreview.appendChild(empty);
                 } else {
-                    items.slice(0, 3).forEach(function (draft) {
+                    items.slice(0, 5).forEach(function (draft) {
                         consultationDraftsPreview.appendChild(buildConsultationDraftRow(draft));
                     });
                 }
@@ -15231,11 +15248,11 @@
             manualLookupSequence += 1;
             consultationPatientResults?.replaceChildren();
             consultationPatientResults?.setAttribute('hidden', '');
-            consultationDraftsShell?.classList.remove('is-showing-patients');
+            consultationPatientLookupShell?.classList.remove('is-showing-patients');
         }
 
         function showConsultationPatientResults(candidates) {
-            if (!consultationPatientResults || !consultationDraftsShell) return;
+            if (!consultationPatientResults || !consultationPatientLookupShell) return;
             consultationPatientResults.replaceChildren();
             if (candidates.length > 1) {
                 const heading = document.createElement('div');
@@ -15303,8 +15320,23 @@
                 consultationPatientResults.appendChild(card);
             });
             consultationPatientResults.removeAttribute('hidden');
-            consultationDraftsShell.classList.add('is-showing-patients');
+            consultationPatientLookupShell.classList.add('is-showing-patients');
         }
+
+        consultationSearchAgain?.addEventListener('click', function () {
+            clearConsultationPatientResults();
+            const input = document.getElementById('student_id_manual');
+            if (input) {
+                input.value = '';
+                input.focus();
+            }
+            $('#manualFindBtn').prop('disabled', true).attr('aria-label', 'Find record');
+            const status = document.getElementById('manualLookupStatus');
+            if (status) {
+                status.className = 'manual-lookup-status';
+                status.replaceChildren();
+            }
+        });
 
         function lookupConsultationCandidates(normalizedId) {
             clearConsultationPatientResults();

@@ -144,7 +144,7 @@ Route::middleware('emergency.enabled')->group(function () {
     Route::get('/system-admin/emergency-login/enroll', [EmergencyAuthController::class, 'showEnrollment'])
         ->name('system-admin.emergency-login.enroll');
     Route::post('/system-admin/emergency-login/enroll/continue', [EmergencyAuthController::class, 'continueEnrollment'])
-        ->middleware('throttle:5,15')
+        ->middleware('throttle:5,15,emergency-enroll-continue:')
         ->name('system-admin.emergency-login.enroll.continue');
     Route::get('/system-admin/emergency-login/enroll/backup-codes', [EmergencyAuthController::class, 'showBackupCodes'])
         ->name('system-admin.emergency-login.enroll.backup-codes');
@@ -153,22 +153,22 @@ Route::middleware('emergency.enabled')->group(function () {
     Route::get('/system-admin/emergency-login/enroll/verify', [EmergencyAuthController::class, 'showEnrollmentVerification'])
         ->name('system-admin.emergency-login.enroll.verify');
     Route::post('/system-admin/emergency-login/enroll', [EmergencyAuthController::class, 'confirmEnrollment'])
-        ->middleware('throttle:10,1')
+        ->middleware('throttle:10,1,emergency-enroll-confirm:')
         ->name('system-admin.emergency-login.enroll.confirm');
     Route::get('/system-admin/emergency-login/method', [EmergencyAuthController::class, 'showMethodChoice'])
         ->name('system-admin.emergency-login.method');
     Route::post('/system-admin/emergency-login/method', [EmergencyAuthController::class, 'chooseMethod'])
-        ->middleware('throttle:5,1')
+        ->middleware('throttle:5,1,emergency-method-select:')
         ->name('system-admin.emergency-login.method.select');
     Route::get('/system-admin/emergency-login/verify', [EmergencyAuthController::class, 'showVerification'])
         ->name('system-admin.emergency-login.verify');
     Route::post('/system-admin/emergency-login/verify', [EmergencyAuthController::class, 'verify'])
-        ->middleware('throttle:5,15')
+        ->middleware('throttle:5,15,emergency-mfa-verify:')
         ->name('system-admin.emergency-login.verify.submit');
     Route::get('/system-admin/emergency-login/temporary-password', [EmergencyAuthController::class, 'showTemporaryPasswordChange'])
         ->name('system-admin.emergency-login.temporary-password');
     Route::post('/system-admin/emergency-login/temporary-password', [EmergencyAuthController::class, 'changeTemporaryPassword'])
-        ->middleware('throttle:5,15')
+        ->middleware('throttle:5,15,emergency-temporary-password:')
         ->name('system-admin.emergency-login.temporary-password.update');
 });
 Route::get('/maintenance', [MaintenanceController::class, 'show'])->name('maintenance');
@@ -636,6 +636,8 @@ Route::middleware(['admin.guard', 'account.active', 'idp.session', 'audit'])->gr
         Route::get('/admin/settings/personal-information', [AdminController::class, 'settingsPersonal'])->middleware('module.permission:settings.personal')->name('admin.settings.personal');
         Route::post('/admin/settings/personal-information/emergency-password/request', [EmergencyAccountController::class, 'requestPasswordChange'])->middleware(['module.permission:settings.personal', 'throttle:3,1'])->name('admin.emergency-password.request');
         Route::post('/admin/settings/personal-information/emergency-password/otp', [EmergencyAccountController::class, 'sendOwnOtp'])->middleware(['module.permission:settings.personal', 'throttle:3,1'])->name('admin.emergency-password.otp');
+        Route::post('/admin/settings/personal-information/emergency-password/verify', [EmergencyAccountController::class, 'verifyOwnPasswordCode'])->middleware(['module.permission:settings.personal', 'throttle:8,1'])->name('admin.emergency-password.verify');
+        Route::post('/admin/settings/personal-information/emergency-password/cancel', [EmergencyAccountController::class, 'cancelOwnPasswordChange'])->middleware(['module.permission:settings.personal', 'throttle:20,1'])->name('admin.emergency-password.cancel');
         Route::put('/admin/settings/personal-information/emergency-password', [EmergencyAccountController::class, 'updateOwnPassword'])->middleware(['module.permission:settings.personal', 'throttle:5,1'])->name('admin.emergency-password.update');
         Route::get('/admin/settings/clinic-information', [AdminController::class, 'settingsClinic'])->middleware('module.permission:settings.clinic')->name('admin.settings.clinic');
         Route::get('/admin/settings/system-preferences', [AdminController::class, 'settingsPreferences'])->middleware('module.permission:settings.preferences')->name('admin.settings.preferences');

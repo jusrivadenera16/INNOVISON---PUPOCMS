@@ -74,6 +74,10 @@
     .ea-alert ul { margin: 0; padding-left: 18px; }
     .ea-modal { position: fixed; inset: 0; z-index: 1200; display: none; place-items: center; padding: 16px; background: rgba(13,19,32,.7); }
     .ea-modal.is-open { display: grid; }
+    .ea-approval-modal { background: rgba(15,23,42,.38); backdrop-filter: blur(3px); -webkit-backdrop-filter: blur(3px); }
+    .ea-approval-modal.is-open .admin-logout-confirm-dialog { transform: translateY(0) scale(1); animation: adminLogoutModalIn .24s cubic-bezier(.22,1,.36,1) both; }
+    .ea-approval-modal .admin-logout-confirm-actions form { width: 100%; }
+    html[data-theme="dark"] .ea-approval-modal { background: rgba(0,0,0,.56); }
     .ea-dialog { width: min(100%,1000px); max-height: min(94vh,850px); display: flex; flex-direction: column; overflow: hidden; border: 1px solid #a92535; border-radius: 12px; background: #f8fafc; box-shadow: 0 25px 70px rgba(0,0,0,.3); }
     .ea-dialog--small { width: min(100%,620px); }
     .ea-dialog--manage { width: min(100%,780px); }
@@ -335,7 +339,25 @@
     <div class="ea-modal" id="manageRemoveModal{{ $account->id }}" aria-hidden="true"><section class="ea-dialog ea-dialog--small" role="dialog" aria-modal="true" aria-labelledby="eaManageRemoveTitle{{ $account->id }}"><header class="ea-dialog-head"><div><h2 id="eaManageRemoveTitle{{ $account->id }}">Remove Emergency Access</h2><p>{{ $account->email }}</p></div><button class="ea-close ea-sweep" type="button" data-ea-close aria-label="Close">×</button></header><div class="ea-dialog-body"><p class="ea-note">Remove emergency access for <strong>{{ $accountNames->get(strtolower($account->email)) ?: $account->email }}</strong>? The regular CareSync account will remain active.</p><form method="POST" action="{{ route('admin.emergency-accounts.destroy', $account) }}">@csrf @method('DELETE')<div class="ea-form-actions"><button class="ea-btn ea-btn-ghost" type="button" data-ea-close>Cancel</button><button class="ea-btn ea-btn-danger ea-sweep" type="submit">Confirm Remove Access</button></div></form></div></section></div>
 @endforeach
 
-@foreach($requests as $changeRequest)<div class="ea-modal" id="requestModal{{ $changeRequest->id }}" aria-hidden="true"><section class="ea-dialog ea-dialog--small" role="dialog" aria-modal="true" aria-labelledby="eaRequestTitle{{ $changeRequest->id }}"><header class="ea-dialog-head"><div><h2 id="eaRequestTitle{{ $changeRequest->id }}">Password-Change Request</h2><p>{{ $changeRequest->account?->email }}</p></div><button class="ea-close" type="button" data-ea-close aria-label="Close">×</button></header><div class="ea-dialog-body"><p class="ea-note">Approval gives the account owner 24 hours to verify their email and set a new emergency password.</p><form method="POST" action="{{ route('admin.emergency-accounts.otp') }}">@csrf<input type="hidden" name="action" value="approve"><input type="hidden" name="target" value="{{ $changeRequest->id }}"><button class="ea-btn ea-btn-ghost" type="submit">Send Developer OTP</button></form><hr class="ea-divider"><form method="POST" action="{{ route('admin.emergency-accounts.requests.approve', $changeRequest) }}">@csrf @method('PUT')<div class="ea-field"><label for="eaApprovalOtp{{ $changeRequest->id }}">Developer OTP</label><input id="eaApprovalOtp{{ $changeRequest->id }}" name="otp" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" required></div><button class="ea-btn" type="submit">Approve Request</button></form></div></section></div>@endforeach
+@foreach($requests as $changeRequest)
+<div class="ea-modal ea-approval-modal" id="requestModal{{ $changeRequest->id }}" aria-hidden="true">
+    <section class="admin-logout-confirm-dialog" role="dialog" aria-modal="true" aria-labelledby="eaRequestTitle{{ $changeRequest->id }}" aria-describedby="eaRequestCopy{{ $changeRequest->id }}">
+        <span class="admin-logout-confirm-icon" aria-hidden="true"><x-outline-icon name="shield-check" /></span>
+        <h2 class="admin-logout-confirm-title" id="eaRequestTitle{{ $changeRequest->id }}">Approve Password Change?</h2>
+        <p class="admin-logout-confirm-copy" id="eaRequestCopy{{ $changeRequest->id }}">
+            <span class="admin-logout-confirm-copy-line">{{ $changeRequest->account?->email }}</span>
+            <span class="admin-logout-confirm-copy-line is-supporting">The account owner will have 24 hours to verify their email and set a new emergency password.</span>
+        </p>
+        <div class="admin-logout-confirm-actions">
+            <form method="POST" action="{{ route('admin.emergency-accounts.requests.approve', $changeRequest) }}">
+                @csrf @method('PUT')
+                <button class="admin-logout-confirm-btn is-primary" type="submit"><span>Approve Request</span></button>
+            </form>
+            <button class="admin-logout-confirm-btn is-secondary" type="button" data-ea-close><span>Cancel</span></button>
+        </div>
+    </section>
+</div>
+@endforeach
 
 <script nonce="{{ request()->attributes->get('csp_nonce') }}">
 document.addEventListener('DOMContentLoaded', () => {

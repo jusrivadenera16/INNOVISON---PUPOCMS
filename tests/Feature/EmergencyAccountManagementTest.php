@@ -305,7 +305,9 @@ class EmergencyAccountManagementTest extends TestCase
             $recipient = $message->recipient;
         });
 
-        app(EmergencyAccountController::class)->sendOwnOtp(app(EmergencyAccountOtpService::class));
+        $request = Request::create('/admin/settings/personal-information/emergency-password/otp', 'POST');
+        $request->setLaravelSession(app('session.store'));
+        app(EmergencyAccountController::class)->sendOwnOtp($request, app(EmergencyAccountOtpService::class));
 
         $this->assertSame('juan@example.test', $recipient);
         $this->assertFalse(\Illuminate\Support\Facades\Route::has('admin.emergency-accounts.password'));
@@ -431,48 +433,90 @@ class EmergencyAccountManagementTest extends TestCase
         $this->assertSame('pending', $changeRequest->status);
 
         try {
-            $controller->updateOwnPassword(Request::create('/admin/settings/personal-information/emergency-password', 'PUT'), app(EmergencyAccountOtpService::class));
+            $controller->updateOwnPassword(Request::create('/admin/settings/personal-information/emergency-password', 'PUT'));
             $this->fail('A pending request must not permit a password change.');
         } catch (HttpException $exception) {
             $this->assertSame(403, $exception->getStatusCode());
         }
 
-        $developerCode = '';
         $ownerCode = '';
-        Mail::shouldReceive('raw')->times(4)->andReturnUsing(function (string $body) use (&$developerCode, &$ownerCode): void {
+        Mail::shouldReceive('raw')->times(3)->andReturnUsing(function (string $body) use (&$ownerCode): void {
             if (preg_match('/code is (\d{6})/', $body, $matches)) {
-                if ($developerCode === '') {
-                    $developerCode = $matches[1];
-                } else {
-                    $ownerCode = $matches[1];
-                }
+                $ownerCode = $matches[1];
             }
         });
         Auth::guard('admin')->login($developer);
-        $controller->sendOtp(Request::create('/admin/emergency-accounts/otp', 'POST', [
-            'action' => 'approve', 'target' => (string) $changeRequest->id,
-        ]), app(EmergencyAccountOtpService::class));
-        $controller->approve(Request::create('/admin/emergency-accounts/requests/' . $changeRequest->id . '/approve', 'PUT', [
-            'otp' => $developerCode,
-        ]), $changeRequest, app(EmergencyAccountOtpService::class));
+        $controller->approve($changeRequest);
         $this->assertSame('approved', $changeRequest->fresh()->status);
 
         Auth::guard('admin')->login($owner);
-        $controller->sendOwnOtp(app(EmergencyAccountOtpService::class));
+        $session = app('session.store');
+        $session->start();
+        $send = Request::create('/admin/settings/personal-information/emergency-password/otp', 'POST');
+        $send->setLaravelSession($session);
+        $controller->sendOwnOtp($send, app(EmergencyAccountOtpService::class));
+        $verify = Request::create('/admin/settings/personal-information/emergency-password/verify', 'POST', [
+            'method' => 'email', 'code' => $ownerCode,
+        ]);
+        $verify->setLaravelSession($session);
+        $this->assertTrue($controller->verifyOwnPasswordCode($verify, app(EmergencyAccountOtpService::class), app(EmergencyTwoFactorService::class))->getData()->success);
+        $update = Request::create('/admin/settings/personal-information/emergency-password', 'PUT', [
+            'current_password' => 'CurrentPassword#123',
+            'password' => 'ReplacementPassword#123',
+            'password_confirmation' => 'ReplacementPassword#123',
+        ]);
+        $update->setLaravelSession($session);
+        $controller->updateOwnPassword($update);
+
+        $this->assertSame('completed', $changeRequest->fresh()->status);
+        $this->assertTrue(Hash::check('ReplacementPassword#123', $account->fresh()->password_hash));
+        $this->assertTrue(Hash::check('CurrentPassword#123', $owner->fresh()->password));
+    }
+
+    public function test_managed_password_change_requires_verification_and_close_discards_it(): void
+    {
+        $owner = User::forceCreate([
+            'email' => 'owner@example.test', 'name' => 'Owner',
+            'user_role' => User::ROLE_ADMIN, 'password' => Hash::make('regular-pass'),
+        ]);
+        Auth::guard('admin')->login($owner);
+        $account = EmergencyAccount::create([
+            'email' => $owner->email, 'password_hash' => Hash::make('CurrentPassword#123'),
+            'role' => User::ROLE_ADMIN, 'email_verified_at' => now(),
+        ]);
+        $changeRequest = $account->passwordChangeRequests()->create([
+            'status' => 'approved', 'expires_at' => now()->addDay(),
+        ]);
         $session = app('session.store');
         $session->start();
         $update = Request::create('/admin/settings/personal-information/emergency-password', 'PUT', [
             'current_password' => 'CurrentPassword#123',
             'password' => 'ReplacementPassword#123',
             'password_confirmation' => 'ReplacementPassword#123',
-            'otp' => $ownerCode,
         ]);
         $update->setLaravelSession($session);
-        $controller->updateOwnPassword($update, app(EmergencyAccountOtpService::class));
+        $controller = app(EmergencyAccountController::class);
 
-        $this->assertSame('completed', $changeRequest->fresh()->status);
-        $this->assertTrue(Hash::check('ReplacementPassword#123', $account->fresh()->password_hash));
-        $this->assertTrue(Hash::check('CurrentPassword#123', $owner->fresh()->password));
+        $controller->updateOwnPassword($update);
+        $this->assertTrue(Hash::check('CurrentPassword#123', $account->fresh()->password_hash));
+
+        $twoFactor = app(EmergencyTwoFactorService::class);
+        $secret = $twoFactor->generateSecret();
+        $twoFactor->saveAuthenticator($owner->email, $secret);
+        $code = (new \PragmaRX\Google2FA\Google2FA())->getCurrentOtp($secret);
+        $verify = Request::create('/admin/settings/personal-information/emergency-password/verify', 'POST', [
+            'method' => 'totp', 'code' => $code,
+        ]);
+        $verify->setLaravelSession($session);
+        $this->assertTrue($controller->verifyOwnPasswordCode($verify, app(EmergencyAccountOtpService::class), $twoFactor)->getData()->success);
+        $this->assertSame($changeRequest->id, $session->get('managed_emergency_password_verified')['request_id']);
+
+        $cancel = Request::create('/admin/settings/personal-information/emergency-password/cancel', 'POST');
+        $cancel->setLaravelSession($session);
+        $controller->cancelOwnPasswordChange($cancel);
+        $this->assertNull($session->get('managed_emergency_password_verified'));
+        $controller->updateOwnPassword($update);
+        $this->assertTrue(Hash::check('CurrentPassword#123', $account->fresh()->password_hash));
     }
 
     public function test_password_reset_invalidates_an_existing_emergency_session(): void

@@ -190,10 +190,6 @@
     .personal-info-section { overflow: hidden; }
     .emergency-password-section > p { margin: 0 16px 12px; color: var(--personal-muted); font-size: 12px; line-height: 1.5; }
     .emergency-password-section > form:not(.emergency-password-form) { margin: 0 16px 14px; }
-    .emergency-password-form { padding-bottom: 14px; }
-    .emergency-password-form .personal-field input { min-height: 35px; padding: 6px 9px; border: 1px solid var(--personal-line); background: #fff; }
-    .emergency-password-form .personal-field input:focus { border-color: #a01229; outline: 2px solid rgba(160,18,41,.15); }
-    .emergency-password-form > div:last-child { grid-column: 1 / -1; padding: 8px 12px 0; }
     .personal-settings-form.is-editing .personal-info-section { position: relative; overflow: visible; }
     .personal-settings-form.is-editing .personal-info-section.is-dropdown-open { z-index: 5; }
     .personal-section-heading {
@@ -578,7 +574,6 @@
     html[data-theme="dark"] .personal-settings-page .personal-field,
     html[data-theme="dark"] .personal-settings-page .personal-fields-grid { border-color: rgba(148, 163, 184, .16); }
     html[data-theme="dark"] .emergency-password-section > p { color: #cbd5e1; }
-    html[data-theme="dark"] .emergency-password-form .personal-field input { background: #1e293b; border-color: #475569; color: #f8fafc; }
     html[data-theme="dark"] .personal-settings-page .personal-settings-form.is-editing .personal-field input[readonly] {
         color: #94a3b8;
         opacity: .62;
@@ -629,9 +624,66 @@
         }
     }
     .emergency-password-section .personal-password-action { display: flex; align-items: center; padding: 14px 16px; }
+    .managed-password-modal[hidden] { display: none !important; }
+    .managed-password-confirm[hidden], .managed-password-workflow[hidden] { display: none !important; }
+    .managed-password-modal.is-confirmation { background: rgba(15,23,42,.38); backdrop-filter: blur(3px); -webkit-backdrop-filter: blur(3px); }
+    .managed-password-confirm { transform: translateY(0) scale(1); animation: adminLogoutModalIn .24s cubic-bezier(.22,1,.36,1) both; }
+    .managed-password-modal .managed-password-workflow { width: min(100%, 390px); max-width: 390px; }
+    .managed-password-choices { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px; margin: 0 0 18px; }
+    .managed-password-choice { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 9px; width: 100%; min-width: 0; aspect-ratio: 1; padding: 10px 7px; border: 1px solid #d9dee8; border-radius: 9px; background: #fff; color: #172033; font: inherit; text-align: center; cursor: pointer; transition: transform .2s ease, border-color .2s ease, background .2s ease, box-shadow .2s ease; }
+    .managed-password-choice svg { width: 20px; height: 20px; flex: none; color: #8b0000; }
+    .managed-password-choice strong, .managed-password-choice small { display: block; }
+    .managed-password-choice strong { font-size: 12px; }
+    .managed-password-choice small { margin-top: 3px; color: #64748b; font-size: 10px; line-height: 1.3; overflow-wrap: anywhere; }
+    .managed-password-choice:hover:not(:disabled), .managed-password-choice:focus-visible:not(:disabled) { transform: scale(1.015); border-color: #e0a3ad; background: #fff7f8; box-shadow: 0 10px 20px rgba(139,0,0,.13); outline: none; }
+    .managed-password-choice.is-selected { border-color: #8b0000; background: #fff2f4; box-shadow: 0 0 0 2px rgba(139,0,0,.1); }
+    .managed-password-choice:disabled { opacity: .55; cursor: not-allowed; }
+    .managed-password-confirm .admin-logout-confirm-btn:disabled { background: #8b0000; border-color: #8b0000; color: #fff; opacity: .48; cursor: not-allowed; transform: none; box-shadow: none; }
+    .managed-password-confirm .admin-logout-confirm-btn:disabled::before { display: none; }
+    .managed-password-confirm .admin-logout-confirm-actions { justify-items: center; }
+    .managed-password-confirm .admin-logout-confirm-btn { width: 100%; }
+    html[data-theme="dark"] .managed-password-modal.is-confirmation { background: rgba(0,0,0,.56); }
+    html[data-theme="dark"] .managed-password-choice { background: #17243a; border-color: #40506b; color: #f8fafc; }
+    html[data-theme="dark"] .managed-password-choice small { color: #cbd5e1; }
+    html[data-theme="dark"] .managed-password-choice:hover:not(:disabled), html[data-theme="dark"] .managed-password-choice:focus-visible:not(:disabled) { background: #302537; border-color: #e0a3ad; }
+    html[data-theme="dark"] .managed-password-choice.is-selected { background: #3b2433; border-color: #facc15; }
+    .managed-password-modal [data-managed-stage="password"] { text-align: center; }
+    .managed-password-modal [data-managed-stage="code"] { text-align: center; }
+    .managed-password-modal [data-managed-stage="code"] .primary-password-back { display: block; margin: 0 auto 11px; }
+    .managed-password-modal [data-managed-stage="code"] .primary-password-digits,
+    .managed-password-modal [data-managed-stage="code"] .primary-password-resend { justify-content: center; }
+    .managed-password-modal [data-managed-stage="code"] .primary-password-verify { min-width: 156px; margin-inline: auto; }
+    .managed-password-form { display: grid; gap: 12px; width: 100%; margin: 16px auto 0; }
+    .managed-password-form .primary-password-row { grid-template-columns: 1fr; }
+    .managed-password-field { display: grid; gap: 5px; }
+    .managed-password-form label { color: #172033; font-size: 11px; font-weight: 800; text-align: center; }
+    .managed-password-input { position: relative; }
+    .managed-password-form input { width: 100%; min-height: 38px; padding: 8px 40px; border: 1px solid #d8dee8; border-radius: 8px; background: #fff; color: #172033; font: inherit; font-size: 12px; text-align: center; }
+    .managed-password-form input:focus { border-color: #9e1530; outline: 2px solid rgba(158,21,48,.15); }
+    .managed-password-toggle { position: absolute; top: 50%; right: 7px; display: grid; place-items: center; width: 28px; height: 28px; padding: 0; transform: translateY(-50%); border: 0; border-radius: 6px; background: transparent; color: #64748b; cursor: pointer; }
+    .managed-password-toggle svg { width: 17px; height: 17px; }
+    .managed-password-toggle:hover, .managed-password-toggle:focus-visible { background: #fff2d0; color: #8b0000; outline: none; }
+    .managed-password-toggle.is-visible::after { position: absolute; width: 20px; border-top: 1.5px solid currentColor; transform: rotate(-42deg); content: ''; }
+    .managed-password-guide { margin: 0; color: #64748b; font-size: 11px; line-height: 1.45; text-align: center; }
+    .managed-password-form .primary-password-footer { justify-content: center; }
+    .managed-password-form .primary-password-footer .settings-save-btn { width: min(100%, 220px); }
+    .managed-password-modal .settings-save-btn { background: #8b0000 !important; color: #fff !important; transform: none !important; transition: background-color .2s ease, color .2s ease, box-shadow .2s ease; }
+    .managed-password-modal .settings-save-btn::before { background: linear-gradient(110deg, transparent 5%, rgba(255,247,194,.08) 30%, rgba(255,247,194,.7) 50%, rgba(255,247,194,.08) 70%, transparent 95%); transform: translateX(-110%); transition: none; pointer-events: none; }
+    .managed-password-modal .settings-save-btn:hover, .managed-password-modal .settings-save-btn:focus-visible { background: #facc15 !important; color: #8b0000 !important; transform: none !important; }
+    .managed-password-modal .settings-save-btn:hover::before, .managed-password-modal .settings-save-btn:focus-visible::before { animation: personalSaveSweep .62s ease both; }
+    .managed-password-modal .settings-save-btn > * { color: inherit !important; }
+    .managed-password-confirm .admin-logout-confirm-btn:hover:not(:disabled), .managed-password-confirm .admin-logout-confirm-btn:focus-visible:not(:disabled) { background: #facc15; border-color: #facc15; color: #8b0000; transform: none; }
+    .managed-password-confirm .admin-logout-confirm-btn > span { color: inherit !important; }
+    .managed-password-modal .primary-password-back:hover, .managed-password-modal .primary-password-back:focus-visible { color: #8b0000; background: #facc15; }
+    html[data-theme="dark"] .managed-password-form label { color: #f8fafc; }
+    html[data-theme="dark"] .managed-password-form input { background: #17243a; border-color: #475569; color: #f8fafc; }
+    html[data-theme="dark"] .managed-password-toggle { color: #cbd5e1; }
+    html[data-theme="dark"] .managed-password-toggle:hover, html[data-theme="dark"] .managed-password-toggle:focus-visible { background: #4b3340; color: #facc15; }
+    html[data-theme="dark"] .managed-password-guide { color: #cbd5e1; }
     .primary-password-modal[hidden], .primary-password-stage[hidden], .primary-password-message[hidden], .primary-password-resend[hidden], .primary-password-resend button[hidden] { display: none !important; }
     .primary-password-modal { position: fixed; inset: 0; z-index: 2147483500; display: flex; align-items: center; justify-content: center; padding: 20px; background: rgba(12, 18, 31, .78); backdrop-filter: blur(5px); }
     .primary-password-dialog { width: min(100%, 650px); max-height: 90vh; display: flex; flex-direction: column; overflow: hidden; border: 1px solid #ad3a4e; border-radius: 17px; background: #fff; box-shadow: 0 24px 70px rgba(0,0,0,.3); }
+    .primary-password-modal.managed-password-modal > .primary-password-dialog.managed-password-workflow { width: min(100%, 390px); max-width: 390px; }
     .primary-password-header { display: flex; align-items: center; gap: 12px; padding: 17px 20px; background: linear-gradient(110deg,#791020,#a11830); color: #fff; }
     .primary-password-header-icon { display: grid; place-items: center; flex: none; width: 39px; height: 39px; border: 1px solid rgba(255,255,255,.25); border-radius: 10px; background: rgba(255,255,255,.12); }
     .primary-password-header-icon svg { width: 21px; height: 21px; }
@@ -718,6 +770,12 @@
         && (int) ($primaryResetGrant['user_id'] ?? 0) === (int) $admin->getKey()
         && strtolower((string) ($primaryResetGrant['email'] ?? '')) === strtolower((string) $admin->email)
         && (int) ($primaryResetGrant['expires_at'] ?? 0) >= now()->timestamp;
+    $managedResetGrant = session('managed_emergency_password_verified', []);
+    $managedPasswordVerified = $emergencyAccount && $emergencyPasswordRequest?->status === 'approved'
+        && is_array($managedResetGrant)
+        && (int) ($managedResetGrant['user_id'] ?? 0) === (int) $admin->getKey()
+        && (int) ($managedResetGrant['request_id'] ?? 0) === (int) $emergencyPasswordRequest->getKey()
+        && (int) ($managedResetGrant['expires_at'] ?? 0) > now()->timestamp;
 @endphp
 
 <div class="settings-section-page personal-settings-page">
@@ -929,20 +987,7 @@
             @if($emergencyPasswordRequest?->status === 'pending')
                 <p>Your password-change request is pending developer approval.</p>
             @elseif($emergencyPasswordRequest?->status === 'approved' && $emergencyPasswordRequest->expires_at?->isFuture())
-                <p>Approved until {{ $emergencyPasswordRequest->expires_at->format('M d, Y g:i A') }}. Verify your emergency email to set a new password.</p>
-                <form method="POST" action="{{ route('admin.emergency-password.otp') }}">
-                    @csrf
-                    <button type="submit" class="settings-save-btn">Send Email OTP</button>
-                </form>
-                <form method="POST" action="{{ route('admin.emergency-password.update') }}" class="personal-fields-grid basic emergency-password-form" autocomplete="off">
-                    @csrf
-                    @method('PUT')
-                    <div class="personal-field"><label for="emergency_current_password">Current password</label><input id="emergency_current_password" name="current_password" type="password" required></div>
-                    <div class="personal-field"><label for="emergency_new_password">New password</label><input id="emergency_new_password" name="password" type="password" minlength="12" required></div>
-                    <div class="personal-field"><label for="emergency_confirm_password">Confirm new password</label><input id="emergency_confirm_password" name="password_confirmation" type="password" minlength="12" required></div>
-                    <div class="personal-field"><label for="emergency_change_otp">Email OTP</label><input id="emergency_change_otp" name="otp" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" required></div>
-                    <div><button type="submit" class="settings-save-btn">Change Emergency Password</button></div>
-                </form>
+                <div class="personal-fields-grid personal-password-action"><button type="button" class="settings-save-btn" data-managed-password-open>Change Password</button></div>
             @else
                 <form method="POST" action="{{ route('admin.emergency-password.request') }}">
                     @csrf
@@ -951,6 +996,76 @@
             @endif
             @endif
         </section>
+    @endif
+
+    @if(!$isPrimaryEmergencyDeveloper && $emergencyAccount && $emergencyPasswordRequest?->status === 'approved' && $emergencyPasswordRequest->expires_at?->isFuture())
+        <div class="primary-password-modal managed-password-modal" id="managedPasswordModal" hidden aria-hidden="true"
+             data-send-url="{{ route('admin.emergency-password.otp') }}"
+             data-verify-url="{{ route('admin.emergency-password.verify') }}"
+             data-cancel-url="{{ route('admin.emergency-password.cancel') }}"
+             data-csrf="{{ csrf_token() }}">
+            <section class="admin-logout-confirm-dialog managed-password-confirm" data-managed-confirm role="dialog" aria-modal="true" aria-labelledby="managedPasswordConfirmTitle" aria-describedby="managedPasswordConfirmCopy">
+                <span class="admin-logout-confirm-icon" aria-hidden="true"><x-outline-icon name="shield-check" /></span>
+                <h2 class="admin-logout-confirm-title" id="managedPasswordConfirmTitle">Change Emergency Password?</h2>
+                <p class="admin-logout-confirm-copy" id="managedPasswordConfirmCopy">
+                    <span class="admin-logout-confirm-copy-line is-supporting">Approval is valid until {{ $emergencyPasswordRequest->expires_at->format('M d, Y g:i A') }}. Choose how to verify your identity.</span>
+                </p>
+                <div class="managed-password-choices" role="group" aria-label="Verification method">
+                    <button type="button" class="managed-password-choice" data-managed-method="email" aria-pressed="false"><x-outline-icon name="envelope" /><span><strong>Email OTP</strong><small>Code sent to your emergency email</small></span></button>
+                    <button type="button" class="managed-password-choice" data-managed-method="totp" aria-pressed="false" @disabled(!($hasManagedEmergencyAuthenticator ?? false))><x-outline-icon name="shield-check" /><span><strong>Authenticator</strong><small>{{ ($hasManagedEmergencyAuthenticator ?? false) ? 'Use your authenticator app' : 'Not configured for this account' }}</small></span></button>
+                </div>
+                <div class="admin-logout-confirm-actions">
+                    <button type="button" class="admin-logout-confirm-btn is-primary" data-managed-continue disabled><span>Continue</span></button>
+                    <button type="button" class="admin-logout-confirm-btn is-secondary" data-managed-password-close><span>Cancel</span></button>
+                </div>
+            </section>
+            <section class="primary-password-dialog managed-password-workflow" data-managed-workflow hidden role="dialog" aria-modal="true" aria-labelledby="managedPasswordTitle" aria-describedby="managedPasswordDescription">
+                <header class="primary-password-header">
+                    <span class="primary-password-header-icon" aria-hidden="true"><x-outline-icon name="shield-check" /></span>
+                    <div><h2 id="managedPasswordTitle">Change Emergency Password</h2><p id="managedPasswordDescription">Verify your identity before changing your emergency password.</p></div>
+                    <button type="button" class="primary-password-close" data-managed-password-close aria-label="Close change password dialog">&times;</button>
+                </header>
+                <div class="primary-password-body">
+                    <p class="primary-password-message" data-managed-message role="status" aria-live="polite" hidden></p>
+                    <div class="primary-password-stage" data-managed-stage="code" hidden>
+                        <button type="button" class="primary-password-back" data-managed-back>&larr; Verification methods</button>
+                        <h3 data-managed-code-title>Enter verification code</h3>
+                        <p data-managed-code-description></p>
+                        <div class="primary-password-digits" role="group" aria-label="Six-digit verification code">
+                            @for($digit = 0; $digit < 6; $digit++)
+                                <input type="text" inputmode="numeric" pattern="[0-9]" maxlength="1" aria-label="Digit {{ $digit + 1 }}" data-managed-digit @if($digit === 0) autocomplete="one-time-code" @endif>
+                            @endfor
+                        </div>
+                        <p class="primary-password-resend" data-managed-resend-wrap hidden><span data-managed-countdown></span><button type="button" data-managed-resend hidden>Resend OTP</button></p>
+                        <button type="button" class="settings-save-btn primary-password-verify" data-managed-verify>Confirm Code</button>
+                    </div>
+                    <div class="primary-password-stage" data-managed-stage="password" hidden>
+                        <div class="primary-password-verified"><x-outline-icon name="check" /> Identity verified</div>
+                        <h3>Set your new password</h3>
+                        <form method="POST" action="{{ route('admin.emergency-password.update') }}" class="managed-password-form" autocomplete="off">
+                            @csrf @method('PUT')
+                            <input type="hidden" name="password_flow" value="managed">
+                            <div class="managed-password-field">
+                                <label for="emergency_current_password">Current emergency password</label>
+                                <div class="managed-password-input"><input id="emergency_current_password" name="current_password" type="password" required autocomplete="current-password"><button type="button" class="managed-password-toggle" data-managed-password-toggle="emergency_current_password" aria-label="Show current emergency password" aria-pressed="false" title="Show password"><x-outline-icon name="eye" /></button></div>
+                            </div>
+                            <div class="primary-password-row">
+                                <div class="managed-password-field">
+                                    <label for="emergency_new_password">New password</label>
+                                    <div class="managed-password-input"><input id="emergency_new_password" name="password" type="password" minlength="12" required autocomplete="new-password" aria-describedby="managedPasswordGuide"><button type="button" class="managed-password-toggle" data-managed-password-toggle="emergency_new_password" aria-label="Show new password" aria-pressed="false" title="Show password"><x-outline-icon name="eye" /></button></div>
+                                </div>
+                                <div class="managed-password-field">
+                                    <label for="emergency_confirm_password">Confirm new password</label>
+                                    <div class="managed-password-input"><input id="emergency_confirm_password" name="password_confirmation" type="password" minlength="12" required autocomplete="new-password"><button type="button" class="managed-password-toggle" data-managed-password-toggle="emergency_confirm_password" aria-label="Show confirmed password" aria-pressed="false" title="Show password"><x-outline-icon name="eye" /></button></div>
+                                </div>
+                            </div>
+                            <p class="managed-password-guide" id="managedPasswordGuide">Use at least 12 characters with uppercase and lowercase letters, a number, and a symbol.</p>
+                            <footer class="primary-password-footer"><button type="submit" class="settings-save-btn">Save</button></footer>
+                        </form>
+                    </div>
+                </div>
+            </section>
+        </div>
     @endif
 
     @if($isPrimaryEmergencyDeveloper)
@@ -1193,6 +1308,219 @@ document.addEventListener('DOMContentLoaded', () => {
     if (@json(session('primary_password_modal') || old('password_flow') === 'primary')) {
         open(true);
         if (@json($primaryPasswordVerified)) showStage('password');
+        @if($errors->any())
+            showMessage(@json($errors->first()), true);
+        @endif
+    }
+});
+</script>
+@endif
+
+@if(!$isPrimaryEmergencyDeveloper && $emergencyAccount && $emergencyPasswordRequest?->status === 'approved' && $emergencyPasswordRequest->expires_at?->isFuture())
+<script nonce="{{ request()->attributes->get('csp_nonce') }}">
+document.addEventListener('DOMContentLoaded', () => {
+    const modal = document.getElementById('managedPasswordModal');
+    const openButton = document.querySelector('[data-managed-password-open]');
+    if (!modal || !openButton) return;
+    document.body.appendChild(modal);
+    const digits = Array.from(modal.querySelectorAll('[data-managed-digit]'));
+    const message = modal.querySelector('[data-managed-message]');
+    const resendWrap = modal.querySelector('[data-managed-resend-wrap]');
+    const resendButton = modal.querySelector('[data-managed-resend]');
+    const countdown = modal.querySelector('[data-managed-countdown]');
+    const verifyButton = modal.querySelector('[data-managed-verify]');
+    const continueButton = modal.querySelector('[data-managed-continue]');
+    const methodButtons = Array.from(modal.querySelectorAll('[data-managed-method]'));
+    const passwordToggles = Array.from(modal.querySelectorAll('[data-managed-password-toggle]'));
+    const confirmDialog = modal.querySelector('[data-managed-confirm]');
+    const workflowDialog = modal.querySelector('[data-managed-workflow]');
+    let method = null;
+    let timer = null;
+    let generation = 0;
+    let previousFocus = null;
+    let pendingAction = null;
+    let cancellation = Promise.resolve();
+
+    const showScreen = name => {
+        confirmDialog.hidden = name !== 'confirm';
+        workflowDialog.hidden = name !== 'workflow';
+        modal.classList.toggle('is-confirmation', name === 'confirm');
+    };
+    const showStage = name => modal.querySelectorAll('[data-managed-stage]').forEach(stage => { stage.hidden = stage.dataset.managedStage !== name; });
+    const showMessage = (value, error = false) => {
+        message.textContent = value;
+        message.classList.toggle('is-error', error);
+        message.hidden = !value;
+    };
+    const stopCountdown = () => { if (timer) clearInterval(timer); timer = null; };
+    const startCountdown = seconds => {
+        stopCountdown();
+        resendWrap.hidden = false;
+        const deadline = Date.now() + Math.max(0, Number(seconds) || 0) * 1000;
+        const update = () => {
+            const left = Math.max(0, Math.ceil((deadline - Date.now()) / 1000));
+            countdown.textContent = left ? `Resend in ${String(Math.floor(left / 60)).padStart(2, '0')}:${String(left % 60).padStart(2, '0')}` : '';
+            resendButton.hidden = left > 0;
+            if (!left) stopCountdown();
+        };
+        update();
+        if (deadline > Date.now()) timer = setInterval(update, 1000);
+    };
+    const post = async (url, payload = {}) => {
+        const response = await fetch(url, { method: 'POST', credentials: 'same-origin', headers: {
+            'Accept': 'application/json', 'Content-Type': 'application/json', 'X-CSRF-TOKEN': modal.dataset.csrf,
+        }, body: JSON.stringify(payload) });
+        const data = await response.json().catch(() => ({}));
+        if (!response.ok || !data.success) throw Object.assign(new Error(data.message || 'Verification failed. Please try again.'), { retryAfter: data.retry_after || 0 });
+        return data;
+    };
+    const clearCode = () => digits.forEach(input => { input.value = ''; });
+    const reset = () => {
+        generation++;
+        method = null;
+        methodButtons.forEach(button => { button.classList.remove('is-selected'); button.setAttribute('aria-pressed', 'false'); });
+        continueButton.disabled = true;
+        stopCountdown();
+        resendWrap.hidden = true;
+        clearCode();
+        modal.querySelector('.managed-password-form').reset();
+        passwordToggles.forEach(button => {
+            modal.querySelector(`#${button.dataset.managedPasswordToggle}`).type = 'password';
+            button.classList.remove('is-visible');
+            button.setAttribute('aria-pressed', 'false');
+            button.setAttribute('aria-label', button.dataset.hiddenLabel);
+            button.title = 'Show password';
+        });
+        showMessage('');
+        verifyButton.disabled = false;
+        showStage('code');
+        showScreen('confirm');
+    };
+    const cancel = () => post(modal.dataset.cancelUrl).catch(() => {});
+    const close = () => {
+        if (modal.hidden) return;
+        const inFlight = pendingAction;
+        reset();
+        modal.hidden = true;
+        modal.setAttribute('aria-hidden', 'true');
+        document.body.style.overflow = '';
+        cancellation = Promise.resolve(inFlight).catch(() => {}).then(cancel);
+        previousFocus?.focus();
+    };
+    const open = (resume = false) => {
+        previousFocus = document.activeElement;
+        reset();
+        if (!resume) cancellation = cancellation.then(cancel);
+        modal.hidden = false;
+        modal.setAttribute('aria-hidden', 'false');
+        document.body.style.overflow = 'hidden';
+        methodButtons[0].focus();
+    };
+    const sendEmail = async () => {
+        const run = ++generation;
+        resendButton.disabled = true;
+        showMessage('Sending your email code…');
+        try {
+            await cancellation;
+            if (run !== generation || modal.hidden) return;
+            const request = post(modal.dataset.sendUrl);
+            pendingAction = request;
+            const data = await request;
+            if (run !== generation || modal.hidden) return;
+            showMessage('Code sent to your emergency email. It expires in 5 minutes.');
+            startCountdown(data.retry_after || 45);
+            digits[0].focus();
+        } catch (error) {
+            if (run !== generation || modal.hidden) return;
+            showMessage(error.message, true);
+            if (error.retryAfter) startCountdown(error.retryAfter);
+        } finally {
+            pendingAction = null;
+            if (run === generation) resendButton.disabled = false;
+        }
+    };
+
+    openButton.addEventListener('click', () => open());
+    passwordToggles.forEach(button => {
+        button.dataset.hiddenLabel = button.getAttribute('aria-label');
+        button.addEventListener('click', () => {
+            const input = modal.querySelector(`#${button.dataset.managedPasswordToggle}`);
+            const visible = input.type === 'password';
+            input.type = visible ? 'text' : 'password';
+            button.classList.toggle('is-visible', visible);
+            button.setAttribute('aria-pressed', String(visible));
+            button.setAttribute('aria-label', visible ? button.dataset.hiddenLabel.replace(/^Show /, 'Hide ') : button.dataset.hiddenLabel);
+            button.title = visible ? 'Hide password' : 'Show password';
+        });
+    });
+    modal.querySelectorAll('[data-managed-password-close]').forEach(button => button.addEventListener('click', close));
+    modal.addEventListener('click', event => { if (event.target === modal) close(); });
+    document.addEventListener('keydown', event => { if (event.key === 'Escape' && !modal.hidden) close(); });
+    methodButtons.forEach(button => button.addEventListener('click', () => {
+        method = button.dataset.managedMethod;
+        methodButtons.forEach(option => { const selected = option === button; option.classList.toggle('is-selected', selected); option.setAttribute('aria-pressed', String(selected)); });
+        continueButton.disabled = false;
+    }));
+    continueButton.addEventListener('click', () => {
+        if (!method) return;
+        clearCode();
+        showMessage('');
+        modal.querySelector('[data-managed-code-title]').textContent = method === 'email' ? 'Enter Email OTP' : 'Enter Authenticator Code';
+        modal.querySelector('[data-managed-code-description]').textContent = method === 'email' ? 'Enter the 6-digit code sent to your emergency email.' : 'Enter the current 6-digit code from your authenticator app.';
+        resendWrap.hidden = method !== 'email';
+        showScreen('workflow');
+        showStage('code');
+        if (method === 'email') sendEmail(); else digits[0].focus();
+    });
+    modal.querySelector('[data-managed-back]').addEventListener('click', () => {
+        const inFlight = pendingAction;
+        reset();
+        cancellation = Promise.resolve(inFlight).catch(() => {}).then(cancel);
+        methodButtons[0].focus();
+    });
+    resendButton.addEventListener('click', sendEmail);
+    digits.forEach((input, index) => {
+        input.addEventListener('input', () => { input.value = input.value.replace(/\D/g, '').slice(-1); if (input.value && index < 5) digits[index + 1].focus(); });
+        input.addEventListener('keydown', event => { if (event.key === 'Backspace' && !input.value && index > 0) digits[index - 1].focus(); });
+        input.addEventListener('paste', event => {
+            const value = (event.clipboardData?.getData('text') || '').replace(/\D/g, '').slice(0, 6);
+            if (!value) return;
+            event.preventDefault();
+            value.split('').forEach((digit, offset) => { if (digits[index + offset]) digits[index + offset].value = digit; });
+            digits[Math.min(index + value.length, 5)].focus();
+        });
+    });
+    verifyButton.addEventListener('click', async () => {
+        const code = digits.map(input => input.value).join('');
+        if (code.length !== 6) { showMessage('Enter all six digits first.', true); return; }
+        const run = ++generation;
+        verifyButton.disabled = true;
+        showMessage('Checking your code…');
+        try {
+            await cancellation;
+            if (run !== generation || modal.hidden) return;
+            const request = post(modal.dataset.verifyUrl, { method, code });
+            pendingAction = request;
+            await request;
+            if (run !== generation || modal.hidden) return;
+            stopCountdown();
+            showMessage('');
+            showStage('password');
+            modal.querySelector('#emergency_current_password').focus();
+        } catch (error) {
+            if (run !== generation || modal.hidden) return;
+            showMessage(error.message, true);
+            clearCode();
+            digits[0].focus();
+        } finally {
+            pendingAction = null;
+            if (run === generation) verifyButton.disabled = false;
+        }
+    });
+    if (@json(session('managed_password_modal') || old('password_flow') === 'managed')) {
+        open(true);
+        showScreen('workflow');
+        if (@json($managedPasswordVerified)) showStage('password');
         @if($errors->any())
             showMessage(@json($errors->first()), true);
         @endif

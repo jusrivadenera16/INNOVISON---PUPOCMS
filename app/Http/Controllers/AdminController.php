@@ -8855,8 +8855,10 @@ public function updateClearance(Request $request, $id)
             && strtolower(trim((string) $admin->email)) === strtolower(trim((string) config('services.emergency.email', '')));
         $hasPrimaryEmergencyAuthenticator = $isPrimaryEmergencyDeveloper && Schema::hasTable('system_settings')
             && $twoFactor->hasAuthenticator((string) $admin->email);
+        $hasManagedEmergencyAuthenticator = $emergencyAccount && Schema::hasTable('system_settings')
+            && $twoFactor->hasAuthenticator((string) $emergencyAccount->email);
 
-        return view('admin.settings-personal', compact('admin', 'settings', 'cmsProfile', 'reportIdentity', 'canEditReportCredentials', 'canEditReportPosition', 'emergencyAccount', 'emergencyPasswordRequest', 'isPrimaryEmergencyDeveloper', 'hasPrimaryEmergencyAuthenticator'));
+        return view('admin.settings-personal', compact('admin', 'settings', 'cmsProfile', 'reportIdentity', 'canEditReportCredentials', 'canEditReportPosition', 'emergencyAccount', 'emergencyPasswordRequest', 'isPrimaryEmergencyDeveloper', 'hasPrimaryEmergencyAuthenticator', 'hasManagedEmergencyAuthenticator'));
     }
 
     private function myHealthProfileDocumentDefinitions(

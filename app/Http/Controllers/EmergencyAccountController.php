@@ -8,6 +8,7 @@ use App\Models\EmergencyPasswordChangeRequest;
 use App\Models\User;
 use App\Services\EmergencyAccountOtpService;
 use App\Services\EmergencyTwoFactorService;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -99,39 +100,30 @@ class EmergencyAccountController extends Controller
     {
         $developer = $this->developer();
         $validated = $request->validate([
-            'action' => ['required', 'in:add,approve'],
+            'action' => ['required', 'in:add'],
             'target' => ['required', 'string', 'max:255'],
         ]);
-        $action = $validated['action'];
         $target = strtolower(trim($validated['target']));
 
-        if ($action === 'add') {
-            validator(['email' => $target], ['email' => ['required', 'email', 'max:255']])->validate();
-            abort_if($target === strtolower(trim((string) config('services.emergency.email', ''))), 422, 'The primary emergency email is already configured.');
-            abort_if(EmergencyAccount::query()->where('email', $target)->exists(), 422, 'This emergency account already exists.');
-            abort_unless(User::query()->where('email', $target)->whereIn('user_role', [User::ROLE_SUPERADMIN, 'super_admin'])->where('status', 'active')->exists(), 422, 'Select an active Super Admin from Account Access.');
-            $recipient = $target;
-            if ($request->hasSession()) {
-                $request->session()->forget('emergency_add_verified');
-            }
-        } elseif ($action === 'approve') {
-            abort_unless(EmergencyPasswordChangeRequest::query()->whereKey($target)->where('status', 'pending')->exists(), 404);
-            $recipient = $developer->email;
+        validator(['email' => $target], ['email' => ['required', 'email', 'max:255']])->validate();
+        abort_if($target === strtolower(trim((string) config('services.emergency.email', ''))), 422, 'The primary emergency email is already configured.');
+        abort_if(EmergencyAccount::query()->where('email', $target)->exists(), 422, 'This emergency account already exists.');
+        abort_unless(User::query()->where('email', $target)->whereIn('user_role', [User::ROLE_SUPERADMIN, 'super_admin'])->where('status', 'active')->exists(), 422, 'Select an active Super Admin from Account Access.');
+        if ($request->hasSession()) {
+            $request->session()->forget('emergency_add_verified');
         }
 
-        if (!$otp->send((int) $developer->getKey(), $action, $target, $recipient)) {
+        if (!$otp->send((int) $developer->getKey(), 'add', $target, $target)) {
             $response = back()->withErrors(['otp' => 'Wait 45 seconds before requesting another code.'])
-                ->with('ea_modal', $this->modalFor($action, $target));
+                ->with('ea_modal', 'addAccountModal');
 
-
-            return $action === 'add' ? $response->with('ea_add_stage', 'otp')->withInput(['target' => $target]) : $response;
+            return $response->with('ea_add_stage', 'otp')->withInput(['target' => $target]);
         }
 
-        $response = back()->with('success', 'Verification code sent to ' . $this->maskEmail($recipient) . '.')
-            ->with('ea_modal', $this->modalFor($action, $target));
-
-
-        return $action === 'add' ? $response->with('ea_add_stage', 'otp')->withInput(['target' => $target]) : $response;
+        return back()->with('success', 'Verification code sent to ' . $this->maskEmail($target) . '.')
+            ->with('ea_modal', 'addAccountModal')
+            ->with('ea_add_stage', 'otp')
+            ->withInput(['target' => $target]);
     }
 
     public function verifyAddOtp(Request $request, EmergencyAccountOtpService $otp): RedirectResponse
@@ -220,14 +212,10 @@ class EmergencyAccountController extends Controller
         return back()->with('success', 'Request submitted. The developer must approve it before you can change your password.');
     }
 
-    public function approve(Request $request, EmergencyPasswordChangeRequest $changeRequest, EmergencyAccountOtpService $otp): RedirectResponse
+    public function approve(EmergencyPasswordChangeRequest $changeRequest): RedirectResponse
     {
         $developer = $this->developer();
         abort_unless($changeRequest->status === 'pending', 409);
-        $validated = $request->validate(['otp' => ['required', 'digits:6']]);
-        if (!$otp->verify((int) $developer->getKey(), 'approve', (string) $changeRequest->getKey(), $validated['otp'])) {
-            return back()->withErrors(['otp' => 'The code is invalid or expired.']);
-        }
 
         $changeRequest->update([
             'status' => 'approved',
@@ -265,21 +253,32 @@ class EmergencyAccountController extends Controller
         return back()->with('success', 'Password-change request rejected.');
     }
 
-    public function sendOwnOtp(EmergencyAccountOtpService $otp): RedirectResponse
+    public function sendOwnOtp(Request $request, EmergencyAccountOtpService $otp): JsonResponse|RedirectResponse
     {
         $user = $this->currentUser();
         $account = $this->accountFor($user);
         abort_unless($account, 403);
         $changeRequest = $this->approvedRequest($account);
         abort_unless($changeRequest, 403);
+        $request->session()->forget('managed_emergency_password_verified');
         if (!$otp->send((int) $user->getKey(), 'owner_change', (string) $changeRequest->getKey(), $account->email)) {
-            return back()->withErrors(['otp' => 'Wait 45 seconds before requesting another code.']);
+            if ($request->expectsJson()) {
+                return response()->json(['success' => false, 'message' => 'Please wait before requesting another code.',
+                    'retry_after' => $otp->cooldownRemaining((int) $user->getKey(), 'owner_change', (string) $changeRequest->getKey())], 429);
+            }
+            return back()->withErrors(['otp' => 'Wait 45 seconds before requesting another code.'])
+                ->with('managed_password_modal', true);
         }
 
-        return back()->with('success', 'Verification code sent to your emergency email.');
+        if ($request->expectsJson()) {
+            return response()->json(['success' => true, 'message' => 'Code sent to your emergency email.',
+                'retry_after' => $otp->cooldownRemaining((int) $user->getKey(), 'owner_change', (string) $changeRequest->getKey())]);
+        }
+        return back()->with('success', 'Verification code sent to your emergency email.')
+            ->with('managed_password_modal', true);
     }
 
-    public function updateOwnPassword(Request $request, EmergencyAccountOtpService $otp): RedirectResponse
+    public function verifyOwnPasswordCode(Request $request, EmergencyAccountOtpService $otp, EmergencyTwoFactorService $twoFactor): JsonResponse
     {
         $user = $this->currentUser();
         $account = $this->accountFor($user);
@@ -287,22 +286,65 @@ class EmergencyAccountController extends Controller
         $changeRequest = $this->approvedRequest($account);
         abort_unless($changeRequest, 403);
         $validated = $request->validate([
-            'current_password' => ['required', 'string', 'max:255'],
-            'password' => ['required', 'confirmed', 'max:255', Password::min(12)->mixedCase()->numbers()->symbols()],
-            'otp' => ['required', 'digits:6'],
+            'method' => ['required', 'in:email,totp'],
+            'code' => ['required', 'digits:6'],
         ]);
-        if (!Hash::check($validated['current_password'], $account->password_hash)) {
-            return back()->withErrors(['current_password' => 'Current password is incorrect.']);
-        }
-        if (!$otp->verify((int) $user->getKey(), 'owner_change', (string) $changeRequest->getKey(), $validated['otp'])) {
-            return back()->withErrors(['otp' => 'The code is invalid or expired.']);
+        $valid = $validated['method'] === 'email'
+            ? $otp->verify((int) $user->getKey(), 'owner_change', (string) $changeRequest->getKey(), $validated['code'])
+            : $twoFactor->hasAuthenticator($account->email)
+                && $twoFactor->verifyAuthenticator($account->email, $validated['code']);
+        if (!$valid) {
+            return response()->json(['success' => false, 'message' => 'The code is invalid, expired, or already used.'], 422);
         }
 
+        $request->session()->put('managed_emergency_password_verified', [
+            'user_id' => (int) $user->getKey(),
+            'request_id' => (int) $changeRequest->getKey(),
+            'email' => $account->email,
+            'expires_at' => min(now()->addMinutes(5)->timestamp, $changeRequest->expires_at->timestamp),
+        ]);
+
+        return response()->json(['success' => true]);
+    }
+
+    public function cancelOwnPasswordChange(Request $request): JsonResponse
+    {
+        $request->session()->forget('managed_emergency_password_verified');
+
+        return response()->json(['success' => true]);
+    }
+
+    public function updateOwnPassword(Request $request): RedirectResponse
+    {
+        $user = $this->currentUser();
+        $account = $this->accountFor($user);
+        abort_unless($account, 403);
+        $changeRequest = $this->approvedRequest($account);
+        abort_unless($changeRequest, 403);
+        $verification = $request->session()->get('managed_emergency_password_verified');
+        if (!is_array($verification)
+            || (int) ($verification['user_id'] ?? 0) !== (int) $user->getKey()
+            || (int) ($verification['request_id'] ?? 0) !== (int) $changeRequest->getKey()
+            || !hash_equals($account->email, (string) ($verification['email'] ?? ''))
+            || (int) ($verification['expires_at'] ?? 0) <= now()->timestamp) {
+            $request->session()->forget('managed_emergency_password_verified');
+            return back()->withErrors(['verification' => 'Verify your email or authenticator before changing the password.'])
+                ->with('managed_password_modal', true);
+        }
+        $validated = $request->validate([
+            'current_password' => ['required', 'string', 'max:255'],
+            'password' => ['required', 'confirmed', 'max:255', Password::min(12)->mixedCase()->numbers()->symbols()],
+        ]);
+        if (!Hash::check($validated['current_password'], $account->password_hash)) {
+            return back()->withErrors(['current_password' => 'Current password is incorrect.'])
+                ->with('managed_password_modal', true);
+        }
         $account->update(['password_hash' => Hash::make($validated['password'])]);
         if ($request->session()->get('emergency_login_source') === 'database') {
             $request->session()->put('emergency_login_credential_fingerprint', hash('sha256', $account->password_hash));
         }
         $changeRequest->update(['status' => 'completed', 'completed_at' => now()]);
+        $request->session()->forget('managed_emergency_password_verified');
         $this->audit($user, 'Emergency Password Changed', $account);
         $this->notifyPasswordChanged($account->email);
 
@@ -346,14 +388,6 @@ class EmergencyAccountController extends Controller
         [$local, $domain] = array_pad(explode('@', $email, 2), 2, '');
 
         return substr($local, 0, 1) . '***@' . $domain;
-    }
-
-    private function modalFor(string $action, string $target): string
-    {
-        return match ($action) {
-            'add' => 'addAccountModal',
-            'approve' => 'requestModal' . $target,
-        };
     }
 
     private function notifyPasswordChanged(string $email): void
